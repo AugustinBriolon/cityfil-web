@@ -218,6 +218,19 @@ describe("Postgres repositories", () => {
       expect(await accountSummaries.find(bob.id)).toMatchObject({ runCount: 0, distanceMeters: 0, lastRunAt: null });
     });
 
+    it("lists each account's runs dated after it joined, for the launch metrics", async () => {
+      const ada = await linkAthlete(42, "Ada");
+      await activities.upsertMany([
+        // Imported history from before sign-up counts as a run, never as retention.
+        toActivityRecord(buildStravaActivity({ id: "1", start_date: "2020-01-01T06:00:00Z" }), ada.id),
+        toActivityRecord(buildStravaActivity({ id: "2", start_date: "2099-01-01T06:00:00Z" }), ada.id),
+      ]);
+
+      expect(await accountSummaries.launchCohort()).toEqual([
+        { joinedAt: expect.any(Date), runCount: 2, runDatesSinceJoining: [new Date("2099-01-01T06:00:00Z")] },
+      ]);
+    });
+
     it("finds nothing for an unknown account", async () => {
       expect(await accountSummaries.find("00000000-0000-4000-8000-000000000000")).toBeUndefined();
     });

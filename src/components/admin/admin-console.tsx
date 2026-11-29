@@ -7,18 +7,21 @@ import { RunnerAvatar, StatGrid } from "@/components/account/panel-primitives";
 import { CityfilLogo } from "@/components/brand/cityfil-logo";
 import { Button } from "@/components/ui/button";
 import { accountHealth, filterAccounts, type AccountSummary } from "@/lib/account/account-summary";
+import type { LaunchMetrics } from "@/lib/account/launch-metrics";
 import { formatKilometers, formatRelativeTime, formatWholeNumber } from "@/lib/format";
 
 import { AccountDetailDialog, type AdminAccountActions } from "./account-detail-dialog";
 import { AccountHealthBadge } from "./account-health-badge";
+import { LaunchMetricsPanel } from "./launch-metrics-panel";
 
 export type AdminConsoleProps = AdminAccountActions & {
   accounts: readonly AccountSummary[];
+  launchMetrics: LaunchMetrics;
   signOutAction: () => Promise<void>;
 };
 
 /** Admin overview of every runner account; selecting a row opens its actions. */
-export function AdminConsole({ accounts, signOutAction, ...actions }: AdminConsoleProps) {
+export function AdminConsole({ accounts, launchMetrics, signOutAction, ...actions }: AdminConsoleProps) {
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -64,6 +67,8 @@ export function AdminConsole({ accounts, signOutAction, ...actions }: AdminConso
             { label: "Need attention", value: formatWholeNumber(needAttention) },
           ]}
         />
+
+        <LaunchMetricsPanel metrics={launchMetrics} />
 
         <section aria-label="Account list" className="flex flex-col gap-3">
           <label className="relative block">

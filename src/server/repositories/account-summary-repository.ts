@@ -1,6 +1,7 @@
 import { desc, eq, sql } from "drizzle-orm";
 
 import type { AccountSummary } from "@/lib/account/account-summary";
+import type { LaunchCohortEntry } from "@/lib/account/launch-metrics";
 import { DEFAULT_PROFILE_VISIBILITY, parseProfileVisibility } from "@/lib/conquest/visibility";
 import type { Database } from "@/server/db/client";
 import { stravaAccounts, users } from "@/server/db/schema";
@@ -9,6 +10,8 @@ export type AccountSummaryRepository = {
   /** Every account, newest first — one query, aggregates computed in Postgres. */
   list: () => Promise<AccountSummary[]>;
   find: (userId: string) => Promise<AccountSummary | undefined>;
+  /** Every account with the start dates of the runs dated after it joined, for the admin launch metrics. */
+  launchCohort: () => Promise<LaunchCohortEntry[]>;
 };
 
 export function createAccountSummaryRepository(database: Database): AccountSummaryRepository {
@@ -59,6 +62,23 @@ export function createAccountSummaryRepository(database: Database): AccountSumma
     async find(userId) {
       const [row] = await select().where(eq(users.id, userId));
       return row ? toSummary(row) : undefined;
+    },
+    async launchCohort() {
+      const rows = await database
+        .select({
+          joinedAt: users.createdAt,
+          runCount: sql<number>`(select count(*)::int from activities a where a.user_id = ${users.id})`,
+          // Epoch milliseconds: raw SQL bypasses Drizzle's column mapping, and numbers survive the driver untouched.
+          runTimes: sql<
+            number[]
+          >`array(select (extract(epoch from a.start_date) * 1000)::float8 from activities a where a.user_id = ${users.id} and a.start_date >= ${users.createdAt})`,
+        })
+        .from(users);
+      return rows.map((row) => ({
+        joinedAt: row.joinedAt,
+        runCount: Number(row.runCount),
+        runDatesSinceJoining: row.runTimes.map((time) => new Date(Number(time))),
+      }));
     },
   };
 }

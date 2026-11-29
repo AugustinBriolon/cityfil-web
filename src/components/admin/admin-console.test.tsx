@@ -4,6 +4,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { buildAccountSummary } from "@tests/fixtures/account-summary";
 
+import { launchMetrics } from "@/lib/account/launch-metrics";
+
 import { AdminConsole, type AdminConsoleProps } from "./admin-console";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -20,6 +22,7 @@ const bob = buildAccountSummary({
 function renderConsole(overrides: Partial<AdminConsoleProps> = {}) {
   const props: AdminConsoleProps = {
     accounts: [ada, bob],
+    launchMetrics: launchMetrics([], new Date("2026-11-12T12:00:00Z")),
     setVisibilityAction: vi.fn().mockResolvedValue({ status: "success", message: "ok" }),
     syncAction: vi.fn().mockResolvedValue({ status: "success", syncedRuns: 0 }),
     deleteAction: vi.fn().mockResolvedValue({ status: "success", message: "Account deleted" }),
@@ -41,8 +44,31 @@ describe("AdminConsole", () => {
   it("shows fleet totals", () => {
     renderConsole();
     const totals = screen.getAllByRole("definition").map((cell) => cell.textContent);
-    // Accounts, Public, Runs, Need attention (Bob has no Strava link).
-    expect(totals).toEqual(["2", "1", "10", "1"]);
+    // Accounts, Public, Runs, Need attention (Bob has no Strava link); the launch grid follows.
+    expect(totals.slice(0, 4)).toEqual(["2", "1", "10", "1"]);
+  });
+
+  it("shows launch retention as a share of the runners old enough to measure", () => {
+    const now = new Date("2026-11-12T12:00:00Z");
+    const joined = new Date("2026-11-01T12:00:00Z");
+    renderConsole({
+      launchMetrics: launchMetrics(
+        [
+          { joinedAt: joined, runCount: 4, runDatesSinceJoining: [new Date("2026-11-03T08:00:00Z")] },
+          { joinedAt: joined, runCount: 0, runDatesSinceJoining: [] },
+        ],
+        now,
+      ),
+    });
+
+    const launch = within(screen.getByRole("region", { name: "Launch" }));
+    expect(launch.getAllByRole("definition").map((cell) => cell.textContent)).toEqual([
+      "0",
+      "50% · 1/2",
+      "50% · 1/2",
+      "—",
+    ]);
+    expect(launch.getAllByRole("row")).toHaveLength(9);
   });
 
   it("filters accounts as the admin types", async () => {

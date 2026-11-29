@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { AdminConsole } from "@/components/admin/admin-console";
+import { launchMetrics } from "@/lib/account/launch-metrics";
 import { getServices } from "@/server/services";
 import { requireAdmin } from "@/server/session";
 
@@ -13,11 +14,13 @@ export const metadata: Metadata = {
 
 export default async function AdminRoute() {
   await requireAdmin();
-  const accounts = await getServices().accountSummaries.list();
+  const { accountSummaries } = getServices();
+  const [accounts, cohort] = await Promise.all([accountSummaries.list(), accountSummaries.launchCohort()]);
 
   return (
     <AdminConsole
       accounts={accounts}
+      launchMetrics={launchMetrics(cohort)}
       setVisibilityAction={adminSetVisibility}
       syncAction={adminSyncRuns}
       deleteAction={adminDeleteAccount}
