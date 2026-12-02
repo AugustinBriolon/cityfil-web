@@ -33,7 +33,8 @@ runs; this package is the web globe plus the mobile API.
   view — true edge-to-edge under the notch/Dynamic Island only happens in that installed mode, not a browser tab.
 - Exposes a **mobile API** under `/api/mobile/*` (Strava OAuth callback → JWT, `GET /api/mobile/me` for cities /
   coverage) consumed by `cityfil-app`. `GET /api/mobile/cities/nearby` ranks the runner's cities by distance
-  from a position, and `GET /api/mobile/cities/plan` builds a walkable run route on OSM streets (plus pedestrian connectors that do not count toward %). Distance is a soft preference (~±15–20%); the planner stays on the street / connector graph only (ADR 0014 — no aerial hops). Optionally starts from the runner's
+  from a position, `POST /api/mobile/cities/here` adds the city at a position to the runner's cities (even one never
+  run in; its streets import in the background, within the per-runner import budget), and `GET /api/mobile/cities/plan` builds a walkable run route on OSM streets (plus pedestrian connectors that do not count toward %). Distance is a soft preference (~±15–20%); the planner stays on the street / connector graph only (ADR 0014 — no aerial hops). Optionally starts from the runner's
   position (`startLat`/`startLng`), only within 1 km of the city boundary. Plans are loops that end where they
   start unless `loop=0`, and carry the turn instructions (`plan.maneuvers`) the app speaks (ADR 0017). A city down to
   scattered scraps gets a collection loop that visits them in tour order (trying every order through a group of up to

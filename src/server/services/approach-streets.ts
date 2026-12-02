@@ -3,7 +3,7 @@ import type { CityCatalogRepository } from "@/server/repositories/city-catalog-r
 import type { CityImportQueueRepository } from "@/server/repositories/city-import-queue-repository";
 
 /** Ahead of the cities discovered from old runs: a runner is standing there, waiting for a route. */
-const APPROACH_IMPORT_PRIORITY = 100;
+export const APPROACH_IMPORT_PRIORITY = 100;
 
 /**
  * Queues the street import of the city the runner stands in. A plan for the city next door can only leave
