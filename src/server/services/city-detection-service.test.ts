@@ -127,6 +127,7 @@ describe("createCityDetectionService", () => {
       hasWorkForUser: vi.fn(async () => false),
       countWorkForUser: vi.fn(async () => 0),
       hasImportRunning: vi.fn(async () => false),
+      hasImportSlot: vi.fn(async () => true),
       release: vi.fn(),
       reviveStalledForUser: vi.fn(async () => false),
     };

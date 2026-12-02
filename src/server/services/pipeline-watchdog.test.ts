@@ -8,7 +8,7 @@ function harness({
   pending = [] as string[],
   historyPage = null as number | null,
   hasWork = false,
-  running = false,
+  slotsFull = false,
   userWork = false,
   stalled = false,
 } = {}) {
@@ -16,7 +16,7 @@ function harness({
     drain: vi.fn(async () => ({ imported: true, cityName: "Colombes", hasMore: false })),
     hasWork: vi.fn(async () => hasWork),
     hasWorkForUser: vi.fn(async () => userWork),
-    hasImportRunning: vi.fn(async () => running),
+    hasImportSlot: vi.fn(async () => !slotsFull),
     reviveStalledForUser: vi.fn(async () => stalled),
   };
   const runHop = vi.fn(async (hop: PipelineHop) => void hop);
@@ -50,25 +50,25 @@ describe("runPipelineWatchdog", () => {
     expect(runHop).toHaveBeenCalledWith({ kind: "history", userId: "a", hop: 0 });
   });
 
-  it("leaves the queue alone when it is empty or already being imported", async () => {
+  it("leaves the queue alone when it is empty or every import slot is taken", async () => {
     const empty = harness();
     await runPipelineWatchdog(empty.dependencies, () => false);
     expect(empty.cityImportQueue.drain).not.toHaveBeenCalled();
 
-    const busy = harness({ hasWork: true, running: true });
+    const busy = harness({ hasWork: true, slotsFull: true });
     await runPipelineWatchdog(busy.dependencies, () => false);
     expect(busy.cityImportQueue.drain).not.toHaveBeenCalled();
   });
 });
 
 describe("importIsUndriven", () => {
-  it("is true for a stalled job, or a waiting one with no import running", async () => {
+  it("is true for a stalled job, or a waiting one with an import slot free", async () => {
     expect(await importIsUndriven(harness({ stalled: true }).cityImportQueue, "a")).toBe(true);
     expect(await importIsUndriven(harness({ userWork: true }).cityImportQueue, "a")).toBe(true);
   });
 
   it("is false while an import runs or nothing waits", async () => {
-    expect(await importIsUndriven(harness({ userWork: true, running: true }).cityImportQueue, "a")).toBe(false);
+    expect(await importIsUndriven(harness({ userWork: true, slotsFull: true }).cityImportQueue, "a")).toBe(false);
     expect(await importIsUndriven(harness().cityImportQueue, "a")).toBe(false);
   });
 });

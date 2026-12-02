@@ -18,8 +18,6 @@ export type CityTileImportService = {
 
 /** Rematch batches after the last cell — leftover pending runs continue via the city pipeline. */
 const MATCH_BATCHES_AFTER_IMPORT = 4;
-/** Breath between Overpass requests on the public instance. */
-const TILE_PAUSE_MS = 300;
 
 type Dependencies = {
   overpass: Pick<OverpassClient, "fetchBoundary" | "fetchStreetsInBox">;
@@ -28,7 +26,6 @@ type Dependencies = {
     "hasImportTiles" | "startTiledImport" | "nextImportTile" | "importTile" | "finishTiledImport"
   >;
   coverage: Pick<CoverageRepository, "markActivitiesPendingInBox" | "matchPendingActivities">;
-  wait?: (milliseconds: number) => Promise<void>;
   now?: () => number;
 };
 
@@ -42,7 +39,6 @@ export function createCityTileImportService({
   overpass,
   areas,
   coverage,
-  wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
   now = Date.now,
 }: Dependencies): CityTileImportService {
   return {
@@ -64,8 +60,8 @@ export function createCityTileImportService({
         const marked = await coverage.markActivitiesPendingInBox(osmRelationId, tile.box);
         if (marked > 0) await coverage.matchPendingActivities();
 
+        // No pause before the next cell: public Overpass instances limit query slots, not rate (ADR 0033).
         if (shouldStop()) return { done: false, tilesImported };
-        await wait(TILE_PAUSE_MS);
       }
 
       await areas.finishTiledImport(osmRelationId);

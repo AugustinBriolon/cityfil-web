@@ -115,7 +115,6 @@ const queueService = (overpass: OverpassClient, clock: { now: number }, budgetMs
     coverage,
     budgetMs,
     now: () => clock.now,
-    wait: async () => {},
   });
 
 describe("tiled city import", () => {

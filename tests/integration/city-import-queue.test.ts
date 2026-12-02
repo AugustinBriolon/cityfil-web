@@ -1,6 +1,9 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import { createCityImportQueueRepository } from "@/server/repositories/city-import-queue-repository";
+import {
+  createCityImportQueueRepository,
+  MAX_CONCURRENT_IMPORTS,
+} from "@/server/repositories/city-import-queue-repository";
 import { createStravaAccountRepository } from "@/server/repositories/strava-account-repository";
 import { createUserCityRepository } from "@/server/repositories/user-city-repository";
 
@@ -51,5 +54,32 @@ describe("city import queue limits", () => {
     await expect(importQueue.countWorkForUser(ada.id)).resolves.toBe(2);
     await importQueue.complete(2);
     await expect(importQueue.countWorkForUser(ada.id)).resolves.toBe(1);
+  });
+
+  it("lets concurrent claimers take distinct cities, never more than the import slots", async () => {
+    const many = Array.from({ length: 6 }, (_, index) => ({ osmRelationId: 10 + index, name: `City ${index}` }));
+    await importQueue.enqueueMissing(many);
+
+    const claims = await Promise.all(many.map(() => createCityImportQueueRepository(database).claimNext()));
+    const claimed = claims.filter((job) => job !== null).map((job) => job.osmRelationId);
+
+    expect(claimed).toHaveLength(MAX_CONCURRENT_IMPORTS);
+    expect(new Set(claimed).size).toBe(MAX_CONCURRENT_IMPORTS);
+    await expect(importQueue.hasImportSlot()).resolves.toBe(false);
+
+    await importQueue.complete(claimed[0]!);
+    await expect(importQueue.hasImportSlot()).resolves.toBe(true);
+    const next = await importQueue.claimNext();
+    expect(next && claimed.includes(next.osmRelationId)).toBe(false);
+  });
+
+  it("frees the slot of a claim left stale by a dead invocation", async () => {
+    await importQueue.enqueueMissing(cities);
+    await importQueue.claimNext();
+    await importQueue.claimNext();
+    await database.$client`UPDATE city_import_queue SET updated_at = now() - interval '11 minutes' WHERE status = 'importing'`;
+
+    await expect(importQueue.hasImportSlot()).resolves.toBe(true);
+    await expect(importQueue.claimNext()).resolves.not.toBeNull();
   });
 });

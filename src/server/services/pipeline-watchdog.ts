@@ -9,13 +9,13 @@ export const MAX_RUNNERS_PER_TICK = 10;
 
 type ImportQueue = Pick<
   CityImportQueueService,
-  "drain" | "hasWork" | "hasWorkForUser" | "hasImportRunning" | "reviveStalledForUser"
+  "drain" | "hasWork" | "hasWorkForUser" | "hasImportSlot" | "reviveStalledForUser"
 >;
 
-/** One of this runner's cities waits for its streets and no invocation is importing: nothing will ever start it. */
+/** One of this runner's cities waits for its streets and an import slot is free: nothing else will fill it. */
 export async function importIsUndriven(queue: ImportQueue, userId: string): Promise<boolean> {
   if (await queue.reviveStalledForUser(userId)) return true;
-  return (await queue.hasWorkForUser(userId)) && !(await queue.hasImportRunning());
+  return (await queue.hasWorkForUser(userId)) && (await queue.hasImportSlot());
 }
 
 type Dependencies = {
@@ -27,7 +27,7 @@ type Dependencies = {
 
 /**
  * Restarts background work whose chain of hops died (a timeout, a refused hop) while the app is closed:
- * every runner still waiting for their analysis gets a hop, then the street queue is drained if idle.
+ * every runner still waiting for their analysis gets a hop, then the street queue is drained if a slot is free.
  */
 export async function runPipelineWatchdog(
   { users, accounts, cityImportQueue, runHop }: Dependencies,
@@ -37,7 +37,7 @@ export async function runPipelineWatchdog(
     const account = await accounts.findByUserId(userId);
     await runHop({ kind: account?.historySyncPage ? "history" : "cities", userId, hop: 0 });
   }
-  if ((await cityImportQueue.hasWork()) && !(await cityImportQueue.hasImportRunning())) {
+  if ((await cityImportQueue.hasWork()) && (await cityImportQueue.hasImportSlot())) {
     await cityImportQueue.drain(shouldStop);
   }
 }

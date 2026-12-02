@@ -12,6 +12,8 @@ const RESYNC_OVERLAP_SECONDS = 7 * 24 * 60 * 60;
 
 /** First-history hops stay short so the mobile client can show traces after one Strava page. */
 export const FIRST_HISTORY_PAGES_PER_HOP = 1;
+/** Later hops take several pages: a page is a few seconds, so five stay far inside the 300 s and save self-calls. */
+export const HISTORY_PAGES_PER_HOP = 5;
 
 export type RunSyncResult = { syncedRuns: number; continues: boolean };
 
@@ -55,8 +57,11 @@ export function createRunSyncService({
       }
 
       const startPage = account.historySyncPage ?? 1;
-      const pageBudget =
-        isFirstImport || account.historySyncPage ? FIRST_HISTORY_PAGES_PER_HOP : Number.POSITIVE_INFINITY;
+      const pageBudget = account.historySyncPage
+        ? HISTORY_PAGES_PER_HOP
+        : isFirstImport
+          ? FIRST_HISTORY_PAGES_PER_HOP
+          : Number.POSITIVE_INFINITY;
 
       let syncedRuns = 0;
       let lastFetchedPage = startPage - 1;

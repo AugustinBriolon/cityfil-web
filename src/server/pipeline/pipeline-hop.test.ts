@@ -49,7 +49,13 @@ describe("resolveHopTarget", () => {
 });
 
 describe("planAfterCitiesHop", () => {
-  const idle = { discoveryContinues: false, stillMatching: false, importWaiting: false, importRunning: false };
+  const idle = {
+    discoveryContinues: false,
+    stillMatching: false,
+    importWaiting: false,
+    importRunning: false,
+    importSlotFree: true,
+  };
 
   it("notifies once nothing is left", () => {
     expect(planAfterCitiesHop(idle)).toEqual({ continueCities: false, startImport: false, notify: true });
@@ -63,12 +69,15 @@ describe("planAfterCitiesHop", () => {
     });
   });
 
-  it("never starts a second import while one runs, and waits for it before notifying", () => {
+  it("starts another import while a slot is free, none once all are taken, and waits before notifying", () => {
     expect(planAfterCitiesHop({ ...idle, importWaiting: true, importRunning: true })).toEqual({
       continueCities: false,
-      startImport: false,
+      startImport: true,
       notify: false,
     });
+    expect(
+      planAfterCitiesHop({ ...idle, importWaiting: true, importRunning: true, importSlotFree: false }).startImport,
+    ).toBe(false);
     expect(planAfterCitiesHop({ ...idle, importRunning: true }).notify).toBe(false);
   });
 });

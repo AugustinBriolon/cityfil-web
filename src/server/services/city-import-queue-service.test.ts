@@ -37,6 +37,7 @@ function harness({
     hasWorkForUser: vi.fn(async () => false),
     countWorkForUser: vi.fn(async () => 0),
     hasImportRunning: vi.fn(async () => false),
+    hasImportSlot: vi.fn(async () => true),
     reviveStalledForUser: vi.fn(async () => false),
   };
   const areas: AreaRepository = {
@@ -76,7 +77,6 @@ function harness({
     coverage,
     budgetMs: 100,
     now: () => clock,
-    wait: async () => {},
   });
   return { service, importQueue, areas, overpass, coverage, tick: (ms: number) => (clock += ms) };
 }

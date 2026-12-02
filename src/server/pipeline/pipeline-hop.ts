@@ -76,14 +76,16 @@ export type CitiesHopState = {
   importWaiting: boolean;
   /** A street import is running right now (its hop will come back here when it ends). */
   importRunning: boolean;
+  /** Fewer imports run than the queue allows at once, so another one can start. */
+  importSlotFree: boolean;
 };
 
 export type CitiesHopPlan = { continueCities: boolean; startImport: boolean; notify: boolean };
 
-/** What follows a cities hop. Imports run one at a time, beside geocoding rather than after it. */
+/** What follows a cities hop. Imports run a few at a time, beside geocoding rather than after it. */
 export function planAfterCitiesHop(state: CitiesHopState): CitiesHopPlan {
   const continueCities = state.discoveryContinues || state.stillMatching;
-  const startImport = state.importWaiting && !state.importRunning;
+  const startImport = state.importWaiting && state.importSlotFree;
   return {
     continueCities,
     startImport,

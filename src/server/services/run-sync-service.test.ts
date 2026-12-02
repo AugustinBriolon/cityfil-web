@@ -50,6 +50,18 @@ describe("createRunSyncService", () => {
     expect((await harness.accounts.findByAthleteId(HARNESS_ATHLETE_ID))?.historySyncPage).toBeNull();
   });
 
+  it("takes several pages per hop once the first page is in", async () => {
+    const fullPage = (from: number) =>
+      Array.from({ length: 200 }, (_, index) => harness.buildOwnedActivity({ id: String(from + index) }));
+    for (let page = 0; page < 7; page++) harness.strava.listActivities.mockResolvedValueOnce(fullPage(page * 200 + 1));
+
+    await service.syncRuns(harness.user.id);
+    await expect(service.syncRuns(harness.user.id)).resolves.toEqual({ syncedRuns: 1000, continues: true });
+
+    expect(harness.strava.listActivities.mock.calls.map(([, options]) => options.page)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect((await harness.accounts.findByAthleteId(HARNESS_ATHLETE_ID))?.historySyncPage).toBe(7);
+  });
+
   it("re-scans a one-week window before the previous sync", async () => {
     const lastSyncedAt = new Date("2026-09-10T00:00:00Z");
     await harness.accounts.markSynced(HARNESS_ATHLETE_ID, lastSyncedAt);

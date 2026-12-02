@@ -21,7 +21,7 @@ export function scheduleHistoryThenCities(userId: string) {
 }
 
 /**
- * Discovers cities for a user, rematches runs, imports missing streets one city at a time, and notifies
+ * Discovers cities for a user, rematches runs, imports missing streets a few cities at a time, and notifies
  * when discovery, matching and this runner's queued cities are done.
  */
 export function scheduleCityPipeline(userId: string) {
@@ -88,16 +88,18 @@ export async function runPipelineHop(hop: PipelineHop) {
         // finds nothing new but coverage_matched_at rows remain (e.g. after migration 0007).
         await attempt("matching", () => coverage.matchPendingActivities({ userId: hop.userId }));
         await attempt("conquest", () => services.conquest.refreshForUser(hop.userId));
-        const [stillMatching, importWaiting, importRunning] = await Promise.all([
+        const [stillMatching, importWaiting, importRunning, importSlotFree] = await Promise.all([
           coverage.hasPendingMatch({ userId: hop.userId }),
           cityImportQueue.hasWorkForUser(hop.userId),
           cityImportQueue.hasImportRunning(),
+          cityImportQueue.hasImportSlot(),
         ]);
         const plan = planAfterCitiesHop({
           discoveryContinues: discovery?.continues ?? false,
           stillMatching,
           importWaiting,
           importRunning,
+          importSlotFree,
         });
         if (plan.continueCities) next("cities");
         if (plan.startImport) next("import");

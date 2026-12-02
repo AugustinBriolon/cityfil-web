@@ -19,13 +19,14 @@ export type CityImportQueueService = {
    */
   processNext: () => Promise<CityImportQueueResult>;
   /**
-   * Imports queued cities one after another until the queue is empty or `shouldStop` says the invocation is
-   * out of time. One invocation for many cities: a hop per city was cut short by the platform's loop detection.
+   * Imports queued cities one after another until the queue is empty, every import slot is taken, or `shouldStop`
+   * says the invocation is out of time. One invocation for many cities: a hop per city was cut short by the platform's loop detection.
    */
   drain: (shouldStop: () => boolean) => Promise<CityImportQueueResult>;
   hasWork: () => Promise<boolean>;
   hasWorkForUser: (userId: string) => Promise<boolean>;
   hasImportRunning: () => Promise<boolean>;
+  hasImportSlot: () => Promise<boolean>;
   reviveStalledForUser: (userId: string) => Promise<boolean>;
 };
 
@@ -39,7 +40,6 @@ type Dependencies = {
   coverage: Pick<CoverageRepository, "markActivitiesPendingInBox" | "matchPendingActivities">;
   budgetMs?: number;
   now?: () => number;
-  wait?: (milliseconds: number) => Promise<void>;
 };
 
 export function createCityImportQueueService({
@@ -49,9 +49,8 @@ export function createCityImportQueueService({
   coverage,
   budgetMs = IMPORT_BUDGET_MS,
   now = Date.now,
-  wait,
 }: Dependencies): CityImportQueueService {
-  const tileImport = createCityTileImportService({ areas, overpass, coverage, wait, now });
+  const tileImport = createCityTileImportService({ areas, overpass, coverage, now });
 
   const service: CityImportQueueService = {
     async drain(shouldStop) {
@@ -95,6 +94,9 @@ export function createCityImportQueueService({
     },
     async hasImportRunning() {
       return importQueue.hasImportRunning();
+    },
+    async hasImportSlot() {
+      return importQueue.hasImportSlot();
     },
     async reviveStalledForUser(userId) {
       return importQueue.reviveStalledForUser(userId);

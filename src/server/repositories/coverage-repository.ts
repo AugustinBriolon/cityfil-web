@@ -13,8 +13,11 @@ import { COVERAGE_RULES, type CoverageRules } from "@/server/coverage/coverage-r
 import type { Database } from "@/server/db/client";
 import type { TileBox } from "@/server/repositories/area-repository";
 
-/** Max runs rematched in one DB transaction — keeps serverless hops under the time budget. */
-export const MATCH_ACTIVITY_BATCH_SIZE = 8;
+/**
+ * Max runs rematched in one DB transaction — keeps serverless hops under the time budget. A run takes about 150 ms
+ * (measured 2026-12-02), so a batch stays near 5 s while a 1,000-run history needs a quarter of the hops it did at 8.
+ */
+export const MATCH_ACTIVITY_BATCH_SIZE = 32;
 
 export type CoverageRepository = {
   /**

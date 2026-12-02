@@ -18,7 +18,10 @@ export type CityImportQueueRepository = {
     cities: Array<{ osmRelationId: number; name: string; priority?: number }>,
     limit?: number,
   ) => Promise<number>;
-  /** Claims the next pending job (or retries a failed one), marking it importing. */
+  /**
+   * Claims the next pending job (or retries a failed one), marking it importing, unless
+   * {@link MAX_CONCURRENT_IMPORTS} imports already run: then it returns null.
+   */
   claimNext: () => Promise<CityImportJob | null>;
   complete: (osmRelationId: number) => Promise<void>;
   /** Hands a city back after a hop that made progress: next in line again, with its retries restored. */
@@ -37,7 +40,15 @@ export type CityImportQueueRepository = {
   countWorkForUser: (userId: string) => Promise<number>;
   /** Whether a street import is running now (claimed recently enough not to count as stale). */
   hasImportRunning: () => Promise<boolean>;
+  /** Whether fewer than {@link MAX_CONCURRENT_IMPORTS} street imports are running now. */
+  hasImportSlot: () => Promise<boolean>;
 };
+
+/**
+ * Street imports running at once. Overpass's public instances give an IP two query slots, and one import sends one
+ * query at a time: a third would only queue behind them (ADR 0033).
+ */
+export const MAX_CONCURRENT_IMPORTS = 2;
 
 const MAX_ATTEMPTS = 3;
 /** Reclaim jobs left in `importing` after a serverless timeout (fail never ran). */
@@ -80,45 +91,50 @@ export function createCityImportQueueRepository(database: Database): CityImportQ
     },
 
     async claimNext() {
-      // Timed-out serverless hops leave status=importing forever; surface them as failed so
-      // claimNext can retry (or skip once attempts are exhausted).
-      await database.execute(sql`
-        UPDATE city_import_queue
-        SET status = 'failed',
-            last_error = coalesce(last_error, 'stale importing claim'),
-            updated_at = now()
-        WHERE status = 'importing'
-          AND updated_at < now() - ${STALE_IMPORTING_INTERVAL}
-      `);
+      return database.transaction(async (transaction) => {
+        // One claimer at a time, so two of them cannot both see a free slot and take it.
+        await transaction.execute(sql`SELECT pg_advisory_xact_lock(hashtext('city_import_queue.claim'))`);
+        // Timed-out serverless hops leave status=importing forever; surface them as failed so
+        // claimNext can retry (or skip once attempts are exhausted).
+        await transaction.execute(sql`
+          UPDATE city_import_queue
+          SET status = 'failed',
+              last_error = coalesce(last_error, 'stale importing claim'),
+              updated_at = now()
+          WHERE status = 'importing'
+            AND updated_at < now() - ${STALE_IMPORTING_INTERVAL}
+        `);
 
-      const rows = await database.execute<{
-        osm_relation_id: string;
-        name: string;
-        status: string;
-        attempts: number;
-      }>(sql`
-        UPDATE city_import_queue AS job
-        SET status = 'importing', attempts = job.attempts + 1, updated_at = now(), last_error = NULL
-        FROM (
-          SELECT osm_relation_id
-          FROM city_import_queue
-          WHERE status = 'pending' OR (status = 'failed' AND attempts < ${MAX_ATTEMPTS})
-          ORDER BY priority DESC, created_at
-          FOR UPDATE SKIP LOCKED
-          LIMIT 1
-        ) AS next
-        WHERE job.osm_relation_id = next.osm_relation_id
-        RETURNING job.osm_relation_id, job.name, job.status, job.attempts
-      `);
+        const rows = await transaction.execute<{
+          osm_relation_id: string;
+          name: string;
+          status: string;
+          attempts: number;
+        }>(sql`
+          UPDATE city_import_queue AS job
+          SET status = 'importing', attempts = job.attempts + 1, updated_at = now(), last_error = NULL
+          FROM (
+            SELECT osm_relation_id
+            FROM city_import_queue
+            WHERE (status = 'pending' OR (status = 'failed' AND attempts < ${MAX_ATTEMPTS}))
+              AND (SELECT count(*) FROM city_import_queue WHERE status = 'importing') < ${MAX_CONCURRENT_IMPORTS}
+            ORDER BY priority DESC, created_at
+            FOR UPDATE SKIP LOCKED
+            LIMIT 1
+          ) AS next
+          WHERE job.osm_relation_id = next.osm_relation_id
+          RETURNING job.osm_relation_id, job.name, job.status, job.attempts
+        `);
 
-      const job = rows[0];
-      if (!job) return null;
-      return {
-        osmRelationId: Number(job.osm_relation_id),
-        name: job.name,
-        status: "importing",
-        attempts: job.attempts,
-      };
+        const job = rows[0];
+        if (!job) return null;
+        return {
+          osmRelationId: Number(job.osm_relation_id),
+          name: job.name,
+          status: "importing" as const,
+          attempts: job.attempts,
+        };
+      });
     },
 
     async complete(osmRelationId) {
@@ -171,6 +187,13 @@ export function createCityImportQueueRepository(database: Database): CityImportQ
         ) AS running
       `);
       return Boolean(row?.running);
+    },
+    async hasImportSlot() {
+      const [row] = await database.execute<{ running: number }>(sql`
+        SELECT count(*)::int AS running FROM city_import_queue
+        WHERE status = 'importing' AND updated_at >= now() - ${STALE_IMPORTING_INTERVAL}
+      `);
+      return (row?.running ?? 0) < MAX_CONCURRENT_IMPORTS;
     },
     async hasWorkForUser(userId) {
       const [row] = await database.execute<{ remaining: number }>(sql`
