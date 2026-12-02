@@ -15,32 +15,49 @@ export type CityHereOutcome =
   /** Nominatim is unreachable or throttling: ask again later. */
   | { kind: "retry" };
 
+type CityLookup = {
+  areas: Pick<AreaRepository, "findAreasContainingPoints">;
+  catalog: Pick<CityCatalogRepository, "findContainingPoints">;
+  nominatim: NominatimClient;
+};
+
+export type CityAt =
+  /** `imported`: its streets are already in the shared tables. */
+  | { kind: "found"; osmRelationId: number; name: string; imported: boolean }
+  | Extract<CityHereOutcome, { kind: "none" } | { kind: "retry" }>;
+
 /**
- * Adds the city the runner stands in to their cities, so they can plan a run where they have never run.
- * Cheapest lookup first: streets already imported by someone, then catalog boundaries, then Nominatim.
- * Its streets are queued like the runner's own discoveries, within the same per-runner budget (ADR 0030).
+ * The city at a position, without touching the runner's cities. Cheapest lookup first: streets already
+ * imported by someone, then catalog boundaries, then Nominatim.
  */
-export async function linkCityHere(
-  deps: {
-    areas: Pick<AreaRepository, "findAreasContainingPoints">;
-    catalog: Pick<CityCatalogRepository, "findContainingPoints">;
-    nominatim: NominatimClient;
-    userCities: Pick<UserCityRepository, "upsertMany">;
-    importQueue: Pick<CityImportQueueRepository, "enqueueMissing" | "countWorkForUser">;
-  },
-  userId: string,
-  position: LngLat,
-): Promise<CityHereOutcome> {
+export async function findCityAt(deps: CityLookup, position: LngLat): Promise<CityAt> {
   const point = { lat: position.lat, lon: position.lng };
   const imported = (await deps.areas.findAreasContainingPoints([point])).at(0);
   const known = imported ?? (await deps.catalog.findContainingPoints([point])).at(0);
   const city = known ?? (await geocode(deps.nominatim, point));
   if (city === "retry") return { kind: "retry" };
   if (!city) return { kind: "none" };
+  return { kind: "found", osmRelationId: city.osmRelationId, name: city.name, imported: imported != null };
+}
+
+/**
+ * Adds the city the runner stands in to their cities, so they can plan a run where they have never run.
+ * Its streets are queued like the runner's own discoveries, within the same per-runner budget (ADR 0030).
+ */
+export async function linkCityHere(
+  deps: CityLookup & {
+    userCities: Pick<UserCityRepository, "upsertMany">;
+    importQueue: Pick<CityImportQueueRepository, "enqueueMissing" | "countWorkForUser">;
+  },
+  userId: string,
+  position: LngLat,
+): Promise<CityHereOutcome> {
+  const city = await findCityAt(deps, position);
+  if (city.kind !== "found") return city;
 
   const linked = { osmRelationId: city.osmRelationId, name: city.name };
   await deps.userCities.upsertMany(userId, [linked]);
-  if (imported) return { kind: "linked", ...linked, queued: false };
+  if (city.imported) return { kind: "linked", ...linked, queued: false };
 
   const budget = Math.max(0, MAX_QUEUED_IMPORTS_PER_RUNNER - (await deps.importQueue.countWorkForUser(userId)));
   const queued = await deps.importQueue.enqueueMissing([{ ...linked, priority: APPROACH_IMPORT_PRIORITY }], budget);

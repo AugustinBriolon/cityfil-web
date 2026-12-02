@@ -21,7 +21,7 @@ import { createStravaAccountRepository } from "./repositories/strava-account-rep
 import { createUserCityRepository } from "./repositories/user-city-repository";
 import { createUserRepository } from "./repositories/user-repository";
 import { queueApproachStreets } from "./services/approach-streets";
-import { linkCityHere } from "./services/city-here";
+import { findCityAt, linkCityHere } from "./services/city-here";
 import { createAnalysisNotifyService } from "./services/analysis-notify-service";
 import { createAccountDeletionService } from "./services/account-deletion-service";
 import { createAccountLinkingService } from "./services/account-linking-service";
@@ -95,6 +95,7 @@ function buildServices(database: Database) {
     }),
     cityImportQueue: createCityImportQueueService({ areas, importQueue, overpass, coverage }),
     queueApproachStreets: (start: LngLat) => queueApproachStreets({ catalog, importQueue }, start),
+    findCityAt: (position: LngLat) => findCityAt({ areas, catalog, nominatim }, position),
     linkCityHere: (userId: string, position: LngLat) =>
       linkCityHere({ areas, catalog, nominatim, userCities, importQueue }, userId, position),
     pushDevices,

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { ReverseGeocodeOutcome } from "@/server/osm/nominatim-client";
 
-import { linkCityHere } from "./city-here";
+import { findCityAt, linkCityHere } from "./city-here";
 
 const position = { lng: 4.8357, lat: 45.764 };
 const lyon = { osmRelationId: 120965, name: "Lyon", pointCount: 1 };
@@ -70,5 +70,24 @@ describe("linkCityHere", () => {
     const busy = harness({ geocoded: { kind: "retryable" } });
     expect(await linkCityHere(busy, "user-1", position)).toEqual({ kind: "retry" });
     expect(busy.userCities.upsertMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("findCityAt", () => {
+  it("names the city without linking it or queueing its streets", async () => {
+    const deps = harness({ catalog: [lyon] });
+
+    expect(await findCityAt(deps, position)).toEqual({
+      kind: "found",
+      osmRelationId: 120965,
+      name: "Lyon",
+      imported: false,
+    });
+    expect(deps.userCities.upsertMany).not.toHaveBeenCalled();
+    expect(deps.importQueue.enqueueMissing).not.toHaveBeenCalled();
+  });
+
+  it("says when the streets are already imported", async () => {
+    expect(await findCityAt(harness({ imported: [lyon] }), position)).toMatchObject({ imported: true });
   });
 });
