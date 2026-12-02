@@ -44,6 +44,10 @@ export const users = pgTable("users", {
   avatarUrl: text(),
   /** Public profiles appear on a city's hall of fame; private ones only to invited rivals. */
   profileVisibility: text().notNull().default("private"),
+  /** Off: left out of every city ranking, title and "you were passed" push (ADR 0033). Own coverage stays. */
+  appearInRankings: boolean().notNull().default(true),
+  /** Which ranking a city opens on: "everyone" or "rivals" (only the runner's invited crew on that city). */
+  rankingScope: text().notNull().default("everyone"),
   /** Expo push token for "your streets are ready" when the first import finishes in the background. */
   expoPushToken: text(),
   /** Set while the first history + city analysis is in flight; cleared after the completion push. */

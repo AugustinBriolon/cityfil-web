@@ -64,7 +64,7 @@ describe("findPasses", () => {
   });
 });
 
-function harness({ visibility = "public", rivalIds = [] as string[] } = {}) {
+function harness({ visibility = "public", rivalIds = [] as string[], hidden = [] as string[] } = {}) {
   const send = vi.fn<ApnsSender["send"]>(async () => "sent");
   const devicesByUser: Record<string, PushDevice[]> = {
     author: [phone],
@@ -82,6 +82,7 @@ function harness({ visibility = "public", rivalIds = [] as string[] } = {}) {
     conquests: { listRivalIds: vi.fn(async () => rivalIds) },
     users: {
       findById: vi.fn(async () => ({ id: "author", displayName: "Ada", profileVisibility: visibility }) as User),
+      listHiddenFromRankingIds: vi.fn(async () => new Set(hidden)),
     },
   });
   return { service, send };
@@ -120,6 +121,25 @@ describe("createRunNotifyService", () => {
     const rival = harness({ visibility: "private", rivalIds: ["author"] });
     await rival.service.announceRun("author", [city(1, "Trappes", 200)], [city(1, "Trappes", 1_434)]);
     expect(rival.send.mock.calls[1]![1].title).toBe("😱 Ada t'a doublé à Trappes");
+  });
+
+  it("tells an opted-out author about their run but passes nobody", async () => {
+    const { service, send } = harness({ hidden: ["author"] });
+
+    const { passes } = await service.announceRun("author", [city(1, "Trappes", 200)], [city(1, "Trappes", 1_434)]);
+
+    expect(passes).toEqual([]);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0]![1].link).toBe("cityfil://city/1");
+  });
+
+  it("never tells an opted-out runner they were passed", async () => {
+    const { service, send } = harness({ hidden: ["thomas"] });
+
+    const { passes } = await service.announceRun("author", [city(1, "Trappes", 200)], [city(1, "Trappes", 1_434)]);
+
+    expect(passes).toEqual([]);
+    expect(send).toHaveBeenCalledTimes(1);
   });
 
   it("sends nothing when the run conquered nothing", async () => {
