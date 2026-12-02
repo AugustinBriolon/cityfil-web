@@ -74,28 +74,6 @@ describe("Postgres repositories", () => {
     });
   });
 
-  describe("ranking preferences", () => {
-    it("ranks every existing runner on the full board until they change it", async () => {
-      const ada = await linkAthlete(61, "Ada");
-
-      expect(await users.findById(ada.id)).toMatchObject({ appearInRankings: true, rankingScope: "everyone" });
-      expect(await users.listHiddenFromRankingIds()).toEqual(new Set());
-    });
-
-    it("saves each preference on its own and lists only the runners who opted out", async () => {
-      const ada = await linkAthlete(62, "Ada");
-      const bob = await linkAthlete(63, "Bob");
-
-      await users.updateRankingPreferences(ada.id, { appearInRankings: false });
-      await users.updateRankingPreferences(bob.id, { rankingScope: "rivals" });
-      await users.updateRankingPreferences(bob.id, {});
-
-      expect(await users.findById(ada.id)).toMatchObject({ appearInRankings: false, rankingScope: "everyone" });
-      expect(await users.findById(bob.id)).toMatchObject({ appearInRankings: true, rankingScope: "rivals" });
-      expect(await users.listHiddenFromRankingIds()).toEqual(new Set([ada.id]));
-    });
-  });
-
   describe("strava account ↔ user binding", () => {
     it("creates the user and its Strava account atomically", async () => {
       const user = await linkAthlete(42);

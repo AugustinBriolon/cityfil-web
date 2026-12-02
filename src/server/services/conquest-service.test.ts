@@ -235,81 +235,6 @@ describe("createConquestService", () => {
     });
   });
 
-  describe("ranking opt-out", () => {
-    const hide = (userId: string) =>
-      harness.repositories.users.updateRankingPreferences(userId, { appearInRankings: false });
-
-    it("leaves an opted-out runner out of everyone's ranking and ranks the rest without them", async () => {
-      const ada = await addUser("Ada", 3_000);
-      const grace = await addUser("Grace", 5_000);
-      await addUser("Bea", 9_000);
-      await hide(grace.id);
-
-      const ranking = await harness.service.getCityRanking(ada.id, RENNES, 50);
-
-      expect(ranking?.total).toBe(2);
-      expect(ranking?.you).toMatchObject({ rank: 2, isYou: true });
-      expect(JSON.stringify(ranking)).not.toContain("Grace");
-      await expect(harness.service.getCityRanks(ada.id)).resolves.toEqual({
-        cities: [{ areaId: RENNES, rank: 2, total: 2 }],
-      });
-    });
-
-    it("shows an opted-out viewer the others but no place of their own", async () => {
-      const ada = await addUser("Ada", 9_000);
-      await addUser("Grace", 5_000);
-      await hide(ada.id);
-
-      const ranking = await harness.service.getCityRanking(ada.id, RENNES, 50);
-
-      expect(ranking?.you).toBeNull();
-      expect(ranking?.total).toBe(1);
-      expect(ranking?.entries.map((entry) => ({ rank: entry.rank, isYou: entry.isYou }))).toEqual([
-        { rank: 1, isYou: false },
-      ]);
-      await expect(harness.service.getCityRanks(ada.id)).resolves.toEqual({ cities: [] });
-      await expect(harness.service.previewScore(ada.id, RENNES)).resolves.toBeNull();
-    });
-
-    it("takes titles away while opted out and gives them back on return, keeping the conquest", async () => {
-      const ada = await addUser("Ada", 10_000);
-      const grace = await addUser("Grace", 10_000);
-      await harness.service.refreshForUser(ada.id);
-      await harness.service.refreshForUser(grace.id);
-      harness.season.set(ada.id, 4_000);
-      harness.season.set(grace.id, 1_000);
-      await harness.repositories.users.updateVisibility(grace.id, "public");
-      await hide(ada.id);
-
-      const hidden = await harness.service.getCityBoard(ada.id, RENNES);
-      expect(hidden?.you).toMatchObject({ isFounder: false, isKeeper: false, coveredMeters: 10_000 });
-      expect(hidden?.you.completedAt).not.toBeNull();
-      expect(hidden?.hall.founder?.userId).toBe(grace.id);
-      expect(hidden?.hall.keeper?.userId).toBe(grace.id);
-      expect(hidden?.hall.conquerors.map((runner) => runner.userId)).toEqual([grace.id]);
-
-      await harness.repositories.users.updateRankingPreferences(ada.id, { appearInRankings: true });
-      const back = await harness.service.getCityBoard(ada.id, RENNES);
-      expect(back?.you).toMatchObject({ isFounder: true, isKeeper: true });
-    });
-  });
-
-  describe("rivals-only ranking", () => {
-    it("ranks only the viewer and their rivals on that city", async () => {
-      const ada = await addUser("Ada", 1_000);
-      const grace = await addUser("Grace", 5_000);
-      await addUser("Bea", 9_000);
-      const { token } = await harness.service.createInvite(grace.id, RENNES);
-      await harness.service.acceptInvite(ada.id, token);
-
-      const ranking = await harness.service.getCityRanking(ada.id, RENNES, 50, "rivals");
-
-      expect(ranking?.scope).toBe("rivals");
-      expect(ranking?.total).toBe(2);
-      expect(ranking?.entries.map((entry) => entry.displayName)).toEqual(["Grace", "Ada"]);
-    });
-  });
-
   describe("previewScore", () => {
     it("gives the runner's rank and share, naming them only while their profile is public", async () => {
       const ada = await addUser("Ada", 3_000);
@@ -360,7 +285,7 @@ describe("createConquestService", () => {
       const { cities } = await harness.service.getCityRanks(ada.id);
       const ranking = await harness.service.getCityRanking(ada.id, RENNES, 50);
 
-      expect(cities).toEqual([{ areaId: RENNES, rank: ranking!.you!.rank, total: ranking!.total }]);
+      expect(cities).toEqual([{ areaId: RENNES, rank: ranking!.you.rank, total: ranking!.total }]);
     });
   });
 });

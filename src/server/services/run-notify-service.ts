@@ -1,9 +1,4 @@
-import {
-  canSeeRunner,
-  DEFAULT_PROFILE_VISIBILITY,
-  parseProfileVisibility,
-  withoutHidden,
-} from "@/lib/conquest/visibility";
+import { canSeeRunner, DEFAULT_PROFILE_VISIBILITY, parseProfileVisibility } from "@/lib/conquest/visibility";
 import { toCoverageShare, type CityCoverage } from "@/lib/coverage/street-coverage";
 import type { ApnsAlert, ApnsSender } from "@/server/push/apns";
 import { passedCopy, runSyncedCopy } from "@/server/push/push-copy";
@@ -76,7 +71,7 @@ type Dependencies = {
   apns: ApnsSender | null;
   coverage: Pick<CoverageRepository, "listCityRankings">;
   conquests: Pick<ConquestRepository, "listRivalIds">;
-  users: Pick<UserRepository, "findById" | "listHiddenFromRankingIds">;
+  users: Pick<UserRepository, "findById">;
 };
 
 export function createRunNotifyService({ devices, apns, coverage, conquests, users }: Dependencies): RunNotifyService {
@@ -102,14 +97,11 @@ export function createRunNotifyService({ devices, apns, coverage, conquests, use
         (city) => city.coveredMeters > (before.find((b) => b.areaId === city.areaId)?.coveredMeters ?? 0),
       );
       if (gainedCities.length === 0) return { gain, passes: [] };
-      // Opted-out runners are in nobody's ranking: they neither pass anyone nor get told they were passed.
-      const hidden = await users.listHiddenFromRankingIds();
-      if (hidden.has(userId)) return { gain, passes: [] };
       const passes = findPasses(
         userId,
         before,
         after,
-        withoutHidden(await coverage.listCityRankings(gainedCities.map((city) => city.areaId)), hidden),
+        await coverage.listCityRankings(gainedCities.map((city) => city.areaId)),
       );
       if (passes.length === 0) return { gain, passes };
 

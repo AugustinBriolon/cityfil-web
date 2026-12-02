@@ -1,15 +1,13 @@
 import { randomBytes } from "node:crypto";
 
 import { isCityComplete, keeperSeason, pickCityTitles } from "@/lib/conquest/city-titles";
-import { rankingWindow, rankRunners, type RankedRunner } from "@/lib/conquest/ranking";
+import { rankingWindow, type RankedRunner } from "@/lib/conquest/ranking";
 import { decideInvite, inviteExpiresAt } from "@/lib/conquest/invite";
 import {
   canSeeRunner,
   DEFAULT_PROFILE_VISIBILITY,
   parseProfileVisibility,
-  withoutHidden,
   type ProfileVisibility,
-  type RankingScope,
 } from "@/lib/conquest/visibility";
 import { toCoverageShare, toStrictCoverageShare, type CityCoverage } from "@/lib/coverage/street-coverage";
 import type { ConquestRepository } from "@/server/repositories/conquest-repository";
@@ -82,11 +80,9 @@ export type RankingEntry = {
 export type CityRanking = {
   areaId: number;
   name: string;
-  scope: RankingScope;
   total: number;
   entries: RankingEntry[];
-  /** Null when the viewer opted out of rankings: they see the others, never a place of their own. */
-  you: RankingEntry | null;
+  you: RankingEntry;
 };
 
 /** The viewer's place in each of their cities, out of how many runners: everything the Conquest list shows. */
@@ -119,12 +115,7 @@ export type ConquestService = {
   acceptInvite: (userId: string, token: string) => Promise<{ areaId: number }>;
   previewInvite: (token: string) => Promise<InvitePreview | null>;
   getCityBoard: (viewerId: string, areaId: number) => Promise<CityBoard | null>;
-  getCityRanking: (
-    viewerId: string,
-    areaId: number,
-    limit: number,
-    scope?: RankingScope,
-  ) => Promise<CityRanking | null>;
+  getCityRanking: (viewerId: string, areaId: number, limit: number) => Promise<CityRanking | null>;
   getCityRanks: (viewerId: string) => Promise<CityRanks>;
   previewScore: (userId: string, areaId: number) => Promise<ScorePreview | null>;
 };
@@ -202,22 +193,21 @@ export function createConquestService({
       if (!invite || invite.expiresAt.getTime() <= now().getTime()) return null;
       const inviter = await users.findById(invite.inviterId);
       const season = keeperSeason(now());
-      const [cities, coverageCities, conquestRows, seasonRows, hidden] = await Promise.all([
+      const [cities, coverageCities, conquestRows, seasonRows] = await Promise.all([
         inviter ? userCities.listByUser(inviter.id) : Promise.resolve([]),
         inviter ? coverage.listCityCoverage(inviter.id) : Promise.resolve([]),
         conquests.listConquestsForArea(invite.areaId),
         coverage.listSeasonCoveredMeters(invite.areaId, season.start, season.end),
-        users.listHiddenFromRankingIds(),
       ]);
       const city = cities.find((entry) => entry.osmRelationId === invite.areaId);
       const coverageCity = coverageCities.find((entry) => entry.areaId === invite.areaId);
       const titles = pickCityTitles(
-        withoutHidden(conquestRows, hidden).map((row) => ({
+        conquestRows.map((row) => ({
           userId: row.userId,
           completedAt: row.completedAt,
           completionDistanceMeters: row.completionDistanceMeters,
         })),
-        new Map(withoutHidden(seasonRows, hidden).map((row) => [row.userId, row.meters])),
+        new Map(seasonRows.map((row) => [row.userId, row.meters])),
       );
       return {
         areaId: invite.areaId,
@@ -238,21 +228,19 @@ export function createConquestService({
       if (!city) return null;
 
       const season = keeperSeason(now());
-      const [rivalIds, conquestRows, seasonRows, hidden] = await Promise.all([
+      const [rivalIds, conquestRows, seasonRows] = await Promise.all([
         conquests.listRivalIds(viewerId, areaId),
         conquests.listConquestsForArea(areaId),
         coverage.listSeasonCoveredMeters(areaId, season.start, season.end),
-        users.listHiddenFromRankingIds(),
       ]);
       const seasonMeters = new Map(seasonRows.map((row) => [row.userId, row.meters]));
-      // An opted-out runner keeps their own conquest and season figures, but holds no title.
       const titles = pickCityTitles(
-        withoutHidden(conquestRows, hidden).map((row) => ({
+        conquestRows.map((row) => ({
           userId: row.userId,
           completedAt: row.completedAt,
           completionDistanceMeters: row.completionDistanceMeters,
         })),
-        new Map(withoutHidden(seasonRows, hidden).map((row) => [row.userId, row.meters])),
+        seasonMeters,
       );
 
       const relatedIds = [...new Set([viewerId, ...rivalIds, ...conquestRows.map((row) => row.userId)])];
@@ -317,35 +305,24 @@ export function createConquestService({
       };
     },
 
-    async getCityRanking(viewerId, areaId, limit, scope = "everyone") {
+    async getCityRanking(viewerId, areaId, limit) {
       const cities = await coverage.listCityCoverage(viewerId);
       const city = cities.find((entry) => entry.areaId === areaId);
       if (!city) return null;
 
-      const [allRunners, rivalIds, hidden] = await Promise.all([
+      const [runners, rivalIds] = await Promise.all([
         coverage.listCityRankings([areaId]),
         conquests.listRivalIds(viewerId, areaId),
-        users.listHiddenFromRankingIds(),
       ]);
-      const rivalSet = new Set(rivalIds);
-      const inScope = (userId: string) => scope === "everyone" || userId === viewerId || rivalSet.has(userId);
-      const runners = withoutHidden(allRunners, hidden).filter((runner) => inScope(runner.userId));
-      let top: RankedRunner[];
-      let you: RankedRunner | null;
-      let total: number;
-      if (hidden.has(viewerId)) {
-        const ranked = rankRunners(runners, city.totalMeters);
-        [top, you, total] = [ranked.slice(0, limit), null, ranked.length];
-      } else {
-        ({ top, you, total } = rankingWindow(
-          runners,
-          { userId: viewerId, coveredMeters: city.coveredMeters },
-          city.totalMeters,
-          limit,
-        ));
-      }
-      const shown = new Set([...(you ? [you] : []), ...top].map((runner) => runner.userId));
+      const { top, you, total } = rankingWindow(
+        runners,
+        { userId: viewerId, coveredMeters: city.coveredMeters },
+        city.totalMeters,
+        limit,
+      );
+      const shown = new Set([you, ...top].map((runner) => runner.userId));
       const profiles = new Map((await users.findByIds([...shown])).map((user) => [user.id, user]));
+      const rivalSet = new Set(rivalIds);
 
       const toEntry = ({ userId, rank, share }: RankedRunner): RankingEntry => {
         const profile = profiles.get(userId);
@@ -360,18 +337,13 @@ export function createConquestService({
         };
       };
 
-      return { areaId, name: city.name, scope, total, entries: top.map(toEntry), you: you ? toEntry(you) : null };
+      return { areaId, name: city.name, total, entries: top.map(toEntry), you: toEntry(you) };
     },
 
     async getCityRanks(viewerId) {
       // The viewer's coverage once, every city's runners in one query: the list used to cost a request per city.
-      const [cities, hidden] = await Promise.all([
-        coverage.listCityCoverage(viewerId),
-        users.listHiddenFromRankingIds(),
-      ]);
-      // Opted out: no place anywhere, so the Conquest list shows no rank.
-      if (hidden.has(viewerId)) return { cities: [] };
-      const runners = withoutHidden(await coverage.listCityRankings(cities.map((city) => city.areaId)), hidden);
+      const cities = await coverage.listCityCoverage(viewerId);
+      const runners = await coverage.listCityRankings(cities.map((city) => city.areaId));
       const runnersIn = new Map<number, typeof runners>();
       for (const runner of runners) runnersIn.set(runner.areaId, [...(runnersIn.get(runner.areaId) ?? []), runner]);
       return {
@@ -388,16 +360,11 @@ export function createConquestService({
     },
 
     async previewScore(userId, areaId) {
-      const [runner, cities, hidden] = await Promise.all([
-        users.findById(userId),
-        coverage.listCityCoverage(userId),
-        users.listHiddenFromRankingIds(),
-      ]);
+      const [runner, cities] = await Promise.all([users.findById(userId), coverage.listCityCoverage(userId)]);
       const city = cities.find((entry) => entry.areaId === areaId);
-      // An opted-out runner has no rank to show off: an old share link stops working.
-      if (!runner || !city || hidden.has(userId)) return null;
+      if (!runner || !city) return null;
       const { you, total } = rankingWindow(
-        withoutHidden(await coverage.listCityRankings([areaId]), hidden),
+        await coverage.listCityRankings([areaId]),
         { userId, coveredMeters: city.coveredMeters },
         city.totalMeters,
         0,

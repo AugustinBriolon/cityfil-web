@@ -26,8 +26,6 @@ function user(overrides: Partial<User> = {}): User {
     displayName: "Ada",
     avatarUrl: null,
     profileVisibility: "private",
-    appearInRankings: true,
-    rankingScope: "everyone",
     expoPushToken: null,
     analysisNotifyPending: false,
     createdAt: now,

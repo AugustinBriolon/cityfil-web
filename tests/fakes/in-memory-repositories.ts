@@ -30,13 +30,6 @@ export function createInMemoryRepositories() {
       const user = userRows.get(userId);
       if (user) userRows.set(userId, { ...user, profileVisibility });
     },
-    async updateRankingPreferences(userId, preferences) {
-      const user = userRows.get(userId);
-      if (user) userRows.set(userId, { ...user, ...preferences });
-    },
-    async listHiddenFromRankingIds() {
-      return new Set([...userRows.values()].filter((user) => !user.appearInRankings).map((user) => user.id));
-    },
     async updatePushToken(userId, expoPushToken) {
       const user = userRows.get(userId);
       if (user) userRows.set(userId, { ...user, expoPushToken });
@@ -71,8 +64,6 @@ export function createInMemoryRepositories() {
         id: `user-${nextUserNumber++}`,
         ...profile,
         profileVisibility: "private",
-        appearInRankings: true,
-        rankingScope: "everyone",
         expoPushToken: null,
         analysisNotifyPending: false,
         createdAt: now,

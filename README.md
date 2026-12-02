@@ -62,12 +62,9 @@ runs; this package is the web globe plus the mobile API.
 scripts/seed-review-account.ts --confirm`: runs planned on real streets in two cities no real runner uses.
 - City rivalries: `POST /api/mobile/cities/invite` mints a 14-day link, `POST /api/mobile/cities/invite/accept`
   pairs two runners on one city, `GET /api/mobile/cities/:areaId/board` returns rivals plus Founder / Conqueror /
-  Keeper titles, `GET /api/mobile/cities/:areaId/ranking` ranks everyone on one city (`?scope=rivals`: only your rivals there), and
+  Keeper titles, `GET /api/mobile/cities/:areaId/ranking` ranks everyone on one city, and
   `GET /api/mobile/cities/ranks` gives the runner's rank and runner count in every city in one request (a runner
-  alone on a city is first out of one). `PATCH /api/mobile/me` sets `profileVisibility` (`private` by default),
-  `appearInRankings` (`true` by default; off leaves the runner out of every ranking, title and "passed" push) and
-  `rankingScope` (`everyone` or `rivals`, the board a city opens on;
-  [ADR 0033](docs/adr/0033-ranking-opt-out-and-default-board.md)). Public names appear on the
+  alone on a city is first out of one). `PATCH /api/mobile/me` sets `profileVisibility` (`private` by default). Public names appear on the
   hall of fame; private ones only to invited rivals. The invite landing (`/invite/:token`) and its Open Graph image
   show coverage and vacant titles, not the names of private title holders. See
   [ADR 0009](docs/adr/0009-city-rivalries-public-profiles-and-titles-after-100.md) and

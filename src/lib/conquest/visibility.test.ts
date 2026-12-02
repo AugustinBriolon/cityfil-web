@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { decideInvite, isInviteToken } from "./invite";
-import { canSeeRunner, orderedUserPair, parseProfileVisibility, parseRankingScope, withoutHidden } from "./visibility";
+import { canSeeRunner, orderedUserPair, parseProfileVisibility } from "./visibility";
 
 describe("canSeeRunner", () => {
   const rivalIds = new Set(["rival"]);
@@ -64,21 +64,5 @@ describe("isInviteToken", () => {
     expect(isInviteToken("a".repeat(32))).toBe(true);
     expect(isInviteToken("invite-token")).toBe(false);
     expect(isInviteToken("A".repeat(32))).toBe(false);
-  });
-});
-
-describe("parseRankingScope", () => {
-  it("accepts the two boards and nothing else", () => {
-    expect(parseRankingScope("everyone")).toBe("everyone");
-    expect(parseRankingScope("rivals")).toBe("rivals");
-    expect(parseRankingScope("friends")).toBeNull();
-    expect(parseRankingScope(undefined)).toBeNull();
-  });
-});
-
-describe("withoutHidden", () => {
-  it("drops the rows of runners who opted out of rankings, keeping order", () => {
-    const rows = [{ userId: "a" }, { userId: "b" }, { userId: "c" }];
-    expect(withoutHidden(rows, new Set(["b"]))).toEqual([{ userId: "a" }, { userId: "c" }]);
   });
 });
