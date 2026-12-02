@@ -8,6 +8,12 @@ export type UserRepository = {
   findByIds: (userIds: readonly string[]) => Promise<User[]>;
   updateProfile: (userId: string, profile: Pick<User, "displayName" | "avatarUrl">) => Promise<void>;
   updateVisibility: (userId: string, profileVisibility: User["profileVisibility"]) => Promise<void>;
+  updateRankingPreferences: (
+    userId: string,
+    preferences: Partial<Pick<User, "appearInRankings" | "rankingScope">>,
+  ) => Promise<void>;
+  /** Runners who opted out of rankings: few, so every ranking reads them in one small query. */
+  listHiddenFromRankingIds: () => Promise<Set<string>>;
   updatePushToken: (userId: string, expoPushToken: string | null) => Promise<void>;
   setAnalysisNotifyPending: (userId: string, pending: boolean) => Promise<void>;
   /** Runners whose first analysis has not been announced yet. */
@@ -30,6 +36,14 @@ export function createUserRepository(database: Database): UserRepository {
     },
     async updateVisibility(userId, profileVisibility) {
       await database.update(users).set({ profileVisibility }).where(eq(users.id, userId));
+    },
+    async updateRankingPreferences(userId, preferences) {
+      if (Object.keys(preferences).length === 0) return;
+      await database.update(users).set(preferences).where(eq(users.id, userId));
+    },
+    async listHiddenFromRankingIds() {
+      const rows = await database.select({ id: users.id }).from(users).where(eq(users.appearInRankings, false));
+      return new Set(rows.map((row) => row.id));
     },
     async updatePushToken(userId, expoPushToken) {
       await database.update(users).set({ expoPushToken }).where(eq(users.id, userId));

@@ -25,3 +25,20 @@ export function canSeeRunner(input: {
 export function orderedUserPair(userA: string, userB: string): { userLow: string; userHigh: string } {
   return userA < userB ? { userLow: userA, userHigh: userB } : { userLow: userB, userHigh: userA };
 }
+
+/** Which ranking a city opens on: everyone ranked there, or only the viewer's rivals on that city. */
+export type RankingScope = "everyone" | "rivals";
+
+export const DEFAULT_RANKING_SCOPE: RankingScope = "everyone";
+
+export function parseRankingScope(value: unknown): RankingScope | null {
+  return value === "everyone" || value === "rivals" ? value : null;
+}
+
+/** Rows of runners who still appear in rankings: an opted-out runner counts for nobody's rank or title. */
+export function withoutHidden<Row extends { userId: string }>(
+  rows: readonly Row[],
+  hiddenIds: ReadonlySet<string>,
+): Row[] {
+  return rows.filter((row) => !hiddenIds.has(row.userId));
+}

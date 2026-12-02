@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { parseProfileVisibility } from "@/lib/conquest/visibility";
+import { DEFAULT_RANKING_SCOPE, parseProfileVisibility, parseRankingScope } from "@/lib/conquest/visibility";
 import { toCoverageShare } from "@/lib/coverage/street-coverage";
 import { isNextResponse, requireMobileUser } from "@/server/mobile/request-auth";
 import { mobileSyncProgress, mobileSyncState } from "@/server/mobile/sync-state";
@@ -34,6 +34,8 @@ export async function GET(request: Request) {
       displayName: userOrError.displayName,
       avatarUrl: userOrError.avatarUrl,
       profileVisibility: userOrError.profileVisibility,
+      appearInRankings: userOrError.appearInRankings,
+      rankingScope: parseRankingScope(userOrError.rankingScope) ?? DEFAULT_RANKING_SCOPE,
     },
     sync: {
       ...mobileSyncState(account, userOrError, rematchPending),
@@ -56,10 +58,12 @@ const patchSchema = z
   .object({
     profileVisibility: z.enum(["public", "private"]).optional(),
     expoPushToken: z.string().min(8).nullable().optional(),
+    appearInRankings: z.boolean().optional(),
+    rankingScope: z.enum(["everyone", "rivals"]).optional(),
   })
-  .refine((value) => value.profileVisibility !== undefined || value.expoPushToken !== undefined);
+  .refine((value) => Object.values(value).some((field) => field !== undefined));
 
-/** Update visibility and/or the Expo push token used when analysis finishes in the background. */
+/** Update visibility, ranking preferences and/or the Expo push token used when analysis finishes in the background. */
 export async function PATCH(request: Request) {
   const userOrError = await requireMobileUser(request);
   if (isNextResponse(userOrError)) return userOrError;
@@ -73,6 +77,13 @@ export async function PATCH(request: Request) {
     if (!visibility) return NextResponse.json({ error: "invalid_body" }, { status: 400 });
     await services.conquest.setVisibility(userOrError.id, visibility);
   }
+  const { appearInRankings, rankingScope } = parsed.data;
+  if (appearInRankings !== undefined || rankingScope !== undefined) {
+    await services.users.updateRankingPreferences(userOrError.id, {
+      ...(appearInRankings !== undefined && { appearInRankings }),
+      ...(rankingScope !== undefined && { rankingScope }),
+    });
+  }
   if (parsed.data.expoPushToken !== undefined) {
     await services.users.updatePushToken(userOrError.id, parsed.data.expoPushToken);
   }
@@ -80,6 +91,8 @@ export async function PATCH(request: Request) {
   const user = await services.users.findById(userOrError.id);
   return NextResponse.json({
     profileVisibility: user?.profileVisibility ?? userOrError.profileVisibility,
+    appearInRankings: user?.appearInRankings ?? userOrError.appearInRankings,
+    rankingScope: user?.rankingScope ?? userOrError.rankingScope,
     expoPushTokenRegistered: Boolean(user?.expoPushToken),
   });
 }
