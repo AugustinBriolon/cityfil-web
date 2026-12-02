@@ -4,7 +4,7 @@ Date: 2026-11-26
 
 ## Status
 
-Accepted. Amends the "Hops" and "Self-healing" points of [ADR 0024](0024-tiled-street-import.md).
+Accepted. Amends the "Hops" and "Self-healing" points of [ADR 0024](0024-tiled-street-import.md). Amended by [ADR 0033](0033-two-concurrent-city-imports.md) (two imports at once).
 
 ## Context
 
