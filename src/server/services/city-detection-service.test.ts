@@ -87,6 +87,7 @@ describe("createCityDetectionService", () => {
     linked = [];
     activities = {
       listByUser: vi.fn(async () => activityRows),
+      countForUser: vi.fn(async () => activityRows.length),
       upsertMany: vi.fn(),
       deleteForUser: vi.fn(),
     };

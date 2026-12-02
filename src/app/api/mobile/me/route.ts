@@ -4,7 +4,7 @@ import { z } from "zod";
 import { parseProfileVisibility } from "@/lib/conquest/visibility";
 import { toCoverageShare } from "@/lib/coverage/street-coverage";
 import { isNextResponse, requireMobileUser } from "@/server/mobile/request-auth";
-import { mobileSyncState } from "@/server/mobile/sync-state";
+import { mobileSyncProgress, mobileSyncState } from "@/server/mobile/sync-state";
 import { getServices } from "@/server/services";
 import { scheduleCityPipeline } from "@/server/services/city-pipeline";
 import { importIsUndriven } from "@/server/services/pipeline-watchdog";
@@ -15,10 +15,11 @@ export async function GET(request: Request) {
   if (isNextResponse(userOrError)) return userOrError;
 
   const services = getServices();
-  const [cities, account, rematchPending] = await Promise.all([
+  const [cities, account, rematchPending, runsImported] = await Promise.all([
     services.coverage.listCityCoverage(userOrError.id),
     services.accounts.findByUserId(userOrError.id),
     services.coverage.hasPendingMatch({ userId: userOrError.id }),
+    services.activities.countForUser(userOrError.id),
   ]);
 
   // A street import whose background hop died has nobody driving it: opening the app picks it up again.
@@ -34,7 +35,10 @@ export async function GET(request: Request) {
       avatarUrl: userOrError.avatarUrl,
       profileVisibility: userOrError.profileVisibility,
     },
-    sync: mobileSyncState(account, userOrError, rematchPending),
+    sync: {
+      ...mobileSyncState(account, userOrError, rematchPending),
+      progress: mobileSyncProgress(runsImported, cities),
+    },
     cities: cities.map((city) => ({
       areaId: city.areaId,
       name: city.name,

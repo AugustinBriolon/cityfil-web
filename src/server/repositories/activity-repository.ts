@@ -6,6 +6,7 @@ import type { StravaId } from "@/server/strava/strava-types";
 
 export type ActivityRepository = {
   listByUser: (userId: string) => Promise<Activity[]>;
+  countForUser: (userId: string) => Promise<number>;
   upsertMany: (records: NewActivity[]) => Promise<void>;
   deleteForUser: (userId: string, stravaActivityId: StravaId) => Promise<void>;
 };
@@ -17,6 +18,9 @@ export function createActivityRepository(database: Database): ActivityRepository
         where: eq(activities.userId, userId),
         orderBy: asc(activities.startDate),
       });
+    },
+    async countForUser(userId) {
+      return database.$count(activities, eq(activities.userId, userId));
     },
     async upsertMany(records) {
       if (records.length === 0) return;

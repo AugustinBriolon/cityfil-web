@@ -113,6 +113,9 @@ export function createInMemoryRepositories() {
     async listByUser(userId) {
       return [...activityRows.values()].filter((activity) => activity.userId === userId);
     },
+    async countForUser(userId) {
+      return (await activities.listByUser(userId)).length;
+    },
     async upsertMany(records: NewActivity[]) {
       const now = new Date();
       for (const record of records) {

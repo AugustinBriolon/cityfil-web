@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { mobileSyncState } from "./sync-state";
+import { mobileSyncProgress, mobileSyncState } from "./sync-state";
 
 const idle = { analysisNotifyPending: false };
 
@@ -17,5 +17,27 @@ describe("mobileSyncState", () => {
   it("reports matching in progress from either the first analysis or a rematch", () => {
     expect(mobileSyncState(null, { analysisNotifyPending: true }, false).analysisPending).toBe(true);
     expect(mobileSyncState(null, idle, true).analysisPending).toBe(true);
+  });
+});
+
+describe("mobileSyncProgress", () => {
+  it("names the most advanced unfinished city and counts the others as queued", () => {
+    const progress = mobileSyncProgress(142, [
+      { name: "Lyon", status: "ready", importProgress: null },
+      { name: "Paris", status: "pending", importProgress: 0.6 },
+      { name: "Nantes", status: "pending", importProgress: 0.1 },
+      { name: "Lille", status: "pending", importProgress: null },
+    ]);
+    expect(progress).toEqual({
+      runsImported: 142,
+      citiesReady: 1,
+      citiesQueued: 2,
+      importingCity: { name: "Paris", progress: 0.6 },
+    });
+  });
+
+  it("has no importing city before any cell exists", () => {
+    const progress = mobileSyncProgress(0, [{ name: "Lille", status: "pending", importProgress: null }]);
+    expect(progress).toEqual({ runsImported: 0, citiesReady: 0, citiesQueued: 1, importingCity: null });
   });
 });

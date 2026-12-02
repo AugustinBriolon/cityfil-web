@@ -169,6 +169,7 @@ describe("Postgres repositories", () => {
 
       expect(await activities.listByUser(intruder.id)).toEqual([]);
       expect((await activities.listByUser(owner.id))[0]).toMatchObject({ name: "Morning Run" });
+      expect([await activities.countForUser(owner.id), await activities.countForUser(intruder.id)]).toEqual([1, 0]);
     });
 
     it("only deletes activities belonging to the given user", async () => {
