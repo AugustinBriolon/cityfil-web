@@ -75,6 +75,9 @@ export function createInMemoryCoverageRepository(
     async sumActivityDistanceInArea() {
       return 0;
     },
+    async findCityOnProfile() {
+      return null;
+    },
     async listSeasonCoveredMeters() {
       return [];
     },

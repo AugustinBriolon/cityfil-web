@@ -318,15 +318,15 @@ export function createConquestService({
     },
 
     async getCityRanking(viewerId, areaId, limit, scope = "everyone") {
-      const cities = await coverage.listCityCoverage(viewerId);
-      const city = cities.find((entry) => entry.areaId === areaId);
-      if (!city) return null;
-
-      const [allRunners, rivalIds, hidden] = await Promise.all([
+      // The city alone, and alongside the rest: the viewer's coverage of all their cities was the slowest query
+      // here and only served to find this one.
+      const [city, allRunners, rivalIds, hidden] = await Promise.all([
+        coverage.findCityOnProfile(viewerId, areaId),
         coverage.listCityRankings([areaId]),
         conquests.listRivalIds(viewerId, areaId),
         users.listHiddenFromRankingIds(),
       ]);
+      if (!city) return null;
       const rivalSet = new Set(rivalIds);
       const inScope = (userId: string) => scope === "everyone" || userId === viewerId || rivalSet.has(userId);
       const runners = withoutHidden(allRunners, hidden).filter((runner) => inScope(runner.userId));
@@ -339,7 +339,8 @@ export function createConquestService({
       } else {
         ({ top, you, total } = rankingWindow(
           runners,
-          { userId: viewerId, coveredMeters: city.coveredMeters },
+          // Only used when the viewer has no credited street there, hence no row among the runners.
+          { userId: viewerId, coveredMeters: 0 },
           city.totalMeters,
           limit,
         ));

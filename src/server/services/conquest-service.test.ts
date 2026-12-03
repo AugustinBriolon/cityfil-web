@@ -38,6 +38,10 @@ describe("createConquestService", () => {
       async listCityCoverage(userId) {
         return coverageRows.get(userId) ?? [];
       },
+      async findCityOnProfile(userId, areaId) {
+        const row = (coverageRows.get(userId) ?? []).find((entry) => entry.areaId === areaId);
+        return row ? { name: row.name, totalMeters: row.totalMeters } : null;
+      },
       async sumActivityDistanceInArea(userId) {
         return distances.get(userId) ?? 0;
       },

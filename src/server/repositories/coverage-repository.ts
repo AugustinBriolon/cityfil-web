@@ -83,6 +83,8 @@ export type CoverageRepository = {
   sumActivityDistanceInArea: (userId: string, areaId: number) => Promise<number>;
   /** Unique street metres matched by each runner in the city during [from, to). */
   listSeasonCoveredMeters: (areaId: number, from: Date, to: Date) => Promise<{ userId: string; meters: number }[]>;
+  /** One city of the runner's profile, without any coverage maths: its name and street length. */
+  findCityOnProfile: (userId: string, areaId: number) => Promise<{ name: string; totalMeters: number } | null>;
   /**
    * Soft-credit covered metres of every runner who has one of these cities on their profile (same maths as
    * `listCityCoverage`), for all of them in one query.
@@ -548,6 +550,18 @@ export function createCoverageRepository(
           )
       `);
       return rows[0]?.meters ?? 0;
+    },
+
+    async findCityOnProfile(userId, areaId) {
+      const rows = await database.execute<{ name: string; total_meters: number }>(sql`
+        SELECT user_cities.name, coalesce(area.street_length_meters, 0)::float8 AS total_meters
+        FROM user_cities
+        LEFT JOIN areas AS area ON area.osm_relation_id = user_cities.osm_relation_id
+        WHERE user_cities.user_id = ${userId} AND user_cities.osm_relation_id = ${areaId}
+        LIMIT 1
+      `);
+      const row = rows[0];
+      return row ? { name: row.name, totalMeters: row.total_meters } : null;
     },
 
     async listCityRankings(areaIds) {
