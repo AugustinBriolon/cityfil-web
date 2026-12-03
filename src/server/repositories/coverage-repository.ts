@@ -330,19 +330,17 @@ export function createCoverageRepository(
         WITH shares AS (
           ${segmentSharesForUser(userId)}
         ),
-        soft_covered AS (
+        -- Soft and strict metres in one pass: a segment is hard-covered exactly when its best share reaches the
+        -- threshold, so the runner's matches are read once instead of twice.
+        covered AS (
           SELECT segment.area_id,
-                 sum(segment.length_meters * (${softCreditSql(sql`shares.covered_share`)}))::float8 AS covered_meters
+                 sum(segment.length_meters * (${softCreditSql(sql`shares.covered_share`)}))::float8 AS covered_meters,
+                 sum(segment.length_meters) FILTER (
+                   WHERE shares.covered_share >= ${rules.minCoveredShare}::float8
+                 )::float8 AS strict_covered_meters
           FROM street_segments AS segment
           JOIN shares ON shares.segment_id = segment.id
           WHERE segment.counts_for_coverage
-          GROUP BY segment.area_id
-        ),
-        hard_covered AS (
-          SELECT segment.area_id, sum(segment.length_meters)::float8 AS covered_meters
-          FROM street_segments AS segment
-          WHERE segment.counts_for_coverage
-            AND segment.id IN (${segmentsHardCoveredBy(userId)})
           GROUP BY segment.area_id
         )
         SELECT user_cities.osm_relation_id AS area_id,
@@ -351,8 +349,8 @@ export function createCoverageRepository(
                  WHEN coalesce(area.street_length_meters, 0) <= 0 THEN 'pending'
                  ELSE 'ready'
                END AS status,
-               coalesce(soft_covered.covered_meters, 0)::float8 AS covered_meters,
-               coalesce(hard_covered.covered_meters, 0)::float8 AS strict_covered_meters,
+               coalesce(covered.covered_meters, 0)::float8 AS covered_meters,
+               coalesce(covered.strict_covered_meters, 0)::float8 AS strict_covered_meters,
                coalesce(area.street_length_meters, 0)::float8 AS total_meters,
                ST_XMin(coalesce(area.boundary, catalog.boundary))::float8 AS west,
                ST_YMin(coalesce(area.boundary, catalog.boundary))::float8 AS south,
@@ -366,12 +364,11 @@ export function createCoverageRepository(
         FROM user_cities
         LEFT JOIN areas AS area ON area.osm_relation_id = user_cities.osm_relation_id
         LEFT JOIN city_catalog AS catalog ON catalog.osm_relation_id = user_cities.osm_relation_id
-        LEFT JOIN soft_covered ON soft_covered.area_id = user_cities.osm_relation_id
-        LEFT JOIN hard_covered ON hard_covered.area_id = user_cities.osm_relation_id
+        LEFT JOIN covered ON covered.area_id = user_cities.osm_relation_id
         WHERE user_cities.user_id = ${userId}
         ORDER BY
           CASE WHEN coalesce(area.street_length_meters, 0) <= 0 THEN 1 ELSE 0 END,
-          soft_covered.covered_meters / nullif(area.street_length_meters, 0) DESC NULLS LAST,
+          covered.covered_meters / nullif(area.street_length_meters, 0) DESC NULLS LAST,
           user_cities.name
       `);
       return rows.map((row) => ({
