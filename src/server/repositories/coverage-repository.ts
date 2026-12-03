@@ -590,8 +590,8 @@ export function createCoverageRepository(
         JOIN street_segments AS segment ON segment.id = covered.segment_id
         WHERE segment.area_id = ${areaId}
           AND segment.counts_for_coverage
-          AND activities.start_date >= ${from}
-          AND activities.start_date < ${to}
+          AND activities.start_date >= ${from.toISOString()}::timestamptz
+          AND activities.start_date < ${to.toISOString()}::timestamptz
         GROUP BY activities.user_id
       `);
       return rows.map((row) => ({ userId: row.user_id, meters: row.meters }));
