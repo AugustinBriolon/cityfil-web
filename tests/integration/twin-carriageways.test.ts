@@ -114,6 +114,16 @@ describe("twin carriageways", () => {
     const [ranked] = await coverage.listCityRankings([1002]);
     expect(ranked).toMatchObject({ userId: runner.id });
     expect(ranked!.coveredMeters).toBeCloseTo(city!.strictCoveredMeters, 0);
+
+    // The light lookups the rankings use instead of the runner's full coverage.
+    expect(await coverage.findCityOnProfile(runner.id, 1002)).toEqual({
+      name: city!.name,
+      totalMeters: city!.totalMeters,
+    });
+    expect(await coverage.findCityOnProfile(runner.id, 999)).toBeNull();
+    expect(await coverage.listProfileCities(runner.id)).toEqual([{ areaId: 1002, totalMeters: city!.totalMeters }]);
+    const season = await coverage.listSeasonCoveredMeters(1002, new Date("2000-01-01"), new Date("2100-01-01"));
+    expect(season).toEqual([{ userId: runner.id, meters: expect.any(Number) }]);
   });
 
   it("leaves only the other street to plan", async () => {

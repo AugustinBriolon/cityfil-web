@@ -38,6 +38,9 @@ describe("createConquestService", () => {
       async listCityCoverage(userId) {
         return coverageRows.get(userId) ?? [];
       },
+      async listProfileCities(userId) {
+        return (coverageRows.get(userId) ?? []).map((row) => ({ areaId: row.areaId, totalMeters: row.totalMeters }));
+      },
       async findCityOnProfile(userId, areaId) {
         const row = (coverageRows.get(userId) ?? []).find((entry) => entry.areaId === areaId);
         return row ? { name: row.name, totalMeters: row.totalMeters } : null;

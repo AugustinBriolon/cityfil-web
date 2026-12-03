@@ -85,6 +85,8 @@ export type CoverageRepository = {
   listSeasonCoveredMeters: (areaId: number, from: Date, to: Date) => Promise<{ userId: string; meters: number }[]>;
   /** One city of the runner's profile, without any coverage maths: its name and street length. */
   findCityOnProfile: (userId: string, areaId: number) => Promise<{ name: string; totalMeters: number } | null>;
+  /** Every city of the runner's profile, likewise without coverage maths. */
+  listProfileCities: (userId: string) => Promise<{ areaId: number; totalMeters: number }[]>;
   /**
    * Soft-credit covered metres of every runner who has one of these cities on their profile (same maths as
    * `listCityCoverage`), for all of them in one query.
@@ -562,6 +564,16 @@ export function createCoverageRepository(
       `);
       const row = rows[0];
       return row ? { name: row.name, totalMeters: row.total_meters } : null;
+    },
+
+    async listProfileCities(userId) {
+      const rows = await database.execute<{ area_id: string; total_meters: number }>(sql`
+        SELECT user_cities.osm_relation_id AS area_id, coalesce(area.street_length_meters, 0)::float8 AS total_meters
+        FROM user_cities
+        LEFT JOIN areas AS area ON area.osm_relation_id = user_cities.osm_relation_id
+        WHERE user_cities.user_id = ${userId}
+      `);
+      return rows.map((row) => ({ areaId: Number(row.area_id), totalMeters: row.total_meters }));
     },
 
     async listCityRankings(areaIds) {
