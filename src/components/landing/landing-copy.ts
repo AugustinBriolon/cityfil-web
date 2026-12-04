@@ -67,8 +67,8 @@ export const landingCopy: Record<LandingLocale, LandingCopy> = {
       {
         id: "route",
         eyebrow: "Your next run",
-        title: "A route through the streets you're missing.",
-        body: "Pick a distance. Cityfil links unrun streets into one route, and tells you when a single run can finish the city.",
+        title: "Your usual 8 km, through streets you've never run.",
+        body: "Give a distance. Cityfil draws a loop from where you stand, through streets you haven't run yet. Same effort, and your city moves: +2.3% on this one. When little is left, it tells you how far one run must go to finish it.",
       },
       {
         id: "web",
@@ -79,8 +79,8 @@ export const landingCopy: Record<LandingLocale, LandingCopy> = {
       {
         id: "phone",
         eyebrow: "On your iPhone",
-        title: "Run it from your pocket.",
-        body: "The route you saved is waiting in the app, spoken turn by turn, even with the screen locked. Or draw one with a finger, right there.",
+        title: "Pocket the phone. It tells you where to turn.",
+        body: "The route you planned on the web is waiting in the app. A voice calls every turn, screen locked, music playing: no more stopping at each corner to check the map. No route ready? Draw one with a finger.",
       },
       {
         id: "rivals",
@@ -101,13 +101,13 @@ export const landingCopy: Record<LandingLocale, LandingCopy> = {
       standing: "3rd of 340 runners",
     },
     titles: {
-      eyebrow: "Three titles a city",
-      title: "Finish first. Finish short. Or hold it.",
-      body: "Finishing a city is not the end of it.",
+      eyebrow: "City titles",
+      title: "Three titles. Only one is forever.",
+      body: "The first to run every street marks the city for good. The other two have to be defended.",
       items: [
-        { name: "Founder", body: "The first runner to run every street. Nobody can take it after that." },
-        { name: "Conqueror", body: "Finished the city in the fewest kilometres." },
-        { name: "Keeper", body: "Ran the most of the city this month. It starts over each month." },
+        { name: "Founder", body: "First to run every street. Nobody can take it from you after that." },
+        { name: "Conqueror", body: "Finished the city in the fewest kilometres. Someone more efficient takes it." },
+        { name: "Keeper", body: "Ran the most of the city this month. Back up for grabs every month." },
       ],
     },
     answers: {
@@ -169,8 +169,8 @@ export const landingCopy: Record<LandingLocale, LandingCopy> = {
       {
         id: "route",
         eyebrow: "Ta prochaine sortie",
-        title: "Un parcours par les rues qui te manquent.",
-        body: "Choisis une distance. Cityfil relie des rues jamais courues en un seul parcours, et te dit quand une seule sortie suffit à finir la ville.",
+        title: "Tes 8 km habituels, par des rues jamais courues.",
+        body: "Donne une distance. Cityfil trace une boucle depuis là où tu es, par des rues que tu n'as jamais courues. Même effort, mais ta ville avance : +2,3 % sur celle-ci. Et quand il reste peu, la distance exacte pour la finir d'une traite.",
       },
       {
         id: "web",
@@ -181,8 +181,8 @@ export const landingCopy: Record<LandingLocale, LandingCopy> = {
       {
         id: "phone",
         eyebrow: "Sur ton iPhone",
-        title: "Cours-la depuis ta poche.",
-        body: "Le parcours enregistré t'attend dans l'app, annoncé virage par virage, même téléphone verrouillé. Ou dessine-en un au doigt, sur place.",
+        title: "Range ton téléphone. Il te dit où tourner.",
+        body: "Le parcours préparé sur le web t'attend dans l'app. Une voix annonce chaque virage, écran verrouillé, musique dans les oreilles : tu ne t'arrêtes plus à chaque carrefour pour regarder la carte. Pas de parcours prêt ? Dessine-le au doigt.",
       },
       {
         id: "rivals",
@@ -203,13 +203,16 @@ export const landingCopy: Record<LandingLocale, LandingCopy> = {
       standing: "3e sur 340 coureurs",
     },
     titles: {
-      eyebrow: "Trois titres par ville",
-      title: "Finis le premier. Finis court. Ou tiens-la.",
-      body: "Finir une ville n'est pas la fin.",
+      eyebrow: "Titres de ville",
+      title: "Trois titres. Un seul est à vie.",
+      body: "Le premier à courir toutes les rues marque la ville pour toujours. Les deux autres se défendent.",
       items: [
-        { name: "Fondateur", body: "Le premier à courir toutes les rues. Personne ne peut le reprendre ensuite." },
-        { name: "Conquérant", body: "A fini la ville avec le moins de kilomètres." },
-        { name: "Gardien", body: "A le plus couru la ville ce mois-ci. Tout repart chaque mois." },
+        { name: "Fondateur", body: "Le premier à courir toutes les rues. Personne ne te le reprendra." },
+        {
+          name: "Conquérant",
+          body: "A fini la ville avec le moins de kilomètres. Plus efficace que toi ? Il te le prend.",
+        },
+        { name: "Gardien", body: "A le plus couru la ville ce mois-ci. Remis en jeu chaque mois." },
       ],
     },
     answers: {
