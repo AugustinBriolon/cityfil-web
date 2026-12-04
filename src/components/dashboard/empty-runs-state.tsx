@@ -58,7 +58,7 @@ export function EmptyRunsState({ status, failure, onRetry, reconnectAction, clas
     <section
       aria-live="polite"
       aria-busy={status === "syncing"}
-      className={cn("glass-panel w-full max-w-sm rounded-xl p-4 text-center", className)}
+      className={cn("glass-panel w-full max-w-sm rounded-[1.625rem] p-5 text-center", className)}
     >
       <AnimatePresence mode="wait" initial={false}>
         <motion.div

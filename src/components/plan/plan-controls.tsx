@@ -7,11 +7,15 @@ import { routeKilometers, routeMinutes } from "@/lib/routes/route-draft";
 import type { NewSavedRoute } from "@/lib/routes/saved-route";
 import { cn } from "@/lib/utils";
 
+import { CitySelect } from "./city-select";
+
 export const PLAN_DISTANCE = { min: 2, max: 30, step: 0.5 } as const;
 
 export type PlanControlsProps = {
   cities: CityCoverage[];
   areaId: number | null;
+  /** The city the runner stands in, when the browser shared where they are. */
+  nearAreaId: number | null;
   distanceKm: number;
   loop: boolean;
   hasStart: boolean;
@@ -57,22 +61,7 @@ export function PlanControls(props: PlanControlsProps) {
   return (
     <section aria-label="Plan a route" className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
-        <label htmlFor="plan-city" className="text-sm text-muted-foreground">
-          City
-        </label>
-        <select
-          id="plan-city"
-          value={areaId ?? ""}
-          onChange={(event) => props.onCityChange(Number(event.target.value))}
-          className="h-11 rounded-2xl border border-input bg-white/[0.07] px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {cities.map((entry) => (
-            <option key={entry.areaId} value={entry.areaId} disabled={entry.status !== "ready"}>
-              {entry.name}
-              {entry.status === "ready" ? "" : " (importing)"}
-            </option>
-          ))}
-        </select>
+        <CitySelect cities={cities} areaId={areaId} nearAreaId={props.nearAreaId} onChange={props.onCityChange} />
         {share != null ? (
           <p className="text-sm text-muted-foreground">
             <span className="font-semibold text-ember tabular-nums">{formatPercent(share)}</span> conquered

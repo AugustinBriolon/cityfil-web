@@ -40,7 +40,7 @@ export function RunDetailPanel({ run, onClose, motionMode = "sheet", className }
             aria-label={`${run.name} details`}
             {...motionProps}
             transition={{ ...transition, layout: PANEL_LAYOUT_TRANSITION }}
-            className="glass-panel pointer-events-auto transform-gpu rounded-xl p-4"
+            className="glass-panel pointer-events-auto transform-gpu rounded-[1.625rem] p-5"
           >
             {/* Crossfades content when a different trace is clicked while the panel stays open,
                 while `layout` above springs the panel to its new height (e.g. a longer run name). */}

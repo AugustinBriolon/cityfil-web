@@ -23,6 +23,7 @@ function renderControls(overrides: Partial<PlanControlsProps> = {}) {
   const props: PlanControlsProps = {
     cities: [montreuil, { ...montreuil, areaId: 2, name: "Bagnolet", status: "pending" }],
     areaId: montreuil.areaId,
+    nearAreaId: null,
     distanceKm: 8,
     loop: true,
     hasStart: false,
@@ -51,9 +52,22 @@ describe("PlanControls", () => {
     expect(props.onGenerate).toHaveBeenCalledOnce();
   });
 
-  it("cannot pick a city whose streets are still importing", () => {
+  it("cannot pick a city whose streets are still importing", async () => {
     renderControls();
-    expect(screen.getByRole("option", { name: "Bagnolet (importing)" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("combobox", { name: "City" }));
+    expect(await screen.findByRole("option", { name: /Bagnolet/ })).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("picks another city from the list", async () => {
+    const props = renderControls({
+      cities: [montreuil, { ...montreuil, areaId: 3, name: "Vincennes" }],
+      nearAreaId: 3,
+    });
+    await userEvent.click(screen.getByRole("combobox", { name: "City" }));
+    const vincennes = await screen.findByRole("option", { name: /Vincennes/ });
+    expect(vincennes).toHaveTextContent("Near you");
+    await userEvent.click(vincennes);
+    expect(props.onCityChange).toHaveBeenCalledWith(3);
   });
 
   it("switches to a one-way run", async () => {

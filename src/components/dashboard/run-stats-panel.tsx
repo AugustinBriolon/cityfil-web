@@ -31,14 +31,16 @@ const STAT_DEFINITIONS: StatDefinition[] = [
 
 export function RunStatsPanel({ stats, cityCoverage, selectedCityId, onSelectCity, className }: RunStatsPanelProps) {
   return (
-    <section aria-label="Your running totals" className={cn("glass-panel rounded-xl p-4", className)}>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4 sm:gap-x-8 sm:gap-y-4">
+    <section aria-label="Your running totals" className={cn("glass-panel rounded-[1.625rem] p-5", className)}>
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4 sm:gap-x-6">
         {STAT_DEFINITIONS.map((definition) => (
           <div key={definition.label} className="flex flex-col gap-0.5 sm:gap-1">
-            <dt className="eyebrow text-muted-foreground">{definition.label}</dt>
-            <dd className="flex items-baseline gap-1 font-mono text-xl font-semibold sm:text-2xl">
+            <dt className="text-sm text-muted-foreground">{definition.label}</dt>
+            <dd className="flex items-baseline gap-1 text-2xl font-extrabold tracking-tight tabular-nums">
               <AnimatedNumber value={definition.value(stats)} format={definition.format} />
-              {definition.unit && <span className="text-sm font-normal text-muted-foreground">{definition.unit}</span>}
+              {definition.unit && (
+                <span className="text-base font-semibold text-muted-foreground">{definition.unit}</span>
+              )}
             </dd>
           </div>
         ))}

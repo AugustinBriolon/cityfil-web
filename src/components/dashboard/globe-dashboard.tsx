@@ -252,13 +252,13 @@ export function GlobeDashboard({
       <header className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-4 px-4 pt-[max(1rem,env(safe-area-inset-top,0px))] pb-4 sm:px-6 sm:pt-[max(1.5rem,env(safe-area-inset-top,0px))] sm:pb-6">
         <CityfilLogo className="pointer-events-auto text-base" />
         {hasRuns ? (
-          <div className="pointer-events-auto flex items-center gap-3">
+          <div className="pointer-events-auto flex items-center gap-2">
             <Link
               href="/plan"
-              className="inline-flex min-h-9 items-center gap-2 rounded-full bg-ember px-4 text-sm font-semibold text-white transition-[transform,background-color] duration-200 ease-out outline-none hover:bg-ember/90 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-ember px-3.5 text-sm font-semibold whitespace-nowrap text-white transition-[background-color,scale] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:active:scale-[0.96] sm:px-4 can-hover:hover:bg-ember/90"
             >
               <Route className="size-4" aria-hidden="true" />
-              Plan a route
+              <span className="max-sm:sr-only">Plan a route</span>
             </Link>
             <CityLayerControls layers={mapLayers} onToggle={toggleLayer} />
           </div>

@@ -1,7 +1,8 @@
 "use client";
 
+import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useState, useTransition } from "react";
+import { useCallback, useMemo, useState, useTransition } from "react";
 
 import type { PlanRouteRequest, PlanRouteResult, SaveRouteResult } from "@/app/plan/actions";
 import { CityfilLogo } from "@/components/brand/cityfil-logo";
@@ -9,7 +10,9 @@ import { FlyToBounds } from "@/components/globe/fly-to-bounds";
 import { PlannedRouteLayer } from "@/components/globe/planned-route-layer";
 import { RunGlobe } from "@/components/globe/run-globe";
 import { StartPointPicker } from "@/components/globe/start-point-picker";
+import { useCurrentPosition } from "@/hooks/use-current-position";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { nearestPlannableCity } from "@/lib/coverage/nearest-city";
 import type { CityCoverage } from "@/lib/coverage/street-coverage";
 import { planFailureMessage } from "@/lib/routes/plan-failure-message";
 import { routeBounds } from "@/lib/routes/route-draft";
@@ -21,6 +24,8 @@ import { SavedRouteList } from "./saved-route-list";
 export type RoutePlannerProps = {
   cities: CityCoverage[];
   routes: SavedRouteSummary[];
+  /** A city asked for in the address (from the globe); it wins over where the runner stands. */
+  initialAreaId: number | null;
   planAction: (request: PlanRouteRequest) => Promise<PlanRouteResult>;
   saveAction: (route: NewSavedRoute) => Promise<SaveRouteResult>;
   deleteAction: (routeId: string) => Promise<void>;
@@ -36,9 +41,17 @@ const WIDE_FRAMING = { top: 96, right: 64, bottom: 64, left: 455 };
 const NARROW_FRAMING = { top: 80, right: 32, bottom: 420, left: 32 };
 
 /** Plan a route on a large screen and keep it for the phone. Holds the state; the pieces only render. */
-export function RoutePlanner({ cities, routes, planAction, saveAction, deleteAction }: RoutePlannerProps) {
+export function RoutePlanner({
+  cities,
+  routes,
+  initialAreaId,
+  planAction,
+  saveAction,
+  deleteAction,
+}: RoutePlannerProps) {
   const firstReady = cities.find((city) => city.status === "ready") ?? cities[0] ?? null;
-  const [areaId, setAreaId] = useState<number | null>(firstReady?.areaId ?? null);
+  /** The city the runner picked; until then, where they stand, else their first ready city. */
+  const [chosenAreaId, setAreaId] = useState<number | null>(initialAreaId);
   const [distanceKm, setDistanceKm] = useState(8);
   const [loop, setLoop] = useState(true);
   const [start, setStart] = useState<[number, number] | null>(null);
@@ -48,6 +61,13 @@ export function RoutePlanner({ cities, routes, planAction, saveAction, deleteAct
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState<"planning" | "saving" | null>(null);
   const [, startTransition] = useTransition();
+  const position = useCurrentPosition(cities.length > 0 && initialAreaId == null);
+
+  const nearAreaId = useMemo(
+    () => (position ? (nearestPlannableCity(cities, position)?.areaId ?? null) : null),
+    [cities, position],
+  );
+  const areaId = chosenAreaId ?? nearAreaId ?? firstReady?.areaId ?? null;
 
   const isWide = useMediaQuery("(min-width: 640px)");
   const city = cities.find((entry) => entry.areaId === areaId) ?? null;
@@ -62,14 +82,17 @@ export function RoutePlanner({ cities, routes, planAction, saveAction, deleteAct
 
   const pickStart = useCallback(
     (point: [number, number]) => {
+      // Pin the city: a late answer from the browser must not swap it under a chosen start.
+      setAreaId(areaId);
       setStart(point);
       forget();
     },
-    [forget],
+    [areaId, forget],
   );
 
   function generate() {
     if (areaId == null) return;
+    setAreaId(areaId);
     const nextSalt = draft ? salt + 1 : salt;
     setSalt(nextSalt);
     setBusy("planning");
@@ -110,14 +133,16 @@ export function RoutePlanner({ cities, routes, planAction, saveAction, deleteAct
         <FlyToBounds bounds={focusBounds} padding={isWide ? WIDE_FRAMING : NARROW_FRAMING} maxZoom={15} />
       </RunGlobe>
 
-      <header className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-4 px-4 pt-[max(1rem,env(safe-area-inset-top,0px))]">
-        <CityfilLogo className="pointer-events-auto text-base" />
+      <header className="pointer-events-none absolute inset-x-0 top-0 flex items-center gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top,0px))]">
         <Link
           href="/globe"
-          className="pointer-events-auto rounded-md text-sm text-muted-foreground transition-colors duration-150 ease-out outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label="Back to your cities"
+          className="glass-panel pointer-events-auto inline-flex min-h-11 items-center gap-1 rounded-full pr-4 pl-2.5 text-sm font-semibold transition-[background-color,scale] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:active:scale-[0.96] can-hover:hover:bg-card/90"
         >
-          Back to your cities
+          <ChevronLeft className="size-5" strokeWidth={2.25} aria-hidden="true" />
+          Your cities
         </Link>
+        <CityfilLogo className="pointer-events-auto ml-auto text-base" />
       </header>
 
       <div className="glass-panel absolute inset-x-3 bottom-[max(0.5rem,env(safe-area-inset-bottom,0px))] flex max-h-[62dvh] scroll-fade flex-col gap-8 overflow-y-auto rounded-[1.625rem] p-5 sm:inset-x-auto sm:top-20 sm:bottom-4 sm:left-4 sm:max-h-none sm:w-[23.4375rem]">
@@ -136,6 +161,7 @@ export function RoutePlanner({ cities, routes, planAction, saveAction, deleteAct
             busy={busy}
             message={message}
             saved={saved}
+            nearAreaId={nearAreaId}
             onCityChange={(next) => {
               setAreaId(next);
               setStart(null);

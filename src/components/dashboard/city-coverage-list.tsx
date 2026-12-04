@@ -27,8 +27,8 @@ export function CityCoverageList({ cities, selectedCityId, onSelectCity }: CityC
   if (cities.length === 0) return null;
 
   return (
-    <div className="mt-3 flex flex-col gap-2 border-t border-border pt-2.5 sm:mt-4 sm:pt-3">
-      <p className="eyebrow text-muted-foreground">Streets</p>
+    <div className="mt-4 flex flex-col gap-2 border-t border-border pt-3">
+      <p className="text-sm text-muted-foreground">Streets</p>
       <LayoutGroup>
         <ul className="flex max-h-24 scroll-fade flex-col gap-2 overflow-y-auto pr-2 sm:max-h-36">
           {cities.map((city) => {
@@ -79,7 +79,7 @@ export function CityCoverageList({ cities, selectedCityId, onSelectCity }: CityC
                 </button>
                 <span className="flex shrink-0 items-center gap-2">
                   {isAnalyzing || share == null ? (
-                    <span className="font-mono text-xs text-muted-foreground" aria-label={analysisLabel(city.status)}>
+                    <span className="text-xs text-muted-foreground" aria-label={analysisLabel(city.status)}>
                       {city.status === "pending" ? "Importing…" : city.status === "matching" ? "Matching…" : "…"}
                     </span>
                   ) : (
@@ -92,7 +92,7 @@ export function CityCoverageList({ cities, selectedCityId, onSelectCity }: CityC
                           transition={{ duration: 0.22, ease: EASE_OUT }}
                         />
                       </span>
-                      <span className="w-14 text-right font-mono text-xs text-muted-foreground">
+                      <span className="w-14 text-right text-sm text-muted-foreground tabular-nums">
                         {formatPercent(share)}
                       </span>
                     </>
