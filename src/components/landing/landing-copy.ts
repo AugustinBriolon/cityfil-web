@@ -11,7 +11,8 @@ export type LandingScene = {
 export type LandingCopy = {
   metaTitle: string;
   metaDescription: string;
-  nav: { support: string; signIn: string; otherLocale: string };
+  /** `otherLocale` names the other language for screen readers; `otherFlag` is what the button shows. */
+  nav: { support: string; signIn: string; otherLocale: string; otherFlag: string };
   hero: { title: string; body: string; facts: string; mapAlt: string };
   legend: { covered: string; remaining: string; route: string };
   scenes: LandingScene[];
@@ -43,7 +44,7 @@ export const landingCopy: Record<LandingLocale, LandingCopy> = {
     metaTitle: "Cityfil · Every street you've run, on one map",
     metaDescription:
       "Connect Strava and Cityfil shows how much of each city you've already run, then plans a route through the streets you haven't.",
-    nav: { support: "Support", signIn: "Sign in on the web", otherLocale: "Français" },
+    nav: { support: "Support", signIn: "Sign in", otherLocale: "Français", otherFlag: "🇫🇷" },
     hero: {
       title: "Every street you've run, on one map.",
       body: "Connect Strava and Cityfil turns years of runs into streets you own. Then it plans the run that takes the ones you're missing.",
@@ -145,7 +146,7 @@ export const landingCopy: Record<LandingLocale, LandingCopy> = {
     metaTitle: "Cityfil · Toutes les rues que tu as courues, sur une carte",
     metaDescription:
       "Connecte Strava : Cityfil te montre la part de chaque ville que tu as déjà courue, puis trace un parcours par les rues qui te manquent.",
-    nav: { support: "Aide", signIn: "Connexion web", otherLocale: "English" },
+    nav: { support: "Aide", signIn: "Connexion", otherLocale: "English", otherFlag: "🇬🇧" },
     hero: {
       title: "Toutes les rues que tu as courues, sur une seule carte.",
       body: "Connecte Strava : Cityfil transforme des années de sorties en rues qui t'appartiennent. Puis il trace la sortie qui prend celles qui te manquent.",

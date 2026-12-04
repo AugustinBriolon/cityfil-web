@@ -7,6 +7,11 @@ function startsWithAny(pathname: string, prefixes: readonly string[]): boolean {
   return prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
+/** A link into the web app: absolute on the app host once it is configured, relative everywhere else. */
+export function appUrl(path: string, appHost: string | undefined): string {
+  return appHost?.startsWith("app.") ? `https://${appHost}${path}` : path;
+}
+
 /**
  * Where a request must go once the web app lives on its own host (`APP_HOST`, e.g. app.cityfil.run) and the
  * landing on the bare domain. Null keeps the request where it is.

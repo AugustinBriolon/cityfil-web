@@ -2,6 +2,7 @@ import { Crown, Flag, Medal } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
+import { capsuleClassName } from "@/components/app/capsule";
 import { AppStoreButton } from "@/components/brand/app-store-button";
 import { CityfilLogo } from "@/components/brand/cityfil-logo";
 
@@ -12,10 +13,15 @@ import { StreetStage } from "./street-stage";
 
 const LINK =
   "rounded-md text-sm text-muted-foreground transition-colors duration-150 ease-out outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
+/** Header actions take the app's glass capsule; the one that opens the app is ember. */
+const NAV_BUTTON =
+  "inline-flex h-10 items-center justify-center rounded-full px-4 text-sm font-semibold transition-[background-color,scale] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:active:scale-[0.96]";
+const NAV_GLASS = `${NAV_BUTTON} glass-panel can-hover:hover:bg-card/90`;
 const TITLE_ICONS = [Flag, Medal, Crown] as const;
 
 /** Public home: what Cityfil is, shown with a city's real streets and the app's own screens. */
-export function LandingPage({ locale }: { locale: LandingLocale }) {
+/** `signInHref` comes from the page: the web app lives on its own host in production. */
+export function LandingPage({ locale, signInHref = "/login" }: { locale: LandingLocale; signInHref?: string }) {
   const copy = landingCopy[locale];
   const home = locale === "fr" ? "/fr" : "/";
 
@@ -29,14 +35,19 @@ export function LandingPage({ locale }: { locale: LandingLocale }) {
         >
           <CityfilLogo className="text-base" />
         </Link>
-        <nav aria-label="Main" className="flex items-center gap-5">
-          <Link href={locale === "fr" ? "/" : "/fr"} hrefLang={locale === "fr" ? "en" : "fr"} className={LINK}>
-            {copy.nav.otherLocale}
+        <nav aria-label="Main" className="flex items-center gap-2">
+          <Link
+            href={locale === "fr" ? "/" : "/fr"}
+            hrefLang={locale === "fr" ? "en" : "fr"}
+            aria-label={copy.nav.otherLocale}
+            className={`${NAV_GLASS} w-10 px-0 text-lg`}
+          >
+            <span aria-hidden="true">{copy.nav.otherFlag}</span>
           </Link>
-          <Link href="/support" className={`${LINK} max-sm:hidden`}>
+          <Link href="/support" className={`${NAV_GLASS} max-sm:hidden`}>
             {copy.nav.support}
           </Link>
-          <Link href="/login" className={LINK}>
+          <Link href={signInHref} className={`${NAV_BUTTON} bg-ember text-white can-hover:hover:bg-ember/90`}>
             {copy.nav.signIn}
           </Link>
         </nav>
@@ -60,10 +71,7 @@ export function LandingPage({ locale }: { locale: LandingLocale }) {
                 </p>
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
                   <AppStoreButton />
-                  <Link
-                    href="/login"
-                    className="inline-flex h-12 items-center rounded-md border border-white/25 px-5 text-sm font-semibold transition-colors duration-150 ease-out outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-ring"
-                  >
+                  <Link href={signInHref} className={capsuleClassName("ember", "h-12 min-h-12")}>
                     {copy.nav.signIn}
                   </Link>
                 </div>
@@ -153,7 +161,7 @@ export function LandingPage({ locale }: { locale: LandingLocale }) {
           <Link href="/privacy" className={LINK}>
             {copy.footer.privacy}
           </Link>
-          <Link href="/login" className={LINK}>
+          <Link href={signInHref} className={LINK}>
             {copy.footer.web}
           </Link>
         </nav>

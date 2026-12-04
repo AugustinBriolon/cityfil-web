@@ -1,10 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { hostRedirect } from "./host-routing";
+import { appUrl, hostRedirect } from "./host-routing";
 
 const APP = "app.cityfil.run";
 const go = (url: string, appHost: string | undefined = APP) => hostRedirect(new URL(url), appHost)?.toString() ?? null;
 const inert = (url: string, appHost: string | undefined) => hostRedirect(new URL(url), appHost);
+
+describe("appUrl", () => {
+  it("points straight at the app host once it is set, and stays relative otherwise", () => {
+    expect(appUrl("/login", APP)).toBe("https://app.cityfil.run/login");
+    expect(appUrl("/login", undefined)).toBe("/login");
+  });
+});
 
 describe("hostRedirect", () => {
   it("changes nothing until the app host is configured", () => {

@@ -42,7 +42,7 @@ test.describe("public pages", () => {
       "href",
       /apps\.apple\.com/,
     );
-    await expect(page.getByRole("link", { name: "Sign in on the web" })).toHaveAttribute("href", "/login");
+    await expect(page.getByRole("link", { name: "Sign in", exact: true }).first()).toHaveAttribute("href", "/login");
   });
 
   test("answers common questions on the support page", async ({ page }) => {

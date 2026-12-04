@@ -30,9 +30,15 @@ describe("LandingPage", () => {
 
   it("offers the App Store at the top and at the bottom, the web app, and the other language", () => {
     render(<LandingPage locale="fr" />);
-    expect(screen.getAllByRole("link", { name: "Connexion web" })[0]).toHaveAttribute("href", "/login");
+    expect(screen.getAllByRole("link", { name: "Connexion" })[0]).toHaveAttribute("href", "/login");
     expect(screen.getAllByRole("link", { name: "Download on the App Store" })).toHaveLength(2);
     expect(screen.getByRole("link", { name: "English" })).toHaveAttribute("href", "/");
+  });
+
+  it("sends every sign-in link to the address it is given", () => {
+    render(<LandingPage locale="fr" signInHref="https://app.cityfil.run/login" />);
+    for (const link of screen.getAllByRole("link", { name: "Connexion" }))
+      expect(link).toHaveAttribute("href", "https://app.cityfil.run/login");
   });
 
   it("credits the map data", () => {
