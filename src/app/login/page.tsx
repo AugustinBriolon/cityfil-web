@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 
 import { CityfilLogo } from "@/components/brand/cityfil-logo";
 import { AccountDeletedNotice } from "@/components/login/account-deleted-notice";
-import { LoginGlobe } from "@/components/login/login-globe";
+import { LazyLoginGlobe } from "@/components/login/lazy-login-globe";
 import { PrivacyTrigger } from "@/components/login/privacy-trigger";
 import { SignInCard } from "@/components/login/sign-in-card";
 import { SignInError } from "@/components/login/sign-in-error";
@@ -28,7 +28,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         aria-label="Planet preview"
         className="absolute inset-0 max-sm:-translate-y-[22dvh] sm:left-[12rem] lg:left-[20rem]"
       >
-        <LoginGlobe />
+        <LazyLoginGlobe />
       </section>
 
       <header className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-4 px-4 pt-[max(1rem,env(safe-area-inset-top,0px))] pb-4 sm:px-6 sm:pt-[max(1.5rem,env(safe-area-inset-top,0px))] sm:pb-6">
