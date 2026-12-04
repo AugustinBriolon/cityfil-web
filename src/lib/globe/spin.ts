@@ -1,67 +1,66 @@
 /**
- * How the sign-in globe turns. One model, several inputs: the wheel pushes it, a drag carries it and lets it go,
- * the arrow keys nudge it. Left alone, it always settles back to its cruising speed.
+ * How the sign-in globe turns. The wheel and the arrow keys set the speed the globe heads for; the globe eases
+ * toward it rather than jumping, so turning it back the other way slows it, stops it and picks up again in one
+ * smooth curve. Left alone, the speed it heads for drifts back to cruising.
  */
 export const SPIN = {
   /** Degrees of longitude a second when nobody touches it. */
   cruise: 3,
   /** Fastest it turns either way, however hard it is pushed. */
-  max: 140,
+  max: 120,
   /** Seconds for a push to lose about two thirds of what it added. */
-  settle: 1.4,
+  settle: 1.6,
+  /** Seconds for the globe to cover about two thirds of the gap to the speed it heads for. */
+  follow: 0.3,
   /** Degrees a second added per wheel pixel. */
   wheelGain: 0.12,
   /** A mouse wheel notch reports ~100 px at once, a trackpad a stream of small ones: cap one event's push. */
   wheelCap: 120,
   /** Degrees a second added by one arrow key press. */
   keyPush: 30,
-  /** Furthest the globe tilts toward a pole. */
-  maxTilt: 50,
-  /** Seconds for a tilted globe to come most of the way back upright. */
-  righting: 1.8,
 } as const;
+
+/** WheelEvent.deltaMode: Firefox reports lines with a mouse wheel, some devices whole pages. */
+const LINE = 1;
+const PAGE = 2;
+const LINE_HEIGHT = 16;
 
 function clamp(value: number, limit: number): number {
   return Math.max(-limit, Math.min(limit, value));
 }
 
-/** The speed after `seconds` left alone: it eases back to cruising, never past it. */
-export function settleSpin(velocity: number, seconds: number, cruise: number = SPIN.cruise): number {
-  return cruise + (velocity - cruise) * Math.exp(-seconds / SPIN.settle);
+/** The wheel's distance in pixels, whatever unit the browser reported it in. */
+export function wheelPixels(deltaY: number, deltaMode: number, pageHeight: number): number {
+  if (deltaMode === LINE) return deltaY * LINE_HEIGHT;
+  if (deltaMode === PAGE) return deltaY * pageHeight;
+  return deltaY;
 }
 
-/** Scrolling down spins it faster the way it goes; scrolling up slows it, then turns it back. */
-export function pushSpin(velocity: number, wheelDeltaY: number): number {
-  return clamp(velocity + clamp(wheelDeltaY, SPIN.wheelCap) * SPIN.wheelGain, SPIN.max);
+/** Scrolling down asks for more speed the way it goes; scrolling up asks for less, then for the other way. */
+export function pushSpin(target: number, wheelPixelsY: number): number {
+  return clamp(target + clamp(wheelPixelsY, SPIN.wheelCap) * SPIN.wheelGain, SPIN.max);
 }
 
-export function nudgeSpin(velocity: number, direction: 1 | -1): number {
-  return clamp(velocity + direction * SPIN.keyPush, SPIN.max);
+export function nudgeSpin(target: number, direction: 1 | -1): number {
+  return clamp(target + direction * SPIN.keyPush, SPIN.max);
 }
 
-export type DragSample = { x: number; time: number };
+export type Spin = { velocity: number; target: number };
 
 /**
- * The speed a drag leaves the globe with, in degrees a second: how fast the pointer moved over the last moments
- * before it let go. A pointer that stopped before lifting leaves the globe still.
+ * The state `seconds` later: the speed asked for drifts back to cruising, and the globe's speed follows it with a
+ * short lag. That lag is what turns a sudden reversal of the wheel into a slow-down, a stop and a smooth restart.
+ * Solved exactly rather than stepped, so the motion is the same at 30 or 120 frames a second.
  */
-export function flingSpin(samples: readonly DragSample[], degreesPerPixel: number, now: number): number {
-  const recent = samples.filter((sample) => now - sample.time <= 100);
-  const first = recent[0];
-  const last = recent[recent.length - 1];
-  if (!first || !last || last.time === first.time) return 0;
-  // Dragging right pulls the surface right, so the centre's longitude goes down.
-  const pixelsPerSecond = ((last.x - first.x) / (last.time - first.time)) * 1000;
-  return clamp(-pixelsPerSecond * degreesPerPixel, SPIN.max);
-}
-
-/** The latitude after `seconds` left alone: a tilted globe eases back to where it rests. */
-export function settleTilt(latitude: number, seconds: number, rest: number): number {
-  return rest + (latitude - rest) * Math.exp(-seconds / SPIN.righting);
-}
-
-export function clampTilt(latitude: number): number {
-  return clamp(latitude, SPIN.maxTilt);
+export function stepSpin(spin: Spin, seconds: number, cruise: number = SPIN.cruise): Spin {
+  const asked = spin.target - cruise;
+  const moving = spin.velocity - cruise;
+  const drift = Math.exp(-seconds / SPIN.settle);
+  const lag = Math.exp(-seconds / SPIN.follow);
+  return {
+    target: cruise + asked * drift,
+    velocity: cruise + moving * lag + ((asked * SPIN.settle) / (SPIN.settle - SPIN.follow)) * (drift - lag),
+  };
 }
 
 /** Longitude kept within -180..180, so a globe left spinning for an hour still reads as a place. */

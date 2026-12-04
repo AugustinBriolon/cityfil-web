@@ -4,17 +4,7 @@ import { useReducedMotion } from "motion/react";
 import { useEffect } from "react";
 
 import { useMap } from "@/components/ui/map";
-import {
-  clampTilt,
-  flingSpin,
-  nudgeSpin,
-  pushSpin,
-  settleSpin,
-  settleTilt,
-  SPIN,
-  wrapLongitude,
-  type DragSample,
-} from "@/lib/globe/spin";
+import { nudgeSpin, pushSpin, SPIN, stepSpin, wheelPixels, wrapLongitude, type Spin } from "@/lib/globe/spin";
 
 export type GlobeSpinProps = {
   /** Called a few times a second with the point facing the viewer. */
@@ -38,9 +28,9 @@ function scrollsItself(target: EventTarget | null): boolean {
 }
 
 /**
- * Turns a globe that fills a page without scroll: the wheel speeds it up, slows it or turns it back, a drag
- * carries it and lets it go with the hand's speed, the arrow keys nudge it. It always settles back to cruising.
- * With reduced motion it stands still and only follows a drag or a key, with no momentum.
+ * Turns a globe that fills a page without scroll: the wheel speeds it up, slows it or turns it back, the arrow
+ * keys nudge it, and it always eases back to cruising. The wheel is taken from the page, so the page itself never
+ * bounces. With reduced motion it stands still and only moves by what the wheel or a key asks, with no momentum.
  */
 export function GlobeSpin({ onFacing }: GlobeSpinProps) {
   const { map, isLoaded } = useMap();
@@ -48,98 +38,58 @@ export function GlobeSpin({ onFacing }: GlobeSpinProps) {
 
   useEffect(() => {
     if (!map || !isLoaded) return;
-    // A drag is read on the globe itself; the wheel and the arrow keys on the whole page, which does not scroll.
-    const area = map.getCanvasContainer();
-    const canvas = map.getCanvas();
-
     const cruise = reducedMotion ? 0 : SPIN.cruise;
-    const restLatitude = map.getCenter().lat;
-    let velocity = cruise;
+    // Kept here rather than read back from the map every frame.
+    const { lat: latitude, lng } = map.getCenter();
+    let longitude = lng;
+    let spin: Spin = { velocity: cruise, target: cruise };
     let frameId = 0;
     let previous: number | undefined;
     let lastFacing = 0;
-    let drag: { x: number; y: number; samples: DragSample[] } | null = null;
 
-    // Half a turn across the globe's width, so the surface follows the hand.
-    const degreesPerPixel = () => 180 / Math.max(1, Math.min(area.clientWidth, area.clientHeight));
-    const turn = (longitude: number, latitude: number) => {
-      const center = map.getCenter();
-      map.setCenter([wrapLongitude(center.lng + longitude), clampTilt(center.lat + latitude)]);
+    const turn = (degrees: number) => {
+      longitude = wrapLongitude(longitude + degrees);
+      map.setCenter([longitude, latitude]);
     };
 
     const frame = (timestamp: number) => {
+      // A hidden tab pauses the frames: resume from where it was, not with one huge step.
       const seconds = previous === undefined ? 0 : Math.min(0.1, (timestamp - previous) / 1000);
       previous = timestamp;
-      if (!drag) {
-        velocity = settleSpin(velocity, seconds, cruise);
-        // Let go, the globe also rights itself: a drag may tilt it, it does not stay tipped toward a pole.
-        const latitude = map.getCenter().lat;
-        const rightedBy = reducedMotion ? 0 : settleTilt(latitude, seconds, restLatitude) - latitude;
-        if (velocity !== 0 || Math.abs(rightedBy) > 1e-4) turn(velocity * seconds, rightedBy);
-      }
+      spin = stepSpin(spin, seconds, cruise);
+      if (Math.abs(spin.velocity) > 1e-3) turn(spin.velocity * seconds);
       if (onFacing && timestamp - lastFacing > FACING_INTERVAL_MS) {
         lastFacing = timestamp;
-        const center = map.getCenter();
-        onFacing(center.lat, center.lng);
+        onFacing(latitude, longitude);
       }
       frameId = requestAnimationFrame(frame);
     };
 
     const onWheel = (event: WheelEvent) => {
-      if (scrollsItself(event.target)) return;
-      // With reduced motion a scroll moves the globe by that much, and it stops there.
-      if (reducedMotion) turn(event.deltaY * 0.05, 0);
-      else velocity = pushSpin(velocity, event.deltaY);
+      // A pinch arrives as a wheel with ctrlKey: that is the reader zooming the page, leave it to the browser.
+      if (event.ctrlKey || scrollsItself(event.target)) return;
+      // The page has nothing to scroll; without this the trackpad still rubber-bands the whole page.
+      event.preventDefault();
+      const pixels = wheelPixels(event.deltaY, event.deltaMode, window.innerHeight);
+      if (reducedMotion) turn(pixels * 0.05);
+      else spin = { ...spin, target: pushSpin(spin.target, pixels) };
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       if (event.target instanceof HTMLElement && event.target.closest("input, textarea, select, [role=dialog]")) return;
       const direction = event.key === "ArrowRight" ? 1 : -1;
-      if (reducedMotion) turn(direction * 10, 0);
-      else velocity = nudgeSpin(velocity, direction);
-    };
-    const onDown = (event: PointerEvent) => {
-      if (event.button !== 0) return;
-      drag = { x: event.clientX, y: event.clientY, samples: [{ x: event.clientX, time: event.timeStamp }] };
-      area.setPointerCapture(event.pointerId);
-      canvas.style.cursor = "grabbing";
-    };
-    const onMove = (event: PointerEvent) => {
-      if (!drag) return;
-      const scale = degreesPerPixel();
-      turn(-(event.clientX - drag.x) * scale, (event.clientY - drag.y) * scale);
-      drag.x = event.clientX;
-      drag.y = event.clientY;
-      drag.samples.push({ x: event.clientX, time: event.timeStamp });
-      if (drag.samples.length > 8) drag.samples.shift();
-    };
-    const onUp = (event: PointerEvent) => {
-      if (!drag) return;
-      velocity = reducedMotion ? 0 : flingSpin(drag.samples, degreesPerPixel(), event.timeStamp);
-      drag = null;
-      canvas.style.cursor = "grab";
+      if (reducedMotion) turn(direction * 10);
+      else spin = { ...spin, target: nudgeSpin(spin.target, direction) };
     };
 
-    canvas.style.cursor = "grab";
-    canvas.style.touchAction = "none";
     frameId = requestAnimationFrame(frame);
-    window.addEventListener("wheel", onWheel, { passive: true });
+    window.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("keydown", onKey);
-    area.addEventListener("pointerdown", onDown);
-    area.addEventListener("pointermove", onMove);
-    area.addEventListener("pointerup", onUp);
-    area.addEventListener("pointercancel", onUp);
 
     return () => {
       cancelAnimationFrame(frameId);
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("keydown", onKey);
-      area.removeEventListener("pointerdown", onDown);
-      area.removeEventListener("pointermove", onMove);
-      area.removeEventListener("pointerup", onUp);
-      area.removeEventListener("pointercancel", onUp);
-      canvas.style.cursor = "";
-      canvas.style.touchAction = "";
     };
   }, [map, isLoaded, reducedMotion, onFacing]);
 

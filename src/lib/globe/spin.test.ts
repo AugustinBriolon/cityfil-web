@@ -1,39 +1,54 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  clampTilt,
-  flingSpin,
-  formatFacingPoint,
-  nudgeSpin,
-  pushSpin,
-  settleSpin,
-  settleTilt,
-  SPIN,
-  wrapLongitude,
-} from "./spin";
+import { formatFacingPoint, nudgeSpin, pushSpin, SPIN, stepSpin, wheelPixels, wrapLongitude, type Spin } from "./spin";
+
+/** Runs the model for `seconds` at `fps`, recording the globe's speed each frame. */
+function run(start: Spin, seconds: number, fps = 60): { end: Spin; speeds: number[] } {
+  let spin = start;
+  const speeds: number[] = [];
+  for (let frame = 0; frame < seconds * fps; frame += 1) {
+    spin = stepSpin(spin, 1 / fps);
+    speeds.push(spin.velocity);
+  }
+  return { end: spin, speeds };
+}
 
 describe("globe spin", () => {
   it("cruises when left alone", () => {
-    expect(settleSpin(SPIN.cruise, 10)).toBe(SPIN.cruise);
+    const cruising = { velocity: SPIN.cruise, target: SPIN.cruise };
+    expect(stepSpin(cruising, 10)).toEqual(cruising);
   });
 
-  it("eases back to cruising after a push, without overshooting", () => {
-    const pushed = 60;
-    const soon = settleSpin(pushed, 0.5);
-    const later = settleSpin(pushed, 5);
-    expect(soon).toBeLessThan(pushed);
-    expect(soon).toBeGreaterThan(later);
-    expect(later).toBeGreaterThan(SPIN.cruise);
-    expect(settleSpin(pushed, 60)).toBeCloseTo(SPIN.cruise, 3);
+  it("eases toward a push instead of jumping to it", () => {
+    const pushed = { velocity: SPIN.cruise, target: 80 };
+    const { speeds } = run(pushed, 0.05);
+    expect(speeds[0]).toBeLessThan(10);
+    expect(speeds.at(-1)).toBeGreaterThan(speeds[0]!);
   });
 
-  it("comes back the same way whatever the frame rate", () => {
-    let stepped = 60;
-    for (let frame = 0; frame < 120; frame += 1) stepped = settleSpin(stepped, 1 / 120);
-    expect(stepped).toBeCloseTo(settleSpin(60, 1), 6);
+  it("turns back in one smooth curve: it slows, stops and picks up the other way without a jump", () => {
+    const { speeds } = run({ velocity: 100, target: -100 }, 2);
+    const steps = speeds.slice(1).map((speed, index) => speed - speeds[index]!);
+    // Never a jump: the full reversal spreads over many frames.
+    expect(Math.max(...steps.map(Math.abs))).toBeLessThan(15);
+    // Never a wobble while it reverses: once it starts slowing, it keeps slowing until it turns.
+    const reversed = speeds.findIndex((speed) => speed < 0);
+    expect(steps.slice(0, reversed).every((step) => step < 0)).toBe(true);
+    expect(speeds.at(-1)).toBeLessThan(0);
   });
 
-  it("spins faster on a scroll down, slower then backwards on a scroll up", () => {
+  it("settles back to cruising after a push, without overshooting", () => {
+    const { end, speeds } = run({ velocity: 100, target: 100 }, 20);
+    expect(Math.min(...speeds)).toBeGreaterThanOrEqual(SPIN.cruise);
+    expect(end.velocity).toBeCloseTo(SPIN.cruise, 2);
+  });
+
+  it("ends up the same whatever the frame rate", () => {
+    const start = { velocity: 0, target: 90 };
+    expect(run(start, 1, 120).end.velocity).toBeCloseTo(run(start, 1, 30).end.velocity, 6);
+  });
+
+  it("asks for more speed on a scroll down, less then backwards on a scroll up", () => {
     expect(pushSpin(SPIN.cruise, 50)).toBeGreaterThan(SPIN.cruise);
     expect(pushSpin(SPIN.cruise, -10)).toBeLessThan(SPIN.cruise);
     expect(pushSpin(SPIN.cruise, -100)).toBeLessThan(0);
@@ -41,56 +56,20 @@ describe("globe spin", () => {
 
   it("treats a mouse wheel notch and a huge flick alike, and never exceeds its top speed", () => {
     expect(pushSpin(0, 5_000)).toBe(pushSpin(0, SPIN.wheelCap));
-    let velocity = 0;
-    for (let notch = 0; notch < 50; notch += 1) velocity = pushSpin(velocity, 120);
-    expect(velocity).toBe(SPIN.max);
+    let target = 0;
+    for (let notch = 0; notch < 50; notch += 1) target = pushSpin(target, 120);
+    expect(target).toBe(SPIN.max);
+  });
+
+  it("reads the wheel in pixels whether the browser counts pixels, lines or pages", () => {
+    expect(wheelPixels(40, 0, 800)).toBe(40);
+    expect(wheelPixels(3, 1, 800)).toBe(48);
+    expect(wheelPixels(1, 2, 800)).toBe(800);
   });
 
   it("nudges either way from the keyboard", () => {
     expect(nudgeSpin(0, 1)).toBe(SPIN.keyPush);
     expect(nudgeSpin(0, -1)).toBe(-SPIN.keyPush);
-  });
-
-  it("lets go at the speed of the hand: dragging right turns the globe back", () => {
-    const samples = [
-      { x: 0, time: 950 },
-      { x: 50, time: 1_000 },
-    ];
-    expect(flingSpin(samples, 0.25, 1_000)).toBe(-250 > -SPIN.max ? -250 : -SPIN.max);
-    expect(
-      flingSpin(
-        samples.map(({ x, time }) => ({ x: -x, time })),
-        0.25,
-        1_000,
-      ),
-    ).toBeGreaterThan(0);
-  });
-
-  it("leaves the globe still when the hand stopped before lifting", () => {
-    expect(
-      flingSpin(
-        [
-          { x: 0, time: 0 },
-          { x: 80, time: 100 },
-        ],
-        0.25,
-        1_000,
-      ),
-    ).toBe(0);
-    expect(flingSpin([], 0.25, 1_000)).toBe(0);
-  });
-
-  it("never tips the globe over a pole", () => {
-    expect(clampTilt(85)).toBe(SPIN.maxTilt);
-    expect(clampTilt(-85)).toBe(-SPIN.maxTilt);
-  });
-
-  it("rights itself after a drag tilted it, without swinging past where it rests", () => {
-    const soon = settleTilt(50, 0.5, 28);
-    expect(soon).toBeLessThan(50);
-    expect(soon).toBeGreaterThan(28);
-    expect(settleTilt(50, 60, 28)).toBeCloseTo(28, 3);
-    expect(settleTilt(-10, 60, 28)).toBeCloseTo(28, 3);
   });
 
   it("names the point facing the viewer, wherever the globe has got to", () => {
