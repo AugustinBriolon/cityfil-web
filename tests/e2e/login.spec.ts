@@ -8,7 +8,7 @@ test.describe("sign-in", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Every street you've run, on one map.");
     await expect(page.getByRole("region", { name: "Planet preview" }).locator("canvas")).toBeVisible();
     await expect(page.getByRole("button", { name: "Connect with Strava" })).toBeEnabled();
-    await expect(page.getByRole("link", { name: "Get Cityfil on the App Store" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Download on the App Store" })).toBeVisible();
     await expect(page.getByRole("button", { name: /Garmin/i })).toHaveCount(0);
   });
 

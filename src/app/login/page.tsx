@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { AppStoreButton } from "@/components/brand/app-store-button";
 import { CityfilLogo } from "@/components/brand/cityfil-logo";
 import { AccountDeletedNotice } from "@/components/login/account-deleted-notice";
 import { LoginGlobe } from "@/components/login/login-globe";
@@ -8,7 +9,6 @@ import { PrivacyTrigger } from "@/components/login/privacy-trigger";
 import { SignInError } from "@/components/login/sign-in-error";
 import { StravaConnectButton } from "@/components/brand/strava-connect-button";
 import { FadeInItem, FadeInStagger } from "@/components/motion/fade-in-stagger";
-import { IOS_APP_STORE_URL } from "@/lib/ios-app-store";
 import { getSignInErrorMessage } from "@/lib/sign-in-error-message";
 import { getCurrentUser } from "@/server/session";
 
@@ -53,12 +53,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             <form action={signInWithStrava}>
               <StravaConnectButton />
             </form>
-            <a
-              href={IOS_APP_STORE_URL}
-              className="flex min-h-12 items-center justify-center rounded-lg bg-muted text-sm font-semibold text-foreground transition-[color,background-color,transform] duration-150 ease-out hover:bg-muted/80 active:scale-[0.97]"
-            >
-              Get Cityfil on the App Store
-            </a>
+            <AppStoreButton />
           </FadeInItem>
 
           <FadeInItem>
