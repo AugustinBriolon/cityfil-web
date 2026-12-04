@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AppStoreButton } from "@/components/brand/app-store-button";
 import { CityfilLogo } from "@/components/brand/cityfil-logo";
 
+import { AnswerList } from "./answer-list";
 import { landingCopy, type LandingLocale } from "./landing-copy";
 import { LandingStage } from "./landing-stage";
 import { StreetStage } from "./street-stage";
@@ -120,22 +121,7 @@ export function LandingPage({ locale }: { locale: LandingLocale }) {
           <h2 id="answers" data-reveal className="text-4xl font-semibold tracking-tight sm:text-5xl">
             {copy.answers.title}
           </h2>
-          <div className="flex flex-col gap-3">
-            {copy.answers.items.map((item) => (
-              <details key={item.question} data-reveal className="group rounded-[1.375rem] bg-white/[0.07] px-5 py-4">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-md text-lg font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-                  {item.question}
-                  <span
-                    aria-hidden="true"
-                    className="text-2xl leading-none text-ember transition-transform duration-200 ease-out group-open:rotate-45"
-                  >
-                    +
-                  </span>
-                </summary>
-                <p className="pt-3 leading-relaxed text-pretty text-muted-foreground">{item.answer}</p>
-              </details>
-            ))}
-          </div>
+          <AnswerList items={copy.answers.items} />
         </section>
 
         <section className="mx-auto flex w-full max-w-6xl flex-col items-center gap-6 px-6 pb-28 text-center">
