@@ -168,7 +168,7 @@ export function AccountPanel({
                     aria-hidden="true"
                     className={cn(
                       "size-2 rounded-full",
-                      account.stravaConnected ? "bg-layer-covered" : "bg-destructive",
+                      account.stravaConnected ? "bg-ok" : "bg-destructive",
                     )}
                   />
                   {account.stravaConnected ? "Connected" : "Not connected"}

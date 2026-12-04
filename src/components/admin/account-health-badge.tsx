@@ -2,7 +2,7 @@ import type { AccountHealth } from "@/lib/account/account-summary";
 import { cn } from "@/lib/utils";
 
 const HEALTH: Record<AccountHealth, { label: string; dot: string }> = {
-  healthy: { label: "Healthy", dot: "bg-layer-covered" },
+  healthy: { label: "Healthy", dot: "bg-ok" },
   importing: { label: "Importing", dot: "bg-layer-remaining" },
   stale: { label: "Stale sync", dot: "bg-layer-remaining" },
   disconnected: { label: "No Strava", dot: "bg-destructive" },
