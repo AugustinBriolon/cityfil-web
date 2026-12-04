@@ -3,8 +3,7 @@ import { describe, expect, it } from "vitest";
 import { appUrl, hostRedirect } from "./host-routing";
 
 const APP = "app.cityfil.run";
-const go = (url: string, appHost: string | undefined = APP) => hostRedirect(new URL(url), appHost)?.toString() ?? null;
-const inert = (url: string, appHost: string | undefined) => hostRedirect(new URL(url), appHost);
+const go = (url: string) => hostRedirect(new URL(url), APP)?.toString() ?? null;
 
 describe("appUrl", () => {
   it("points straight at the app host once it is set, and stays relative otherwise", () => {
@@ -15,32 +14,37 @@ describe("appUrl", () => {
 
 describe("hostRedirect", () => {
   it("changes nothing until the app host is configured", () => {
-    expect(inert("https://cityfil.run/globe", undefined)).toBeNull();
-    expect(inert("https://cityfil.run/globe", "cityfil.run")).toBeNull();
+    expect(hostRedirect(new URL("https://cityfil.run/globe"), undefined)).toBeNull();
+    expect(hostRedirect(new URL("https://cityfil.run/globe"), "cityfil.run")).toBeNull();
   });
 
-  it("sends app pages on the bare domain to the app host, query included", () => {
-    expect(go("https://cityfil.run/plan?city=12")).toBe("https://app.cityfil.run/plan?city=12");
-    expect(go("https://www.cityfil.run/login")).toBe("https://app.cityfil.run/login");
-    expect(go("https://cityfil.run/admin/login")).toBe("https://app.cityfil.run/admin/login");
-  });
-
-  it("keeps the landing, API, invites, shares and app links on the bare domain", () => {
-    for (const path of ["/", "/fr", "/privacy", "/api/mobile/me", "/invite/abc", "/share/1/2", "/.well-known/x"]) {
+  it("keeps the landing host's own pages", () => {
+    for (const path of ["/", "/fr", "/privacy", "/support", "/invite/abc", "/share/1/2", "/opengraph-image"]) {
       expect(go(`https://cityfil.run${path}`)).toBeNull();
     }
-    expect(go("https://cityfil.run/planet")).toBeNull();
   });
 
-  it("opens the globe at the app host's root and sends site pages back to the site", () => {
+  it("sends anything else on the landing host to the landing", () => {
+    expect(go("https://cityfil.run/globe")).toBe("https://cityfil.run/");
+    expect(go("https://cityfil.run/nope?x=1")).toBe("https://cityfil.run/");
+    expect(go("https://www.cityfil.run/login")).toBe("https://www.cityfil.run/");
+  });
+
+  it("keeps the app host's own pages", () => {
+    for (const path of ["/login", "/globe", "/plan", "/account", "/admin/login"]) {
+      expect(go(`https://app.cityfil.run${path}`)).toBeNull();
+    }
+  });
+
+  it("opens the globe for anything else on the app host, and site pages it links to on the site", () => {
     expect(go("https://app.cityfil.run/")).toBe("https://app.cityfil.run/globe");
+    expect(go("https://app.cityfil.run/fr")).toBe("https://app.cityfil.run/globe");
+    expect(go("https://app.cityfil.run/planet")).toBe("https://app.cityfil.run/globe");
     expect(go("https://app.cityfil.run/privacy")).toBe("https://cityfil.run/privacy");
-    expect(go("https://app.cityfil.run/globe")).toBeNull();
-    expect(go("https://app.cityfil.run/api/auth/callback/strava")).toBeNull();
   });
 
   it("leaves previews and local development alone", () => {
-    expect(go("https://cityfil-git-main.vercel.app/globe")).toBeNull();
-    expect(go("http://localhost:3000/login")).toBeNull();
+    expect(go("https://cityfil-git-main.vercel.app/nope")).toBeNull();
+    expect(go("http://localhost:3000/nope")).toBeNull();
   });
 });

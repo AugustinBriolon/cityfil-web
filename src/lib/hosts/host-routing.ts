@@ -1,7 +1,9 @@
-/** Pages that belong to the signed-in web app; everything else (landing, help, API, links) is the site's. */
-const APP_PATHS = ["/login", "/globe", "/plan", "/account", "/settings", "/admin"];
-/** Site pages the app host sends back to the site. */
-const SITE_PATHS = ["/fr", "/privacy", "/support"];
+/** Pages the landing host serves; API routes, `.well-known` and files never reach the proxy. */
+const SITE_PATHS = ["/fr", "/privacy", "/support", "/invite", "/share", "/opengraph-image"];
+/** Pages the web app host serves. */
+const APP_PATHS = ["/login", "/globe", "/plan", "/account", "/settings", "/admin", "/opengraph-image"];
+/** Site pages the app links to with a relative path: on the app host they go to the site. */
+const SITE_PAGES_LINKED_FROM_APP = ["/privacy", "/support"];
 
 function startsWithAny(pathname: string, prefixes: readonly string[]): boolean {
   return prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
@@ -16,22 +18,20 @@ export function appUrl(path: string, appHost: string | undefined): string {
  * Where a request must go once the web app lives on its own host (`APP_HOST`, e.g. app.cityfil.run) and the
  * landing on the bare domain. Null keeps the request where it is.
  *
- * Only the two production hosts are ever redirected: previews, localhost and any other alias keep serving every
- * page. The bare domain keeps the API, invites, shares and `.well-known`, which shipped iOS builds depend on.
+ * Each host serves only its own pages: anything else goes to that host's home (the landing, or the globe).
+ * Only the two production hosts are ever redirected: previews, localhost and other aliases serve every page.
  */
 export function hostRedirect(url: URL, appHost: string | undefined): URL | null {
   if (!appHost?.startsWith("app.")) return null;
   const siteHost = appHost.slice("app.".length);
-  const host = url.hostname;
-  const { pathname } = url;
+  const { hostname, pathname } = url;
 
-  if (host === appHost) {
-    if (pathname === "/") return new URL("/globe", url);
-    if (startsWithAny(pathname, SITE_PATHS)) return new URL(`${pathname}${url.search}`, `https://${siteHost}`);
-    return null;
+  if (hostname === appHost) {
+    if (startsWithAny(pathname, SITE_PAGES_LINKED_FROM_APP)) return new URL(pathname, `https://${siteHost}`);
+    return startsWithAny(pathname, APP_PATHS) ? null : new URL("/globe", url);
   }
-  if (host === siteHost || host === `www.${siteHost}`) {
-    if (startsWithAny(pathname, APP_PATHS)) return new URL(`${pathname}${url.search}`, `https://${appHost}`);
+  if (hostname === siteHost || hostname === `www.${siteHost}`) {
+    return pathname === "/" || startsWithAny(pathname, SITE_PATHS) ? null : new URL("/", url);
   }
   return null;
 }
