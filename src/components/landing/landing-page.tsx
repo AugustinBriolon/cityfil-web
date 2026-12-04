@@ -70,7 +70,7 @@ export function LandingPage({ locale, signInHref = "/login" }: { locale: Landing
                   {copy.hero.body}
                 </p>
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-                  <AppStoreButton />
+                  <AppStoreButton locale={locale} />
                   <Link href={signInHref} className={capsuleClassName("ember", "h-12 min-h-12")}>
                     {copy.nav.signIn}
                   </Link>
@@ -148,7 +148,7 @@ export function LandingPage({ locale, signInHref = "/login" }: { locale: Landing
             {copy.closing.body}
           </p>
           <div data-reveal>
-            <AppStoreButton />
+            <AppStoreButton locale={locale} />
           </div>
         </section>
       </main>

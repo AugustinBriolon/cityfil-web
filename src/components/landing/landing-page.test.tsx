@@ -31,7 +31,7 @@ describe("LandingPage", () => {
   it("offers the App Store at the top and at the bottom, the web app, and the other language", () => {
     render(<LandingPage locale="fr" />);
     expect(screen.getAllByRole("link", { name: "Connexion" })[0]).toHaveAttribute("href", "/login");
-    expect(screen.getAllByRole("link", { name: "Download on the App Store" })).toHaveLength(2);
+    expect(screen.getAllByRole("link", { name: "Télécharger dans l'App Store" })).toHaveLength(2);
     expect(screen.getByRole("link", { name: "English" })).toHaveAttribute("href", "/");
   });
 
