@@ -11,6 +11,9 @@ export const iosPalette = {
   heat: "#ff385e",
   /** The way: a planned route. */
   route: "#0a85ff",
+  /** Second and third on a podium; first is gold. */
+  silver: "#c7ccd9",
+  bronze: "#d98f57",
   /** Density scale of the heat layer, rare to frequent. */
   heatStops: ["#0a84ff", "#bf5af2", "#ff375f", "#ff9f0a", "#fff3c4"],
 } as const;

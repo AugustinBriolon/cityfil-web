@@ -3,14 +3,18 @@ import { Navigation, Route } from "lucide-react";
 import type { LandingCopy, LandingLocale } from "./landing-copy";
 import { heroStreets } from "./hero-streets";
 import { SHOWN_SHARE } from "./landing-scenes";
+import { PhoneMockup, ReadyRouteSheet } from "./phone-mockup";
+import { Podium } from "./podium";
 
-// Everything outside a device frame is dimmed by the frame's own shadow, so the map inside it reads as its screen.
+// Everything outside the browser frame is dimmed by its own shadow, so the map inside it reads as its screen.
 const DIM_OUTSIDE = "shadow-[0_0_0_200vmax_rgb(7_8_15/0.86)]";
-const PODIUM = [
-  { place: 2, height: "h-16", tint: "bg-[#c7ccd9]", share: 61 },
-  { place: 1, height: "h-24", tint: "bg-gold", share: 78 },
-  { place: 3, height: "h-11", tint: "bg-[#d98f57]", share: 34 },
-] as const;
+const MAP_FRAME = {
+  viewBox: `0 0 ${heroStreets.width} ${heroStreets.height}`,
+  preserveAspectRatio: "xMidYMid slice",
+  fill: "none",
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+} as const;
 
 function RouteCard({ meta, action, tint }: { meta: string; action: string; tint: "ember" | "route" }) {
   return (
@@ -38,7 +42,8 @@ function RouteCard({ meta, action, tint }: { meta: string; action: string; tint:
  */
 export function StreetStage({ copy, locale }: { copy: LandingCopy; locale: LandingLocale }) {
   const [focusX, focusY] = heroStreets.routeFocus;
-  const share = locale === "fr" ? `${SHOWN_SHARE} %` : `${SHOWN_SHARE}%`;
+  const percent = (share: number) => (locale === "fr" ? `${share} %` : `${share}%`);
+  const share = percent(SHOWN_SHARE);
 
   return (
     <div className="sticky top-0 h-[100svh] overflow-hidden">
@@ -46,25 +51,28 @@ export function StreetStage({ copy, locale }: { copy: LandingCopy; locale: Landi
       <noscript>
         <style>{"[data-map]{opacity:1}"}</style>
       </noscript>
-      <svg
+      {/*
+        Two layers under one moving wrapper: the 851 streets are painted once and only ever faded or moved, while
+        the handful of lines that get drawn sit in their own small layer, so drawing them never repaints the city.
+      */}
+      <div
         data-map
         role="img"
         aria-label={copy.hero.mapAlt}
-        viewBox={`0 0 ${heroStreets.width} ${heroStreets.height}`}
-        preserveAspectRatio="xMidYMid slice"
-        className="absolute inset-0 size-full opacity-0 will-change-transform"
+        className="absolute inset-0 opacity-0"
         style={{ transformOrigin: `${focusX}% ${focusY}%` }}
-        fill="none"
-        strokeLinecap="round"
-        strokeLinejoin="round"
       >
-        <path data-streets d={heroStreets.streets} className="stroke-gold" strokeWidth={1.3} opacity={0.4} />
-        {heroStreets.runs.map((run, index) => (
-          <path key={index} data-run d={run} className="stroke-ember" strokeWidth={2.6} />
-        ))}
-        <path data-route d={heroStreets.route} stroke="#00388c" strokeWidth={6} />
-        <path data-route d={heroStreets.route} className="stroke-route" strokeWidth={3.2} />
-      </svg>
+        <svg data-streets aria-hidden="true" {...MAP_FRAME} className="absolute inset-0 size-full opacity-40">
+          <path d={heroStreets.streets} className="stroke-gold" strokeWidth={1.3} />
+        </svg>
+        <svg aria-hidden="true" {...MAP_FRAME} className="absolute inset-0 size-full">
+          {heroStreets.runs.map((run, index) => (
+            <path key={index} data-run d={run} className="stroke-ember" strokeWidth={2.6} />
+          ))}
+          <path data-route d={heroStreets.route} stroke="#00388c" strokeWidth={6} />
+          <path data-route d={heroStreets.route} className="stroke-route" strokeWidth={3.2} />
+        </svg>
+      </div>
       {/* Keeps the words readable over the map: darker toward the side they sit on. */}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-space via-space/55 to-space/10 lg:bg-gradient-to-r lg:via-space/60" />
 
@@ -123,31 +131,31 @@ export function StreetStage({ copy, locale }: { copy: LandingCopy; locale: Landi
 
         <div
           data-overlay="phone"
-          className={`absolute top-[6%] left-1/2 aspect-[9/19] h-[52svh] -translate-x-1/2 rounded-[2.4rem] border-2 border-white/25 opacity-0 lg:top-1/2 lg:left-[66%] lg:h-[78svh] lg:-translate-y-1/2 ${DIM_OUTSIDE}`}
+          className="absolute top-[5%] left-1/2 -translate-x-1/2 opacity-0 lg:top-1/2 lg:left-[66%] lg:-translate-y-1/2"
         >
-          <span className="absolute top-2.5 left-1/2 h-5 w-20 -translate-x-1/2 rounded-full bg-black" />
-          <div className="absolute inset-x-2.5 bottom-2.5">
-            <RouteCard meta={copy.stage.routeMeta} action={copy.stage.go} tint="ember" />
-          </div>
+          <PhoneMockup className="h-[54svh] lg:h-[80svh]">
+            <ReadyRouteSheet
+              label={copy.stage.yourRoute}
+              distance={copy.stage.distance}
+              meta={copy.stage.phoneMeta}
+              go={copy.stage.go}
+            />
+          </PhoneMockup>
         </div>
 
         <div
           data-overlay="podium"
-          className="absolute top-[12%] right-6 flex items-end gap-3 opacity-0 lg:top-1/2 lg:right-[12%] lg:-translate-y-1/2"
+          className="absolute top-[10%] left-1/2 -translate-x-1/2 opacity-0 lg:top-1/2 lg:right-[10%] lg:left-auto lg:translate-x-0 lg:-translate-y-1/2"
         >
-          {PODIUM.map(({ place, height, tint, share: podiumShare }) => (
-            <div key={place} className="flex w-24 flex-col items-center gap-2">
-              <p className="text-center text-xs leading-tight text-muted-foreground">{copy.stage.podium[place - 1]}</p>
-              <p className="text-lg font-bold tabular-nums">
-                {locale === "fr" ? `${podiumShare} %` : `${podiumShare}%`}
-              </p>
-              <div
-                className={`flex w-full items-start justify-center rounded-t-[1.125rem] pt-2 text-sm font-bold text-black/70 ${height} ${tint}`}
-              >
-                {place}
-              </div>
-            </div>
-          ))}
+          <Podium
+            city={copy.stage.city}
+            standing={copy.stage.standing}
+            runners={[
+              { name: copy.stage.podium[0] ?? "", share: percent(78) },
+              { name: copy.stage.podium[1] ?? "", share: percent(61) },
+              { name: copy.stage.podium[2] ?? "", share: percent(SHOWN_SHARE), isYou: true },
+            ]}
+          />
         </div>
       </div>
     </div>

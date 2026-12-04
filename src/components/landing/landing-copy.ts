@@ -20,11 +20,16 @@ export type LandingCopy = {
     conquered: string;
     left: string;
     routeMeta: string;
+    phoneMeta: string;
     save: string;
     go: string;
     address: string;
     /** Who stands on each step, first to third. */
     podium: string[];
+    yourRoute: string;
+    distance: string;
+    city: string;
+    standing: string;
   };
   titles: { eyebrow: string; title: string; body: string; items: { name: string; body: string }[] };
   answers: { title: string; items: { question: string; answer: string }[] };
@@ -91,10 +96,15 @@ export const landingCopy: Record<LandingLocale, LandingCopy> = {
       conquered: "of Montreuil conquered",
       left: "86.9 km left to take",
       routeMeta: "8.7 km · 52 min · +2.3% of the city",
+      phoneMeta: "52 min · +2.3% of the city",
       save: "Save for my phone",
       go: "Go",
       address: "cityfil.run/plan",
-      podium: ["Anonymous runner", "Anonymous runner", "You"],
+      podium: ["Anonymous", "Anonymous", "You"],
+      yourRoute: "Your route",
+      distance: "8.7 km",
+      city: "Montreuil",
+      standing: "3rd of 340 runners",
     },
     titles: {
       eyebrow: "Three titles a city",
@@ -191,10 +201,15 @@ export const landingCopy: Record<LandingLocale, LandingCopy> = {
       conquered: "de Montreuil conquis",
       left: "86,9 km à prendre",
       routeMeta: "8,7 km · 52 min · +2,3 % de la ville",
+      phoneMeta: "52 min · +2,3 % de la ville",
       save: "Enregistrer pour mon téléphone",
       go: "Go",
       address: "cityfil.run/plan",
-      podium: ["Coureur anonyme", "Coureur anonyme", "Toi"],
+      podium: ["Anonyme", "Anonyme", "Toi"],
+      yourRoute: "Ton parcours",
+      distance: "8,7 km",
+      city: "Montreuil",
+      standing: "3e sur 340 coureurs",
     },
     titles: {
       eyebrow: "Trois titres par ville",

@@ -20,6 +20,8 @@ describe("web tokens follow the iOS palette", () => {
     ["gold", iosPalette.gold],
     ["heat", iosPalette.heat],
     ["route", iosPalette.route],
+    ["silver", iosPalette.silver],
+    ["bronze", iosPalette.bronze],
     ["layer-covered", iosPalette.ember],
     ["layer-remaining", iosPalette.gold],
   ])("--%s is %s", (name, expected) => {

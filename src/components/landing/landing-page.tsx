@@ -48,16 +48,11 @@ export function LandingPage({ locale }: { locale: LandingLocale }) {
           <div className="relative -mt-[100svh]">
             <div data-scene="hero" className="flex min-h-[100svh] items-end pb-16 lg:items-center lg:pb-0">
               <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6">
-                <h1
-                  data-hero
-                  className="max-w-2xl text-5xl leading-[1.02] font-semibold tracking-tight text-balance sm:text-7xl"
-                >
+                <h1 className="max-w-2xl text-5xl leading-[1.02] font-semibold tracking-tight text-balance sm:text-7xl">
                   {copy.hero.title}
                 </h1>
-                <p data-hero className="max-w-xl text-lg leading-relaxed text-pretty text-muted-foreground">
-                  {copy.hero.body}
-                </p>
-                <div data-hero className="flex flex-wrap items-center gap-x-5 gap-y-3">
+                <p className="max-w-xl text-lg leading-relaxed text-pretty text-muted-foreground">{copy.hero.body}</p>
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
                   <AppStoreButton />
                   <Link
                     href="/login"
@@ -66,9 +61,7 @@ export function LandingPage({ locale }: { locale: LandingLocale }) {
                     {copy.nav.signIn}
                   </Link>
                 </div>
-                <p data-hero className="text-sm text-muted-foreground">
-                  {copy.hero.facts}
-                </p>
+                <p className="text-sm text-muted-foreground">{copy.hero.facts}</p>
               </div>
             </div>
             {copy.scenes.map((scene) => (
