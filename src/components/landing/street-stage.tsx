@@ -140,11 +140,12 @@ export function StreetStage({ copy, locale }: { copy: LandingCopy; locale: Landi
             once into one image per language: see ADR 0035 for how to rebuild it.
           */}
           <Image
-            src={`/marketing/${locale}/phone-route.webp`}
+            src={`/marketing/${locale}/iphone-route.webp`}
             alt=""
             width={1100}
             height={2245}
-            sizes="(min-width: 1024px) 40vh, 27vh"
+            // Already sized and compressed for the largest phone shown: re-encoding it would only blur the app's text.
+            unoptimized
             className="relative h-[54svh] w-auto lg:h-[80svh]"
           />
         </div>
