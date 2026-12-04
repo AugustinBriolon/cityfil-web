@@ -38,8 +38,8 @@ tied to SVG stroke drawing.
   made up, and deterministic.
 - **One real device, one real screen.** The phone scene shows Apple's iPhone 17 Pro Max product bezel (Cosmic Orange,
   the closest to ember) around a raw capture of the app's ready route, `store-work/raw69/{fr,en}/03-route.png`. The
-  bezel's screen opening is exactly 1320 × 2868 at (75, 66), the capture's size, so the capture is pasted unscaled
-  under the unaltered bezel and the result exported as `public/marketing/{fr,en}/phone-route.webp` (1100 px wide,
+  bezel's screen opening is exactly 1320 × 2868 at (75, 66), the capture's size, so the capture is pasted unscaled,
+  cut to the bezel's own screen shape (its rounded corners), under the unaltered bezel and the result exported as `public/marketing/{fr,en}/phone-route.webp` (1100 px wide,
   WebP). Apple's product images may show an app in its marketing but must not be altered; only the screen is ours.
   The bezel comes from the frames Koubou caches in `~/.koubou/frames/<version>/`. A drawn phone was tried first and
   read as a toy next to the real thing. The browser window stays drawn in markup: its screen is the live map.

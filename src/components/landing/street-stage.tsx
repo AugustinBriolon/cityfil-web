@@ -134,7 +134,7 @@ export function StreetStage({ copy, locale }: { copy: LandingCopy; locale: Landi
           className="absolute top-[5%] left-1/2 -translate-x-1/2 opacity-0 lg:top-1/2 lg:left-[66%] lg:-translate-y-1/2"
         >
           {/* The phone's own glass: everything around it dims, as the map does around the browser window. */}
-          <span className="absolute inset-x-[2%] inset-y-[0.7%] rounded-[14%/6.6%] shadow-[0_0_0_200vmax_rgb(7_8_15/0.8),0_40px_80px_-24px_rgb(0_0_0/0.9)]" />
+          <span className="absolute inset-x-[2%] inset-y-[0.7%] rounded-[16%/7.8%] shadow-[0_0_0_200vmax_rgb(7_8_15/0.8),0_40px_80px_-24px_rgb(0_0_0/0.9)]" />
           {/*
             Apple's iPhone 17 Pro Max bezel (Cosmic Orange) around a real capture of the app's ready route, composed
             once into one image per language: see ADR 0035 for how to rebuild it.
