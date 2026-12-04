@@ -5,46 +5,13 @@ import Link from "next/link";
 import { AppStoreButton } from "@/components/brand/app-store-button";
 import { CityfilLogo } from "@/components/brand/cityfil-logo";
 
-import { HeroMap } from "./hero-map";
-import { landingCopy, type LandingChapter, type LandingLocale } from "./landing-copy";
+import { landingCopy, type LandingLocale } from "./landing-copy";
 import { LandingStage } from "./landing-stage";
+import { StreetStage } from "./street-stage";
 
 const LINK =
   "rounded-md text-sm text-muted-foreground transition-colors duration-150 ease-out outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
 const TITLE_ICONS = [Flag, Medal, Crown] as const;
-
-/** A phone-shaped frame around a real app capture. */
-function PhoneFrame({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return (
-    <div
-      className={`relative aspect-[660/1434] overflow-hidden rounded-[2.4rem] border border-white/10 bg-black shadow-2xl shadow-black/60 ${className}`}
-    >
-      {children}
-    </div>
-  );
-}
-
-function Shot({
-  locale,
-  chapter,
-  priority = false,
-}: {
-  locale: LandingLocale;
-  chapter: LandingChapter;
-  priority?: boolean;
-}) {
-  return (
-    <Image
-      src={`/marketing/${locale}/${chapter.shot}.webp`}
-      alt={chapter.shotAlt}
-      width={660}
-      height={1434}
-      sizes="(min-width: 1024px) 320px, 70vw"
-      className="size-full object-cover"
-      priority={priority}
-    />
-  );
-}
 
 /** Public home: what Cityfil is, shown with a city's real streets and the app's own screens. */
 export function LandingPage({ locale }: { locale: LandingLocale }) {
@@ -75,95 +42,54 @@ export function LandingPage({ locale }: { locale: LandingLocale }) {
       </header>
 
       <main>
-        <section
-          data-hero-section
-          className="relative isolate flex min-h-[100svh] items-end overflow-hidden pb-16 sm:items-center sm:pb-0"
-        >
-          <div data-hero-map className="absolute inset-0 -z-10 flex items-center justify-center">
-            <HeroMap
-              label={copy.hero.mapAlt}
-              className="h-full w-auto max-w-none min-w-full [mask-image:radial-gradient(70%_70%_at_50%_45%,#000_45%,transparent)] opacity-90"
-            />
-          </div>
-          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-space via-space/70 to-transparent sm:bg-gradient-to-r" />
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6">
-            <h1
-              data-hero
-              className="max-w-2xl text-5xl leading-[1.02] font-semibold tracking-tight text-balance sm:text-7xl"
-            >
-              {copy.hero.title}
-            </h1>
-            <p data-hero className="max-w-xl text-lg leading-relaxed text-pretty text-muted-foreground">
-              {copy.hero.body}
-            </p>
-            <div data-hero className="flex flex-wrap items-center gap-x-5 gap-y-3">
-              <AppStoreButton />
-              <span className="text-sm text-muted-foreground">{copy.hero.facts}</span>
-            </div>
-            <ul data-hero className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
-              <li className="flex items-center gap-2">
-                <span aria-hidden="true" className="h-1 w-6 rounded-full bg-ember" />
-                {copy.legend.covered}
-              </li>
-              <li className="flex items-center gap-2">
-                <span aria-hidden="true" className="h-1 w-6 rounded-full bg-gold/60" />
-                {copy.legend.remaining}
-              </li>
-            </ul>
-          </div>
-        </section>
-
-        <section className="mx-auto grid w-full max-w-6xl gap-x-16 px-6 lg:grid-cols-[1fr_20rem]">
-          <div className="flex flex-col">
-            {copy.chapters.map((chapter) => (
-              <article
-                key={chapter.id}
-                data-chapter={chapter.id}
-                className="flex flex-col justify-center gap-5 py-16 lg:min-h-[85vh] lg:py-0"
-              >
-                <p data-reveal className="eyebrow text-ember">
-                  {chapter.eyebrow}
-                </p>
-                <h2
-                  data-reveal
-                  className="max-w-xl text-4xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-5xl"
+        {/* One map for the whole story: it stays in place while the words scroll past and change what it shows. */}
+        <section className="relative">
+          <StreetStage copy={copy} locale={locale} />
+          <div className="relative -mt-[100svh]">
+            <div data-scene="hero" className="flex min-h-[100svh] items-end pb-16 lg:items-center lg:pb-0">
+              <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6">
+                <h1
+                  data-hero
+                  className="max-w-2xl text-5xl leading-[1.02] font-semibold tracking-tight text-balance sm:text-7xl"
                 >
-                  {chapter.title}
-                </h2>
-                <p data-reveal className="max-w-lg text-lg leading-relaxed text-pretty text-muted-foreground">
-                  {chapter.body}
+                  {copy.hero.title}
+                </h1>
+                <p data-hero className="max-w-xl text-lg leading-relaxed text-pretty text-muted-foreground">
+                  {copy.hero.body}
                 </p>
-                {chapter.id === "handoff" ? (
+                <div data-hero className="flex flex-wrap items-center gap-x-5 gap-y-3">
+                  <AppStoreButton />
                   <Link
-                    data-reveal
                     href="/login"
-                    className="inline-flex min-h-12 w-fit items-center rounded-full bg-white/[0.08] px-5 text-sm font-semibold transition-colors duration-150 ease-out outline-none hover:bg-white/[0.14] focus-visible:ring-2 focus-visible:ring-ring"
+                    className="inline-flex h-12 items-center rounded-md border border-white/25 px-5 text-sm font-semibold transition-colors duration-150 ease-out outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {copy.nav.signIn}
                   </Link>
-                ) : null}
-                {/* On a narrow screen each chapter carries its own capture; a wide one pins a single phone beside them. */}
-                <PhoneFrame className="mt-4 w-[70%] max-w-xs self-center lg:hidden">
-                  <Shot locale={locale} chapter={chapter} />
-                </PhoneFrame>
+                </div>
+                <p data-hero className="text-sm text-muted-foreground">
+                  {copy.hero.facts}
+                </p>
+              </div>
+            </div>
+            {copy.scenes.map((scene) => (
+              <article
+                key={scene.id}
+                data-scene={scene.id}
+                className="flex min-h-[100svh] items-end pb-10 lg:items-center lg:pb-0"
+              >
+                <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+                  <div className="glass-panel flex max-w-md flex-col gap-3 rounded-[1.625rem] p-6 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+                    <p className="eyebrow text-ember">{scene.eyebrow}</p>
+                    <h2 className="text-3xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-5xl">
+                      {scene.title}
+                    </h2>
+                    <p className="text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg">
+                      {scene.body}
+                    </p>
+                  </div>
+                </div>
               </article>
             ))}
-          </div>
-          <div className="relative max-lg:hidden">
-            <div className="sticky top-[calc(50vh-21.7rem)]">
-              <PhoneFrame className="w-80">
-                {copy.chapters.map((chapter, index) => (
-                  <div
-                    key={chapter.id}
-                    data-shot={chapter.id}
-                    className={`absolute inset-0 ${index === 0 ? "" : "opacity-0"}`}
-                    aria-hidden={index === 0 ? undefined : true}
-                  >
-                    <Shot locale={locale} chapter={chapter} priority={index === 0} />
-                  </div>
-                ))}
-              </PhoneFrame>
-            </div>
           </div>
         </section>
 

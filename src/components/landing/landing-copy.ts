@@ -1,10 +1,8 @@
 export type LandingLocale = "en" | "fr";
 
-export type LandingChapter = {
-  id: string;
-  /** Which app capture the pinned phone shows for this chapter (a file in `public/marketing/<locale>/`). */
-  shot: string;
-  shotAlt: string;
+/** One moment of the map's story: the words beside the map while it shows that state. */
+export type LandingScene = {
+  id: "coverage" | "remaining" | "route" | "web" | "phone" | "rivals";
   eyebrow: string;
   title: string;
   body: string;
@@ -16,7 +14,18 @@ export type LandingCopy = {
   nav: { support: string; signIn: string; otherLocale: string };
   hero: { title: string; body: string; facts: string; mapAlt: string };
   legend: { covered: string; remaining: string; route: string };
-  chapters: LandingChapter[];
+  scenes: LandingScene[];
+  /** The few words written on the map itself, in the app's own terms. */
+  stage: {
+    conquered: string;
+    left: string;
+    routeMeta: string;
+    save: string;
+    go: string;
+    address: string;
+    /** Who stands on each step, first to third. */
+    podium: string[];
+  };
   titles: { eyebrow: string; title: string; body: string; items: { name: string; body: string }[] };
   answers: { title: string; items: { question: string; answer: string }[] };
   closing: { title: string; body: string };
@@ -40,56 +49,53 @@ export const landingCopy: Record<LandingLocale, LandingCopy> = {
       mapAlt: "The streets of Montreuil, some lit in orange where a runner has been",
     },
     legend: { covered: "Streets you've run", remaining: "Streets still to take", route: "Your next route" },
-    chapters: [
+    scenes: [
       {
-        id: "cities",
-        shot: "01-home",
-        shotAlt: "Cityfil home: kilometres conquered and each city with its percentage",
+        id: "coverage",
         eyebrow: "Your cities",
         title: "Each city, as a percentage.",
         body: "Cityfil reads all your past Strava runs and finds every street they went through. Nothing to log twice: your first map is already years old.",
       },
       {
-        id: "city",
-        shot: "02-city",
-        shotAlt: "A city with run streets in orange and remaining streets in gold",
+        id: "remaining",
         eyebrow: "Your map",
         title: "Orange is yours. Gold is left.",
-        body: "Open a city and see exactly which streets you've run and which you haven't, down to the dead end you always skip.",
+        body: "See exactly which streets you've run and which you haven't, down to the dead end you always skip.",
       },
       {
         id: "route",
-        shot: "03-route",
-        shotAlt: "A planned loop through unfinished streets",
         eyebrow: "Your next run",
         title: "A route through the streets you're missing.",
-        body: "Pick a distance. Cityfil links unrun streets into one loop that starts where you stand, and tells you when a single run can finish the city.",
+        body: "Pick a distance. Cityfil links unrun streets into one route, and tells you when a single run can finish the city.",
       },
       {
-        id: "draw",
-        shot: "08-draw",
-        shotAlt: "A route drawn by hand on the map, snapped to the streets",
-        eyebrow: "Or yours",
-        title: "Or draw your own with a finger.",
-        body: "Trace the run you have in mind. It snaps to the streets, shows its length and what it adds to your city, and you go.",
+        id: "web",
+        eyebrow: "On the web",
+        title: "Plan it on a big screen.",
+        body: "On cityfil.run you see the whole city at once: choose where the run starts, how long it is, and save the route to your profile.",
       },
       {
-        id: "handoff",
-        shot: "03-route",
-        shotAlt: "A saved route opened on the phone, ready to run",
-        eyebrow: "Web to phone",
-        title: "Plan at your desk. Run it from your pocket.",
-        body: "Plan a route on the web, on a screen where you can see the whole city. Save it: it is waiting on your iPhone, with voice directions, even with the screen locked.",
+        id: "phone",
+        eyebrow: "On your iPhone",
+        title: "Run it from your pocket.",
+        body: "The route you saved is waiting in the app, spoken turn by turn, even with the screen locked. Or draw one with a finger, right there.",
       },
       {
         id: "rivals",
-        shot: "05-podium",
-        shotAlt: "A city podium with three runners and their share of the streets",
         eyebrow: "Rivals",
         title: "Every city has a podium.",
-        body: "See where you stand among the runners of the same streets, and invite the friend who always beats you on segments. New scoreboard.",
+        body: "See where you stand among the runners of the same streets, and invite the friend who always beats you on segments.",
       },
     ],
+    stage: {
+      conquered: "of Montreuil conquered",
+      left: "86.9 km left to take",
+      routeMeta: "8.7 km · 52 min · +2.3% of the city",
+      save: "Save for my phone",
+      go: "Go",
+      address: "cityfil.run/plan",
+      podium: ["Anonymous runner", "Anonymous runner", "You"],
+    },
     titles: {
       eyebrow: "Three titles a city",
       title: "Finish first. Finish short. Or hold it.",
@@ -143,56 +149,53 @@ export const landingCopy: Record<LandingLocale, LandingCopy> = {
       mapAlt: "Les rues de Montreuil, certaines allumées en orange là où un coureur est passé",
     },
     legend: { covered: "Rues courues", remaining: "Rues à prendre", route: "Ton prochain parcours" },
-    chapters: [
+    scenes: [
       {
-        id: "cities",
-        shot: "01-home",
-        shotAlt: "Accueil de Cityfil : kilomètres conquis et chaque ville avec son pourcentage",
+        id: "coverage",
         eyebrow: "Tes villes",
         title: "Chaque ville, en pourcentage.",
         body: "Cityfil reprend toutes tes anciennes courses Strava et retrouve chaque rue où elles sont passées. Rien à saisir deux fois : ta première carte a déjà des années.",
       },
       {
-        id: "city",
-        shot: "02-city",
-        shotAlt: "Une ville avec les rues courues en orange et les rues restantes en doré",
+        id: "remaining",
         eyebrow: "Ta carte",
         title: "L'orange est à toi. Le doré reste à prendre.",
-        body: "Ouvre une ville et vois exactement quelles rues tu as courues et lesquelles il te reste, jusqu'à l'impasse que tu évites toujours.",
+        body: "Vois exactement quelles rues tu as courues et lesquelles il te reste, jusqu'à l'impasse que tu évites toujours.",
       },
       {
         id: "route",
-        shot: "03-route",
-        shotAlt: "Une boucle tracée par des rues pas encore courues",
         eyebrow: "Ta prochaine sortie",
         title: "Un parcours par les rues qui te manquent.",
-        body: "Choisis une distance. Cityfil relie des rues jamais courues en une boucle qui part de là où tu es, et te dit quand une seule sortie suffit à finir la ville.",
+        body: "Choisis une distance. Cityfil relie des rues jamais courues en un seul parcours, et te dit quand une seule sortie suffit à finir la ville.",
       },
       {
-        id: "draw",
-        shot: "08-draw",
-        shotAlt: "Un parcours dessiné à la main sur la carte, recalé sur les rues",
-        eyebrow: "Ou le tien",
-        title: "Ou dessine le tien au doigt sur la carte.",
-        body: "Trace la sortie que tu as en tête. Elle se cale sur les rues, affiche sa longueur et ce qu'elle ajoute à ta ville, et tu pars.",
+        id: "web",
+        eyebrow: "Sur le web",
+        title: "Prépare-la sur grand écran.",
+        body: "Sur cityfil.run tu vois toute la ville d'un coup : choisis d'où part la sortie, sa longueur, et enregistre le parcours sur ton profil.",
       },
       {
-        id: "handoff",
-        shot: "03-route",
-        shotAlt: "Un parcours enregistré ouvert sur le téléphone, prêt à être couru",
-        eyebrow: "Du web au téléphone",
-        title: "Prépare ta sortie au bureau. Cours-la depuis ta poche.",
-        body: "Trace un parcours sur le web, sur un écran où tu vois toute la ville. Enregistre-le : il t'attend sur ton iPhone, guidé à la voix, même téléphone verrouillé.",
+        id: "phone",
+        eyebrow: "Sur ton iPhone",
+        title: "Cours-la depuis ta poche.",
+        body: "Le parcours enregistré t'attend dans l'app, annoncé virage par virage, même téléphone verrouillé. Ou dessine-en un au doigt, sur place.",
       },
       {
         id: "rivals",
-        shot: "05-podium",
-        shotAlt: "Le podium d'une ville avec trois coureurs et leur part des rues",
         eyebrow: "Rivaux",
         title: "Chaque ville a son podium.",
-        body: "Vois ta place parmi ceux qui courent les mêmes rues, et invite l'ami qui te bat toujours sur les segments. Nouveau classement.",
+        body: "Vois ta place parmi ceux qui courent les mêmes rues, et invite l'ami qui te bat toujours sur les segments.",
       },
     ],
+    stage: {
+      conquered: "de Montreuil conquis",
+      left: "86,9 km à prendre",
+      routeMeta: "8,7 km · 52 min · +2,3 % de la ville",
+      save: "Enregistrer pour mon téléphone",
+      go: "Go",
+      address: "cityfil.run/plan",
+      podium: ["Coureur anonyme", "Coureur anonyme", "Toi"],
+    },
     titles: {
       eyebrow: "Trois titres par ville",
       title: "Finis le premier. Finis court. Ou tiens-la.",
