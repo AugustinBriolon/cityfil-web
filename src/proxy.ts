@@ -5,8 +5,8 @@ import { hostRedirect } from "@/lib/hosts/host-routing";
 /** Splits the landing (bare domain) from the web app (`APP_HOST`); inert while `APP_HOST` is unset. */
 export function proxy(request: NextRequest) {
   const target = hostRedirect(request.nextUrl, process.env.APP_HOST);
-  // Temporary while the split settles, so browsers do not cache a move that might still change.
-  return target ? NextResponse.redirect(target, 307) : NextResponse.next();
+  // Permanent: the split is settled, so browsers cache it and search engines move the pages to the app host.
+  return target ? NextResponse.redirect(target, 308) : NextResponse.next();
 }
 
 export const config = {
