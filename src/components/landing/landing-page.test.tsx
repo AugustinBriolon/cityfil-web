@@ -17,7 +17,10 @@ describe("LandingPage", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(copy.hero.title);
     for (const scene of copy.scenes) {
       expect(screen.getByRole("heading", { level: 2, name: scene.title })).toBeVisible();
-      expect(screen.getByText(scene.body)).toBeVisible();
+      // Exact text: French binds signs and units with no-break spaces, which the default matcher would collapse.
+      expect(
+        screen.getByText((_, element) => element?.tagName === "P" && element.textContent === scene.body),
+      ).toBeVisible();
     }
     for (const title of copy.titles.items)
       expect(screen.getByRole("heading", { level: 3, name: title.name })).toBeVisible();

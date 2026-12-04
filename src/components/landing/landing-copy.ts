@@ -67,7 +67,7 @@ export const landingCopy: Record<LandingLocale, LandingCopy> = {
       {
         id: "route",
         eyebrow: "Your next run",
-        title: "Your usual 8 km, through streets you've never run.",
+        title: "Your usual 8 km, through streets you've never run.",
         body: "Give a distance. Cityfil draws a loop from where you stand, through streets you haven't run yet. Same effort, and your city moves: +2.3% on this one. When little is left, it tells you how far one run must go to finish it.",
       },
       {
@@ -91,8 +91,8 @@ export const landingCopy: Record<LandingLocale, LandingCopy> = {
     ],
     stage: {
       conquered: "of Montreuil conquered",
-      left: "86.9 km left to take",
-      routeMeta: "8.7 km · 52 min · +2.3% of the city",
+      left: "86.9 km left to take",
+      routeMeta: "8.7 km · 52 min · +2.3% of the city",
       save: "Save for my phone",
       go: "Go",
       address: "cityfil.run/plan",
@@ -169,8 +169,8 @@ export const landingCopy: Record<LandingLocale, LandingCopy> = {
       {
         id: "route",
         eyebrow: "Ta prochaine sortie",
-        title: "Tes 8 km habituels, par des rues jamais courues.",
-        body: "Donne une distance. Cityfil trace une boucle depuis là où tu es, par des rues que tu n'as jamais courues. Même effort, mais ta ville avance : +2,3 % sur celle-ci. Et quand il reste peu, la distance exacte pour la finir d'une traite.",
+        title: "Tes 8 km habituels, par des rues jamais courues.",
+        body: "Donne une distance. Cityfil trace une boucle depuis là où tu es, par des rues que tu n'as jamais courues. Même effort, mais ta ville avance : +2,3 % sur celle-ci. Et quand il reste peu, la distance exacte pour la finir d'une traite.",
       },
       {
         id: "web",
@@ -193,8 +193,8 @@ export const landingCopy: Record<LandingLocale, LandingCopy> = {
     ],
     stage: {
       conquered: "de Montreuil conquis",
-      left: "86,9 km à prendre",
-      routeMeta: "8,7 km · 52 min · +2,3 % de la ville",
+      left: "86,9 km à prendre",
+      routeMeta: "8,7 km · 52 min · +2,3 % de la ville",
       save: "Enregistrer pour mon téléphone",
       go: "Go",
       address: "cityfil.run/plan",
