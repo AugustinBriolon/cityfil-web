@@ -33,7 +33,6 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
       <header className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-4 px-4 pt-[max(1rem,env(safe-area-inset-top,0px))] pb-4 sm:px-6 sm:pt-[max(1.5rem,env(safe-area-inset-top,0px))] sm:pb-6">
         <CityfilLogo className="pointer-events-auto text-base" />
-        <p className="eyebrow text-muted-foreground">48.8566° N · 2.3522° E</p>
       </header>
 
       {/* The phone's drawer: along the bottom on a phone, docked at the leading edge on a wide screen. */}

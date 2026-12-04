@@ -13,15 +13,8 @@ export type SignInCardProps = {
   privacy: ReactNode;
 };
 
-// The map's own colors, in the order a runner meets them: what is theirs, what is left, the way through it.
-const LEGEND = [
-  { color: "bg-ember", label: "Streets you've run" },
-  { color: "bg-gold", label: "Streets still to take" },
-  { color: "bg-route", label: "A route through them, on iPhone" },
-] as const;
-
 /**
- * The sign-in drawer, laid out like the phone's: the brand, one sentence, the map's legend, then the two doors.
+ * The sign-in drawer, laid out like the phone's: the brand, one sentence, then the two doors.
  * Both buttons keep their brands' own size (237 × 48) and sit centered, so neither looks lost in the card.
  */
 export function SignInCard({ signInAction, notice, privacy }: SignInCardProps) {
@@ -46,17 +39,6 @@ export function SignInCard({ signInAction, notice, privacy }: SignInCardProps) {
         <p className="text-base leading-relaxed text-pretty">
           Every run turns into streets you own. Connect Strava to see how much of each city is already yours.
         </p>
-      </FadeInItem>
-
-      <FadeInItem>
-        <ul aria-label="On your map" className="flex flex-col gap-2.5 rounded-[1.375rem] bg-white/[0.07] p-4">
-          {LEGEND.map(({ color, label }) => (
-            <li key={label} className="flex items-center gap-3 text-sm">
-              <span aria-hidden="true" className={`h-1.5 w-7 shrink-0 rounded-full ${color}`} />
-              {label}
-            </li>
-          ))}
-        </ul>
       </FadeInItem>
 
       <FadeInItem className="flex flex-col items-center gap-3">

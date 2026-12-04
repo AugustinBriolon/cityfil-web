@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { IOS_APP_STORE_URL } from "@/lib/ios-app-store";
@@ -14,16 +14,6 @@ describe("SignInCard", () => {
     renderCard();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Cityfil");
     expect(screen.getByText("Conquer your city, street by street.")).toBeInTheDocument();
-  });
-
-  it("explains the map's three colors", () => {
-    renderCard();
-    const legend = within(screen.getByRole("list", { name: "On your map" }));
-    expect(legend.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      "Streets you've run",
-      "Streets still to take",
-      "A route through them, on iPhone",
-    ]);
   });
 
   it("offers Strava first, then the app", () => {
