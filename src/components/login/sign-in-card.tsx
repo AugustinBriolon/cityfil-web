@@ -46,8 +46,7 @@ export function SignInCard({ signInAction, notice, privacy }: SignInCardProps) {
         <form action={signInAction}>
           <StravaConnectButton />
         </form>
-        {/* Square-cornered here, to sit flush under Strava's official button. */}
-        <AppStoreButton className="rounded-md" />
+        <AppStoreButton />
       </FadeInItem>
 
       <FadeInItem>
