@@ -47,12 +47,17 @@ export function LandingPage({ locale }: { locale: LandingLocale }) {
         <section className="relative">
           <StreetStage copy={copy} locale={locale} />
           <div className="relative -mt-[100svh]">
-            <div data-scene="hero" className="flex min-h-[100svh] items-end pb-16 lg:items-center lg:pb-0">
-              <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6">
-                <h1 className="max-w-2xl text-5xl leading-[1.02] font-semibold tracking-tight text-balance sm:text-7xl">
+            <div
+              data-scene="hero"
+              className="flex min-h-[100svh] items-end pb-16 wide:items-center wide:pb-0 short:pb-8"
+            >
+              <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 short:gap-4">
+                <h1 className="max-w-2xl text-5xl leading-[1.02] font-semibold tracking-tight text-balance sm:text-7xl short:text-4xl sm:short:text-5xl">
                   {copy.hero.title}
                 </h1>
-                <p className="max-w-xl text-lg leading-relaxed text-pretty text-muted-foreground">{copy.hero.body}</p>
+                <p className="max-w-xl text-lg leading-relaxed text-pretty text-muted-foreground short:text-base">
+                  {copy.hero.body}
+                </p>
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
                   <AppStoreButton />
                   <Link
@@ -69,15 +74,15 @@ export function LandingPage({ locale }: { locale: LandingLocale }) {
               <article
                 key={scene.id}
                 data-scene={scene.id}
-                className="flex min-h-[100svh] items-end pb-10 lg:items-center lg:pb-0"
+                className="flex min-h-[100svh] items-end pb-6 wide:items-center wide:pb-0 short:pb-3"
               >
                 <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
-                  <div className="glass-panel flex max-w-md flex-col gap-3 rounded-[1.625rem] p-6 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+                  <div className="glass-panel flex max-w-md flex-col gap-3 rounded-[1.625rem] p-6 wide:max-w-[min(28rem,42vw)] wide:border-0 wide:bg-transparent wide:p-0 wide:backdrop-blur-none short:gap-2 short:p-5">
                     <p className="eyebrow text-ember">{scene.eyebrow}</p>
-                    <h2 className="text-3xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-5xl">
+                    <h2 className="text-3xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-5xl short:text-2xl sm:short:text-3xl">
                       {scene.title}
                     </h2>
-                    <p className="text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg">
+                    <p className="text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg short:text-sm sm:short:text-sm">
                       {scene.body}
                     </p>
                   </div>

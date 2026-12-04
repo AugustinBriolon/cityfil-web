@@ -21,9 +21,11 @@ tied to SVG stroke drawing.
   app stays English until it has a real translation layer.
 - **The page is complete without motion.** The server renders every block of words, title and answer in its final state;
   motion only starts things from an earlier state. A unit test renders the page with the motion module mocked out.
-- **GSAP for this page only** (`gsap`, `@gsap/react`, with ScrollTrigger and DrawSVG), in one module,
-  `use-landing-motion.ts`, hooked to the markup by `data-*` attributes. Motion stays the library of the signed-in app.
-  The hook is called by the component that owns the scoped root: a child's effects run before its parent's ref is set.
+- **GSAP for this page only** (`gsap` with ScrollTrigger, DrawSVG and CustomEase), in one hook,
+  `use-landing-motion.ts`, hooked to the markup by `data-*` attributes. It is imported dynamically once the page has
+  rendered: the words and buttons never wait for its 51 kB, and the map, unseen until its first state is set, fades
+  in a moment later. Motion stays the library of the signed-in app. GSAP does not read CSS `cubic-bezier()` strings
+  (an unknown ease silently becomes its default), so the app's reveal curve is registered with CustomEase.
 - **One map tells the whole story.** A first version showed six chapters beside a pinned phone: six times the same
   block, and the product seen only through the iPhone although there is a web app. The page now keeps one full-screen
   map in place (`street-stage.tsx`, `position: sticky`) while short blocks of words scroll past. Each block moves the
@@ -31,8 +33,17 @@ tied to SVG stroke drawing.
   gold, a route is drawn, the same map enters a browser window (the web planner), then a phone, then gives way to a
   podium. States are destinations, not steps, so scrolling back replays them.
 - **Only transforms, opacity and SVG stroke offsets move.** Scrolling is the browser's own: no smooth-scroll library,
-  no pinning by script. `prefers-reduced-motion` gets the same states, applied at once.
-- **The map is a real city.** `scripts/build-hero-streets.ts` turns a city's street lines into one SVG path, plus
+  no pinning by script. `prefers-reduced-motion` gets the same states, applied at once. Overlays are placed by layout
+  alone; GSAP animates their opacity and a `--overlay-scale` variable read by the CSS `scale` property, never their
+  transform, which it would otherwise rebuild from their centring offsets and leave stale after a resize or rotation.
+  After either, the current scene is applied again without animating.
+- **Two layouts, chosen by shape, not width.** A `wide` variant (`globals.css`) puts the words on the left and the
+  overlays in the remaining area whenever the screen is at least 1024 px wide, or 640 px wide and wider than 4:3, so
+  a phone held sideways gets it too; otherwise the overlays use the top 44% of the screen and the words sit below. A
+  `short` variant tightens type under 700 px of height. Overlays are sized from their area, so they never cover the
+  words: checked at 320×568, 390×844, 667×375, 844×390, 768×1024, 1024×768, 1280×800 and 1920×1080.
+- **The map is a real city.** `scripts/build-hero-streets.ts` turns a city's street lines into a static SVG file
+  (`public/marketing/montreuil-streets.svg`, 10 kB gzipped, cached apart from the page) plus
   seeded walks along connected streets: nine drawn as runs, one as the planned route. The streets are Montreuil's
   (© OpenStreetMap contributors, credited in the footer); the walks, the 34%, the route's figures and the podium are
   made up, and deterministic.
@@ -46,7 +57,8 @@ tied to SVG stroke drawing.
 
 ## Consequences
 
-- Measured on a production build: the page loads 213 kB of gzipped scripts, against 292 kB before.
+- Measured on a production build: 24.7 kB of gzipped HTML (the street network inline was 43.5 kB, sent twice) and
+  250 kB of gzipped scripts before the page is interactive, GSAP's 51 kB following, against 292 kB before this ADR.
 - Without JavaScript the map shows finished (every run and the route) and none of the overlays; every block of words
   is there.
 - Copy changes are made twice, once per language; the test fails if a scene exists in only one.

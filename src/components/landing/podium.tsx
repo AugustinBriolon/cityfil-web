@@ -18,7 +18,7 @@ const STEPS = [
  */
 export function Podium({ city, standing, runners }: { city: string; standing: string; runners: PodiumRunner[] }) {
   return (
-    <div className="flex w-[19rem] flex-col gap-5 rounded-[1.625rem] border border-white/10 bg-[oklch(0.2_0.02_265/0.78)] p-5 shadow-[0_24px_48px_-16px_rgb(0_0_0/0.6)] backdrop-blur-xl">
+    <div className="flex w-[19rem] max-w-full flex-col gap-5 rounded-[1.625rem] border border-white/10 bg-[oklch(0.2_0.02_265/0.78)] p-5 shadow-[0_24px_48px_-16px_rgb(0_0_0/0.6)] backdrop-blur-xl">
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-lg font-bold tracking-tight">{city}</p>
         <p className="text-xs text-muted-foreground tabular-nums">{standing}</p>

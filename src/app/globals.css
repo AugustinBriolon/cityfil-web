@@ -6,6 +6,18 @@
 /* Motion hover only on devices that can truly hover (not touch tap). */
 @custom-variant can-hover (@media (hover: hover) and (pointer: fine));
 
+/* Side by side as soon as there is width beside the words: laptops, tablets in landscape, phones turned sideways. */
+@custom-variant wide {
+  @media (min-width: 1024px) {
+    @slot;
+  }
+  @media (min-width: 640px) and (min-aspect-ratio: 4/3) {
+    @slot;
+  }
+}
+/* Short screens (small phones, phones sideways): tighter type so a scene's words still fit on screen. */
+@custom-variant short (@media (max-height: 700px));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
