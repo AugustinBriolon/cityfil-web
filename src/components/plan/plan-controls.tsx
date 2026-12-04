@@ -1,5 +1,7 @@
 import { Flag, LoaderCircle, MapPin, RefreshCw, Route } from "lucide-react";
 
+import { capsuleClassName } from "@/components/app/capsule";
+import { SegmentedControl } from "@/components/app/segmented-control";
 import type { CityCoverage } from "@/lib/coverage/street-coverage";
 import { toCoverageShare } from "@/lib/coverage/street-coverage";
 import { formatPercent } from "@/lib/format";
@@ -32,25 +34,10 @@ export type PlanControlsProps = {
   onSave: () => void;
 };
 
-const CAPSULE =
-  "inline-flex min-h-[3.375rem] items-center justify-center gap-2 rounded-full px-6 text-base font-semibold transition-[transform,opacity,background-color] duration-200 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] disabled:opacity-50";
-
-function Segment({ active, onSelect, children }: { active: boolean; onSelect: () => void; children: string }) {
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={active}
-      onClick={onSelect}
-      className={cn(
-        "min-h-9 flex-1 rounded-full px-4 text-sm font-semibold transition-colors duration-200 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        active ? "bg-ember text-white" : "text-muted-foreground hover:text-foreground",
-      )}
-    >
-      {children}
-    </button>
-  );
-}
+const SHAPES = [
+  { value: "loop", label: "Loop" },
+  { value: "one-way", label: "One way" },
+] as const;
 
 /** The planner's card, laid out like the city sheet on the phone: city, shape, distance, start, one big action. */
 export function PlanControls(props: PlanControlsProps) {
@@ -69,14 +56,13 @@ export function PlanControls(props: PlanControlsProps) {
         ) : null}
       </div>
 
-      <div role="radiogroup" aria-label="Route shape" className="flex gap-1 rounded-full bg-white/[0.08] p-1">
-        <Segment active={loop} onSelect={() => props.onLoopChange(true)}>
-          Loop
-        </Segment>
-        <Segment active={!loop} onSelect={() => props.onLoopChange(false)}>
-          One way
-        </Segment>
-      </div>
+      <SegmentedControl
+        label="Route shape"
+        value={loop ? "loop" : "one-way"}
+        options={SHAPES}
+        onChange={(shape) => props.onLoopChange(shape === "loop")}
+        stretch
+      />
 
       <div className="flex flex-col gap-2">
         <label htmlFor="plan-distance" className="flex items-baseline justify-between text-sm text-muted-foreground">
@@ -141,7 +127,7 @@ export function PlanControls(props: PlanControlsProps) {
             type="button"
             onClick={props.onSave}
             disabled={busy != null || saved}
-            className={cn(CAPSULE, "flex-1 bg-ember text-white hover:bg-ember/90")}
+            className={capsuleClassName("ember", "flex-1")}
           >
             {busy === "saving" ? <LoaderCircle className="size-5 animate-spin" aria-hidden="true" /> : null}
             {saved ? "Saved to your profile" : "Save for my phone"}
@@ -151,7 +137,7 @@ export function PlanControls(props: PlanControlsProps) {
             onClick={props.onGenerate}
             disabled={busy != null}
             aria-label="Another route"
-            className={cn(CAPSULE, "aspect-square bg-white/[0.08] px-0 hover:bg-white/[0.14]")}
+            className={capsuleClassName("quiet", "aspect-square px-0")}
           >
             <RefreshCw className={cn("size-5", busy === "planning" && "animate-spin")} aria-hidden="true" />
           </button>
@@ -161,7 +147,7 @@ export function PlanControls(props: PlanControlsProps) {
           type="button"
           onClick={props.onGenerate}
           disabled={busy != null || city == null}
-          className={cn(CAPSULE, "bg-ember text-white hover:bg-ember/90")}
+          className={capsuleClassName("ember")}
         >
           {busy === "planning" ? (
             <LoaderCircle className="size-5 animate-spin" aria-hidden="true" />

@@ -22,7 +22,7 @@ export function PanelSection({
       <div className="flex flex-col gap-1 px-1">
         <h2
           id={id ? `${id}-title` : undefined}
-          className={cn("text-[0.8rem] font-medium", tone === "danger" ? "text-destructive" : "text-muted-foreground")}
+          className={cn("text-sm font-semibold", tone === "danger" ? "text-destructive" : "text-muted-foreground")}
         >
           {title}
         </h2>
@@ -30,7 +30,7 @@ export function PanelSection({
       </div>
       <div
         className={cn(
-          "flex flex-col divide-y divide-border overflow-hidden rounded-2xl border bg-card/60",
+          "flex flex-col divide-y divide-border overflow-hidden rounded-[1.375rem] border bg-card/60",
           tone === "danger" ? "border-destructive/25" : "border-border",
         )}
       >
@@ -66,11 +66,11 @@ export type Stat = { label: string; value: string };
 /** Big tabular numbers; no count-up, these are read, not watched. */
 export function StatGrid({ stats }: { stats: readonly Stat[] }) {
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[1.375rem] border border-border bg-border sm:grid-cols-4">
       {stats.map((stat) => (
         <div key={stat.label} className="flex flex-col gap-1 bg-card px-4 py-3.5">
-          <dt className="text-[0.8rem] text-muted-foreground">{stat.label}</dt>
-          <dd className="truncate text-xl font-semibold tracking-tight tabular-nums">{stat.value}</dd>
+          <dt className="text-sm text-muted-foreground">{stat.label}</dt>
+          <dd className="truncate text-2xl font-extrabold tracking-tight tabular-nums">{stat.value}</dd>
         </div>
       ))}
     </dl>
@@ -94,52 +94,5 @@ export function RunnerAvatar({
         {displayName.trim().charAt(0).toUpperCase() || "?"}
       </AvatarFallback>
     </Avatar>
-  );
-}
-
-export type SegmentOption<T extends string> = { value: T; label: string };
-
-/** Two-to-four option switch with radio semantics; the selected pill moves without animation (frequent action). */
-export function SegmentedControl<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-  disabled,
-}: {
-  label: string;
-  value: T;
-  options: readonly SegmentOption<T>[];
-  onChange: (value: T) => void;
-  disabled?: boolean;
-}) {
-  return (
-    <div
-      role="radiogroup"
-      aria-label={label}
-      aria-busy={disabled}
-      className="inline-flex rounded-lg border border-border bg-muted/50 p-0.5"
-    >
-      {options.map((option) => {
-        const selected = option.value === value;
-        return (
-          <button
-            key={option.value}
-            type="button"
-            role="radio"
-            aria-checked={selected}
-            disabled={disabled}
-            onClick={() => !selected && onChange(option.value)}
-            className={cn(
-              "h-7 rounded-md px-3 text-[0.8rem] font-medium transition-[color,background-color,transform] duration-150 ease-out outline-none",
-              "focus-visible:ring-2 focus-visible:ring-ring enabled:active:scale-[0.96] disabled:opacity-60",
-              selected ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {option.label}
-          </button>
-        );
-      })}
-    </div>
   );
 }

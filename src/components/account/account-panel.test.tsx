@@ -34,7 +34,7 @@ describe("AccountPanel", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Ada Lovelace" })).toBeInTheDocument();
     expect(screen.getByText("1,234")).toBeInTheDocument();
     expect(screen.getByText("5,678")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Globe" })).toHaveAttribute("href", "/globe");
+    expect(screen.getByRole("link", { name: "Your cities" })).toHaveAttribute("href", "/globe");
     expect(screen.getByAltText("Powered by Strava")).toBeInTheDocument();
   });
 

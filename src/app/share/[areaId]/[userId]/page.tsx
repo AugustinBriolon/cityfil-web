@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 
+import { capsuleClassName } from "@/components/app/capsule";
 import { CityfilLogo } from "@/components/brand/cityfil-logo";
 import {
   scoreShareCopy,
@@ -62,22 +63,21 @@ export default async function ScoreSharePage({ params, searchParams }: PageProps
       className="starfield relative flex min-h-dvh flex-col items-center justify-center px-6 pt-[max(1.5rem,env(safe-area-inset-top,0px))] pb-[max(1.5rem,env(safe-area-inset-bottom,0px))]"
     >
       <CityfilLogo className="absolute top-[max(1.5rem,env(safe-area-inset-top,0px))] left-6 text-base" />
-      <section className="glass-panel flex w-full max-w-md flex-col gap-5 rounded-xl p-8">
+      <section className="glass-panel flex w-full max-w-md flex-col gap-5 rounded-[1.625rem] p-6 sm:p-8">
         {preview ? (
           <>
-            <h1 className="text-3xl font-semibold tracking-tight [overflow-wrap:anywhere]">{preview.cityName}</h1>
-            <p className="text-5xl font-semibold tracking-tight text-ember">{formatPercent(preview.share, language)}</p>
+            <h1 className="text-3xl font-bold tracking-tight [overflow-wrap:anywhere]">{preview.cityName}</h1>
+            <p className="text-6xl font-extrabold tracking-tight text-ember tabular-nums">
+              {formatPercent(preview.share, language)}
+            </p>
             <p className="text-sm text-muted-foreground">
               {[preview.runnerName, scoreShareRank(preview, language)].filter(Boolean).join(" · ")}
             </p>
           </>
         ) : (
-          <h1 className="text-3xl font-semibold tracking-tight">{copy.fallback}.</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{copy.fallback}.</h1>
         )}
-        <a
-          href={IOS_APP_STORE_URL}
-          className="flex min-h-12 items-center justify-center rounded-lg bg-ember text-sm font-semibold text-ember-foreground transition-transform duration-150 ease-out active:scale-[0.97]"
-        >
+        <a href={IOS_APP_STORE_URL} className={capsuleClassName()}>
           {copy.getApp}
         </a>
       </section>

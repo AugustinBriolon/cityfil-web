@@ -1,10 +1,9 @@
 "use client";
 
-import { ChevronLeft } from "lucide-react";
-import Link from "next/link";
 import { useCallback, useMemo, useState, useTransition } from "react";
 
 import type { PlanRouteRequest, PlanRouteResult, SaveRouteResult } from "@/app/plan/actions";
+import { BackLink } from "@/components/app/back-link";
 import { CityfilLogo } from "@/components/brand/cityfil-logo";
 import { FlyToBounds } from "@/components/globe/fly-to-bounds";
 import { PlannedRouteLayer } from "@/components/globe/planned-route-layer";
@@ -134,14 +133,7 @@ export function RoutePlanner({
       </RunGlobe>
 
       <header className="pointer-events-none absolute inset-x-0 top-0 flex items-center gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top,0px))]">
-        <Link
-          href="/globe"
-          aria-label="Back to your cities"
-          className="glass-panel pointer-events-auto inline-flex min-h-11 items-center gap-1 rounded-full pr-4 pl-2.5 text-sm font-semibold transition-[background-color,scale] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:active:scale-[0.96] can-hover:hover:bg-card/90"
-        >
-          <ChevronLeft className="size-5" strokeWidth={2.25} aria-hidden="true" />
-          Your cities
-        </Link>
+        <BackLink href="/globe" label="Your cities" className="pointer-events-auto" />
         <CityfilLogo className="pointer-events-auto ml-auto text-base" />
       </header>
 

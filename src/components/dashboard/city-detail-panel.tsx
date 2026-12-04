@@ -3,6 +3,7 @@
 import { Route } from "lucide-react";
 import Link from "next/link";
 
+import { capsuleClassName } from "@/components/app/capsule";
 import { cityKmLeft } from "@/lib/coverage/city-map-layers";
 import type { CityCoverage } from "@/lib/coverage/street-coverage";
 import { toCoverageShare } from "@/lib/coverage/street-coverage";
@@ -51,10 +52,7 @@ export function CityDetailPanel({ city, onClose, className }: CityDetailPanelPro
       )}
 
       {city.status === "ready" ? (
-        <Link
-          href={`/plan?city=${city.areaId}`}
-          className="inline-flex min-h-[3.375rem] items-center justify-center gap-2 rounded-full bg-ember px-6 text-base font-semibold text-white transition-[background-color,scale] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:active:scale-[0.96] can-hover:hover:bg-ember/90"
-        >
+        <Link href={`/plan?city=${city.areaId}`} className={capsuleClassName()}>
           <Route className="size-5" aria-hidden="true" />
           Plan a route here
         </Link>

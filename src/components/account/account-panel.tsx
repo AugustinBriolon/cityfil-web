@@ -1,12 +1,14 @@
 "use client";
 
-import { ArrowLeft, ExternalLink, LogOut, RefreshCw, Trash2 } from "lucide-react";
+import { ExternalLink, LogOut, RefreshCw, Trash2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import type { SetVisibilityResult } from "@/app/account/actions";
+import { BackLink } from "@/components/app/back-link";
+import { SegmentedControl } from "@/components/app/segmented-control";
 import { CityfilLogo } from "@/components/brand/cityfil-logo";
 import { DeleteDataDialog } from "@/components/dashboard/delete-data-dialog";
 import { Button } from "@/components/ui/button";
@@ -17,7 +19,7 @@ import { formatKilometers, formatRelativeTime, formatWholeNumber } from "@/lib/f
 import type { RunSyncActionResult } from "@/lib/runs/run-sync-result";
 import { cn } from "@/lib/utils";
 
-import { PanelRow, PanelSection, RunnerAvatar, SegmentedControl, StatGrid } from "./panel-primitives";
+import { PanelRow, PanelSection, RunnerAvatar, StatGrid } from "./panel-primitives";
 
 export type AccountPanelProps = {
   account: AccountSummary;
@@ -39,6 +41,9 @@ const VISIBILITY_OPTIONS = [
   { value: "private", label: "Private" },
   { value: "public", label: "Public" },
 ] as const;
+
+/** Row buttons take the phone's capsule shape. */
+const ROW_ACTION = "rounded-full px-3";
 
 const POWERED_BY_STRAVA = { src: "/brand/strava/powered-by-strava-white.svg", width: 365, height: 37 };
 
@@ -74,16 +79,9 @@ export function AccountPanel({
   return (
     <div className="min-h-dvh bg-background">
       <header className="sticky top-0 z-10 border-b border-border bg-background/80 pt-[env(safe-area-inset-top,0px)] backdrop-blur-xl">
-        <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link
-            href="/globe"
-            className="-ml-2 flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-muted-foreground transition-colors duration-150 ease-out outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <ArrowLeft className="size-4" aria-hidden="true" />
-            Globe
-          </Link>
+        <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
+          <BackLink href="/globe" label="Your cities" className="-ml-1" />
           <CityfilLogo className="text-sm" />
-          <span className="w-16" aria-hidden="true" />
         </div>
       </header>
 
@@ -94,7 +92,7 @@ export function AccountPanel({
               <li key={item.id}>
                 <a
                   href={`#${item.id}`}
-                  className="flex h-8 items-center rounded-md px-2.5 text-sm text-muted-foreground transition-colors duration-150 ease-out outline-none hover:bg-accent/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex h-9 items-center rounded-full px-3.5 text-sm font-medium text-muted-foreground transition-colors duration-150 ease-out outline-none hover:bg-accent/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {item.label}
                 </a>
@@ -112,7 +110,7 @@ export function AccountPanel({
                 className="size-14 text-xl"
               />
               <div className="flex min-w-0 flex-col gap-0.5">
-                <h1 className="truncate text-2xl leading-tight font-semibold tracking-tight">{account.displayName}</h1>
+                <h1 className="truncate text-3xl leading-tight font-bold tracking-tight">{account.displayName}</h1>
                 <p className="text-sm text-muted-foreground">
                   Runner since{" "}
                   {account.joinedAt.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })}
@@ -149,7 +147,13 @@ export function AccountPanel({
               />
             </PanelRow>
             <PanelRow label="Privacy policy" description="What Cityfil stores and why">
-              <Button variant="ghost" size="sm" render={<Link href="/privacy" />} nativeButton={false}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className={ROW_ACTION}
+                render={<Link href="/privacy" />}
+                nativeButton={false}
+              >
                 Read
                 <ExternalLink aria-hidden="true" />
               </Button>
@@ -177,14 +181,21 @@ export function AccountPanel({
                   : `Last synced ${formatRelativeTime(account.lastSyncedAt).toLowerCase()}`
               }
             >
-              <Button variant="outline" size="sm" onClick={sync} disabled={syncing} aria-busy={syncing}>
+              <Button
+                variant="outline"
+                size="sm"
+                className={ROW_ACTION}
+                onClick={sync}
+                disabled={syncing}
+                aria-busy={syncing}
+              >
                 <RefreshCw className={cn(syncing && "animate-spin")} aria-hidden="true" />
                 {syncing ? "Syncing…" : "Sync now"}
               </Button>
             </PanelRow>
             <PanelRow label="Permissions" description="Missing runs? Grant Cityfil access to your activities again.">
               <form action={reconnectAction}>
-                <Button type="submit" variant="ghost" size="sm">
+                <Button type="submit" variant="ghost" size="sm" className={ROW_ACTION}>
                   Reconnect
                 </Button>
               </form>
@@ -197,7 +208,7 @@ export function AccountPanel({
           <PanelSection id="account" title="Account">
             <PanelRow label="Sign out" description="On this browser only">
               <form action={signOutAction}>
-                <Button type="submit" variant="ghost" size="sm">
+                <Button type="submit" variant="ghost" size="sm" className={ROW_ACTION}>
                   <LogOut aria-hidden="true" />
                   Sign out
                 </Button>
@@ -210,7 +221,7 @@ export function AccountPanel({
               label="Delete account"
               description="Revokes Strava access and erases your runs, coverage and cities. Your Strava activities stay."
             >
-              <Button variant="destructive" size="sm" onClick={() => setDeleteOpen(true)}>
+              <Button variant="destructive" size="sm" className={ROW_ACTION} onClick={() => setDeleteOpen(true)}>
                 <Trash2 aria-hidden="true" />
                 Delete…
               </Button>

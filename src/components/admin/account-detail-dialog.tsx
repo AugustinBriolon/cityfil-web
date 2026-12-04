@@ -5,13 +5,8 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import type { AdminActionResult } from "@/app/admin/actions";
-import {
-  PanelRow,
-  PanelSection,
-  RunnerAvatar,
-  SegmentedControl,
-  StatGrid,
-} from "@/components/account/panel-primitives";
+import { PanelRow, PanelSection, RunnerAvatar, StatGrid } from "@/components/account/panel-primitives";
+import { SegmentedControl } from "@/components/app/segmented-control";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { accountHealth, type AccountSummary } from "@/lib/account/account-summary";
