@@ -1,197 +1,260 @@
-import { Crown, Flag, Medal, Route, ScanLine, Smartphone } from "lucide-react";
+import { Crown, Flag, Medal } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import type { ReactNode } from "react";
 
+import { AppStoreButton } from "@/components/brand/app-store-button";
 import { CityfilLogo } from "@/components/brand/cityfil-logo";
-import { FadeInItem, FadeInStagger } from "@/components/motion/fade-in-stagger";
-import { IOS_APP_STORE_URL } from "@/lib/ios-app-store";
 
-const LINK_CLASS =
+import { HeroMap } from "./hero-map";
+import { landingCopy, type LandingChapter, type LandingLocale } from "./landing-copy";
+import { LandingStage } from "./landing-stage";
+
+const LINK =
   "rounded-md text-sm text-muted-foreground transition-colors duration-150 ease-out outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
+const TITLE_ICONS = [Flag, Medal, Crown] as const;
 
-function AppStoreButton({ className = "" }: { className?: string }) {
-  return (
-    <a
-      href={IOS_APP_STORE_URL}
-      className={`inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full bg-ember px-6 text-sm font-semibold text-ember-foreground transition-[background-color,transform] duration-150 ease-out outline-none hover:bg-ember/90 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] ${className}`}
-    >
-      <Smartphone className="size-4" aria-hidden="true" />
-      Download on the App Store
-    </a>
-  );
-}
-
-/** A phone-shaped frame around a real app screenshot. */
-function PhoneShot({ src, alt, className = "" }: { src: string; alt: string; className?: string }) {
+/** A phone-shaped frame around a real app capture. */
+function PhoneFrame({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
     <div
-      className={`overflow-hidden rounded-[2.4rem] border border-white/10 bg-black shadow-2xl shadow-black/60 ${className}`}
+      className={`relative aspect-[660/1434] overflow-hidden rounded-[2.4rem] border border-white/10 bg-black shadow-2xl shadow-black/60 ${className}`}
     >
-      <Image src={src} alt={alt} width={660} height={1434} className="h-auto w-full" priority />
+      {children}
     </div>
   );
 }
 
-function Step({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
+function Shot({
+  locale,
+  chapter,
+  priority = false,
+}: {
+  locale: LandingLocale;
+  chapter: LandingChapter;
+  priority?: boolean;
+}) {
   return (
-    <li className="glass-panel flex flex-col gap-3 rounded-xl p-6">
-      <span className="flex size-10 items-center justify-center rounded-lg bg-ember/15 text-ember" aria-hidden="true">
-        {icon}
-      </span>
-      <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
-      <p className="text-sm leading-relaxed text-muted-foreground">{children}</p>
-    </li>
+    <Image
+      src={`/marketing/${locale}/${chapter.shot}.webp`}
+      alt={chapter.shotAlt}
+      width={660}
+      height={1434}
+      sizes="(min-width: 1024px) 320px, 70vw"
+      className="size-full object-cover"
+      priority={priority}
+    />
   );
 }
 
-function Title({ icon, name, children }: { icon: ReactNode; name: string; children: ReactNode }) {
-  return (
-    <li className="flex gap-4">
-      <span className="mt-0.5 text-ember" aria-hidden="true">
-        {icon}
-      </span>
-      <div className="flex flex-col gap-1">
-        <p className="font-semibold">{name}</p>
-        <p className="text-sm leading-relaxed text-muted-foreground">{children}</p>
-      </div>
-    </li>
-  );
-}
+/** Public home: what Cityfil is, shown with a city's real streets and the app's own screens. */
+export function LandingPage({ locale }: { locale: LandingLocale }) {
+  const copy = landingCopy[locale];
+  const home = locale === "fr" ? "/fr" : "/";
 
-/** Public home: what Cityfil is, how it works, and where to get it. */
-export function LandingPage() {
   return (
-    <div className="starfield min-h-dvh">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 pt-[max(1.25rem,env(safe-area-inset-top,0px))] pb-4">
-        <CityfilLogo className="text-base" />
+    <LandingStage>
+      <header className="absolute inset-x-0 top-0 z-20 mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 pt-[max(1.25rem,env(safe-area-inset-top,0px))]">
+        <Link
+          href={home}
+          aria-label="Cityfil"
+          className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <CityfilLogo className="text-base" />
+        </Link>
         <nav aria-label="Main" className="flex items-center gap-5">
-          <Link href="/support" className={LINK_CLASS}>
-            Support
+          <Link href={locale === "fr" ? "/" : "/fr"} hrefLang={locale === "fr" ? "en" : "fr"} className={LINK}>
+            {copy.nav.otherLocale}
           </Link>
-          <Link href="/login" className={LINK_CLASS}>
-            Sign in on the web
+          <Link href="/support" className={`${LINK} max-sm:hidden`}>
+            {copy.nav.support}
+          </Link>
+          <Link href="/login" className={LINK}>
+            {copy.nav.signIn}
           </Link>
         </nav>
       </header>
 
-      <main className="mx-auto flex w-full max-w-6xl flex-col gap-28 px-6 pb-20">
-        <section className="grid items-center gap-14 pt-10 lg:grid-cols-[1.05fr_1fr] lg:pt-16">
-          <FadeInStagger className="flex flex-col gap-6">
-            <FadeInItem>
-              <h1 className="text-5xl leading-[1.02] font-semibold tracking-tight text-balance sm:text-6xl">
-                Every street you&apos;ve run, on one map.
-              </h1>
-            </FadeInItem>
-            <FadeInItem>
-              <p className="max-w-xl text-lg leading-relaxed text-pretty text-muted-foreground">
-                Connect Strava and Cityfil shows how much of each city you&apos;ve already run, from all your past runs.
-                Then it plans a route through the streets you haven&apos;t, with voice directions.
-              </p>
-            </FadeInItem>
-            <FadeInItem className="flex flex-wrap items-center gap-x-5 gap-y-3">
-              <AppStoreButton />
-              <span className="text-sm text-muted-foreground">Free · iPhone · Compatible with Strava</span>
-            </FadeInItem>
-          </FadeInStagger>
-
-          <div className="relative mx-auto flex w-full max-w-md items-end justify-center" aria-hidden="false">
-            <PhoneShot
-              src="/marketing/03-route.webp"
-              alt="A planned route through unfinished streets in Paris 11e"
-              className="absolute bottom-8 left-0 w-[44%] -rotate-6 opacity-80 max-sm:hidden"
-            />
-            <PhoneShot
-              src="/marketing/05-podium.webp"
-              alt="A city podium with rivals and anonymous runners"
-              className="absolute right-0 bottom-8 w-[44%] rotate-6 opacity-80 max-sm:hidden"
-            />
-            <PhoneShot
-              src="/marketing/01-home.webp"
-              alt="Cityfil home: kilometres conquered and every city with its percentage"
-              className="relative z-10 w-[58%] max-sm:w-[78%]"
+      <main>
+        <section
+          data-hero-section
+          className="relative isolate flex min-h-[100svh] items-end overflow-hidden pb-16 sm:items-center sm:pb-0"
+        >
+          <div data-hero-map className="absolute inset-0 -z-10 flex items-center justify-center">
+            <HeroMap
+              label={copy.hero.mapAlt}
+              className="h-full w-auto max-w-none min-w-full [mask-image:radial-gradient(70%_70%_at_50%_45%,#000_45%,transparent)] opacity-90"
             />
           </div>
-        </section>
-
-        <section aria-labelledby="how" className="flex flex-col gap-10">
-          <h2 id="how" className="text-3xl font-semibold tracking-tight sm:text-4xl">
-            How it works
-          </h2>
-          <ol className="grid gap-4 md:grid-cols-3">
-            <Step icon={<ScanLine className="size-5" />} title="Connect Strava">
-              Cityfil imports your runs and finds every street they went through. No account to create, nothing to log
-              twice.
-            </Step>
-            <Step icon={<Flag className="size-5" />} title="See how much of each city you've run">
-              Streets you&apos;ve run are orange, the rest gold. Each city shows a percentage and the kilometres left.
-            </Step>
-            <Step icon={<Route className="size-5" />} title="Run what's left">
-              Pick a distance. Cityfil links streets you haven&apos;t run into one route that starts where you are, and
-              tells you when a single run can finish the city.
-            </Step>
-          </ol>
-        </section>
-
-        <section aria-labelledby="rivals" className="grid items-center gap-12 lg:grid-cols-2">
-          <div className="flex flex-col gap-6">
-            <p className="eyebrow text-ember">Rivals</p>
-            <h2 id="rivals" className="text-3xl font-semibold tracking-tight sm:text-4xl">
-              Every city has a podium.
-            </h2>
-            <p className="text-lg leading-relaxed text-pretty text-muted-foreground">
-              See where you rank among runners in the same city and invite friends onto the board. Each city has three
-              titles:
+          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-space via-space/70 to-transparent sm:bg-gradient-to-r" />
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6">
+            <h1
+              data-hero
+              className="max-w-2xl text-5xl leading-[1.02] font-semibold tracking-tight text-balance sm:text-7xl"
+            >
+              {copy.hero.title}
+            </h1>
+            <p data-hero className="max-w-xl text-lg leading-relaxed text-pretty text-muted-foreground">
+              {copy.hero.body}
             </p>
-            <ul className="flex flex-col gap-5">
-              <Title icon={<Flag className="size-5" />} name="Founder">
-                The first runner to run every street. Nobody can take it after that.
-              </Title>
-              <Title icon={<Medal className="size-5" />} name="Conqueror">
-                Finished it in the fewest kilometres.
-              </Title>
-              <Title icon={<Crown className="size-5" />} name="Keeper">
-                Ran the most of the city this month. It starts over each month.
-              </Title>
+            <div data-hero className="flex flex-wrap items-center gap-x-5 gap-y-3">
+              <AppStoreButton />
+              <span className="text-sm text-muted-foreground">{copy.hero.facts}</span>
+            </div>
+            <ul data-hero className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
+              <li className="flex items-center gap-2">
+                <span aria-hidden="true" className="h-1 w-6 rounded-full bg-ember" />
+                {copy.legend.covered}
+              </li>
+              <li className="flex items-center gap-2">
+                <span aria-hidden="true" className="h-1 w-6 rounded-full bg-gold/60" />
+                {copy.legend.remaining}
+              </li>
             </ul>
           </div>
-          <div className="glass-panel flex flex-col gap-3 rounded-xl p-8">
-            <p className="eyebrow text-muted-foreground">Private by default</p>
-            <p className="text-lg leading-relaxed">
-              On leaderboards you appear as an <span className="text-ember">anonymous runner</span>. Your name and photo
-              only show to rivals you invited, or to everyone if you choose a public profile.
-            </p>
-            <Link href="/privacy" className={`${LINK_CLASS} self-start underline underline-offset-4`}>
-              Read the privacy policy
-            </Link>
+        </section>
+
+        <section className="mx-auto grid w-full max-w-6xl gap-x-16 px-6 lg:grid-cols-[1fr_20rem]">
+          <div className="flex flex-col">
+            {copy.chapters.map((chapter) => (
+              <article
+                key={chapter.id}
+                data-chapter={chapter.id}
+                className="flex flex-col justify-center gap-5 py-16 lg:min-h-[85vh] lg:py-0"
+              >
+                <p data-reveal className="eyebrow text-ember">
+                  {chapter.eyebrow}
+                </p>
+                <h2
+                  data-reveal
+                  className="max-w-xl text-4xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-5xl"
+                >
+                  {chapter.title}
+                </h2>
+                <p data-reveal className="max-w-lg text-lg leading-relaxed text-pretty text-muted-foreground">
+                  {chapter.body}
+                </p>
+                {chapter.id === "handoff" ? (
+                  <Link
+                    data-reveal
+                    href="/login"
+                    className="inline-flex min-h-12 w-fit items-center rounded-full bg-white/[0.08] px-5 text-sm font-semibold transition-colors duration-150 ease-out outline-none hover:bg-white/[0.14] focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {copy.nav.signIn}
+                  </Link>
+                ) : null}
+                {/* On a narrow screen each chapter carries its own capture; a wide one pins a single phone beside them. */}
+                <PhoneFrame className="mt-4 w-[70%] max-w-xs self-center lg:hidden">
+                  <Shot locale={locale} chapter={chapter} />
+                </PhoneFrame>
+              </article>
+            ))}
+          </div>
+          <div className="relative max-lg:hidden">
+            <div className="sticky top-[calc(50vh-21.7rem)]">
+              <PhoneFrame className="w-80">
+                {copy.chapters.map((chapter, index) => (
+                  <div
+                    key={chapter.id}
+                    data-shot={chapter.id}
+                    className={`absolute inset-0 ${index === 0 ? "" : "opacity-0"}`}
+                    aria-hidden={index === 0 ? undefined : true}
+                  >
+                    <Shot locale={locale} chapter={chapter} priority={index === 0} />
+                  </div>
+                ))}
+              </PhoneFrame>
+            </div>
           </div>
         </section>
 
-        <section className="flex flex-col items-center gap-6 text-center">
-          <h2 className="max-w-2xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-            See how much of your city you&apos;ve already run.
+        <section aria-labelledby="titles" className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 py-28">
+          <div className="flex flex-col gap-4">
+            <p data-reveal className="eyebrow text-ember">
+              {copy.titles.eyebrow}
+            </p>
+            <h2
+              id="titles"
+              data-reveal
+              className="max-w-2xl text-4xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-5xl"
+            >
+              {copy.titles.title}
+            </h2>
+            <p data-reveal className="text-lg text-muted-foreground">
+              {copy.titles.body}
+            </p>
+          </div>
+          <ul className="grid gap-4 md:grid-cols-3">
+            {copy.titles.items.map((item, index) => {
+              const Icon = TITLE_ICONS[index] ?? Flag;
+              return (
+                <li key={item.name} data-reveal className="flex flex-col gap-3 rounded-[1.5rem] bg-white/[0.07] p-6">
+                  <Icon className="size-6 text-gold" aria-hidden="true" />
+                  <h3 className="text-xl font-semibold tracking-tight">{item.name}</h3>
+                  <p className="text-sm leading-relaxed text-muted-foreground">{item.body}</p>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        <section aria-labelledby="answers" className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-6 pb-28">
+          <h2 id="answers" data-reveal className="text-4xl font-semibold tracking-tight sm:text-5xl">
+            {copy.answers.title}
           </h2>
-          <AppStoreButton />
+          <div className="flex flex-col gap-3">
+            {copy.answers.items.map((item) => (
+              <details key={item.question} data-reveal className="group rounded-[1.375rem] bg-white/[0.07] px-5 py-4">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-md text-lg font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                  {item.question}
+                  <span
+                    aria-hidden="true"
+                    className="text-2xl leading-none text-ember transition-transform duration-200 ease-out group-open:rotate-45"
+                  >
+                    +
+                  </span>
+                </summary>
+                <p className="pt-3 leading-relaxed text-pretty text-muted-foreground">{item.answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        <section className="mx-auto flex w-full max-w-6xl flex-col items-center gap-6 px-6 pb-28 text-center">
+          <h2
+            data-reveal
+            className="max-w-2xl text-4xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-6xl"
+          >
+            {copy.closing.title}
+          </h2>
+          <p data-reveal className="text-lg text-muted-foreground">
+            {copy.closing.body}
+          </p>
+          <div data-reveal>
+            <AppStoreButton />
+          </div>
         </section>
       </main>
 
       <footer className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-6 border-t border-border px-6 py-8 pb-[max(2rem,env(safe-area-inset-bottom,0px))]">
         <nav aria-label="Footer" className="flex flex-wrap gap-5">
-          <Link href="/support" className={LINK_CLASS}>
-            Support
+          <Link href="/support" className={LINK}>
+            {copy.footer.support}
           </Link>
-          <Link href="/privacy" className={LINK_CLASS}>
-            Privacy
+          <Link href="/privacy" className={LINK}>
+            {copy.footer.privacy}
           </Link>
-          <Link href="/login" className={LINK_CLASS}>
-            Web globe
+          <Link href="/login" className={LINK}>
+            {copy.footer.web}
           </Link>
         </nav>
-        <div className="flex items-center gap-5">
+        <div className="flex flex-wrap items-center gap-5">
+          <a href="https://www.openstreetmap.org/copyright" className={`${LINK} text-xs`}>
+            Map data © OpenStreetMap contributors
+          </a>
           <Image src="/brand/strava/powered-by-strava-white.svg" alt="Powered by Strava" width={130} height={13} />
           <p className="text-sm text-muted-foreground">© 2026 Cityfil</p>
         </div>
       </footer>
-    </div>
+    </LandingStage>
   );
 }

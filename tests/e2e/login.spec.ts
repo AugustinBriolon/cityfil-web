@@ -24,6 +24,15 @@ test.describe("sign-in", () => {
 });
 
 test.describe("public pages", () => {
+  test("presents the app in French, with the same doors", async ({ page }) => {
+    await page.goto("/fr");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Toutes les rues que tu as courues, sur une seule carte.",
+    );
+    await expect(page.getByRole("heading", { level: 2, name: "Chaque ville a son podium." })).toBeVisible();
+    await expect(page.getByRole("link", { name: "English" })).toHaveAttribute("href", "/");
+  });
+
   test("presents the app on the home page", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Every street you've run, on one map.");
