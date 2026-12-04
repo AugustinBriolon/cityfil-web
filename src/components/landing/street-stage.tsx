@@ -1,9 +1,9 @@
 import { Navigation, Route } from "lucide-react";
+import Image from "next/image";
 
 import type { LandingCopy, LandingLocale } from "./landing-copy";
 import { heroStreets } from "./hero-streets";
 import { SHOWN_SHARE } from "./landing-scenes";
-import { PhoneMockup, ReadyRouteSheet } from "./phone-mockup";
 import { Podium } from "./podium";
 
 // Everything outside the browser frame is dimmed by its own shadow, so the map inside it reads as its screen.
@@ -133,14 +133,20 @@ export function StreetStage({ copy, locale }: { copy: LandingCopy; locale: Landi
           data-overlay="phone"
           className="absolute top-[5%] left-1/2 -translate-x-1/2 opacity-0 lg:top-1/2 lg:left-[66%] lg:-translate-y-1/2"
         >
-          <PhoneMockup className="h-[54svh] lg:h-[80svh]">
-            <ReadyRouteSheet
-              label={copy.stage.yourRoute}
-              distance={copy.stage.distance}
-              meta={copy.stage.phoneMeta}
-              go={copy.stage.go}
-            />
-          </PhoneMockup>
+          {/* The phone's own glass: everything around it dims, as the map does around the browser window. */}
+          <span className="absolute inset-x-[2%] inset-y-[0.7%] rounded-[14%/6.6%] shadow-[0_0_0_200vmax_rgb(7_8_15/0.8),0_40px_80px_-24px_rgb(0_0_0/0.9)]" />
+          {/*
+            Apple's iPhone 17 Pro Max bezel (Cosmic Orange) around a real capture of the app's ready route, composed
+            once into one image per language: see ADR 0035 for how to rebuild it.
+          */}
+          <Image
+            src={`/marketing/${locale}/phone-route.webp`}
+            alt=""
+            width={1100}
+            height={2245}
+            sizes="(min-width: 1024px) 40vh, 27vh"
+            className="relative h-[54svh] w-auto lg:h-[80svh]"
+          />
         </div>
 
         <div

@@ -17,7 +17,8 @@ gsap.registerPlugin(useGSAP, ScrollTrigger, DrawSVGPlugin, CustomEase);
  * `cubic-bezier()` strings: an unknown ease silently becomes its default, so the curve is registered by name.
  */
 const REVEAL = "cityfil-reveal";
-const DEVICE_FRAMES = ["browser", "phone"];
+/** Frames whose screen is the map itself: the map slides so the route shows through them. */
+const DEVICE_FRAMES = ["browser"];
 
 /**
  * The home page's motion. The map stays on screen; each block of words that scrolls to the middle (`data-scene`)

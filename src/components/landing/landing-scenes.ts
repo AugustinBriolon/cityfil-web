@@ -30,7 +30,8 @@ export const SCENES: Record<SceneId, SceneState> = {
   remaining: { runs: TOTAL_RUNS, streets: 0.95, route: false, zoom: 1, overlays: ["left"] },
   route: { runs: TOTAL_RUNS, streets: 0.5, route: true, zoom: 1.7, overlays: ["route-card"] },
   web: { runs: TOTAL_RUNS, streets: 0.5, route: true, zoom: 1.25, overlays: ["browser"] },
-  phone: { runs: TOTAL_RUNS, streets: 0.5, route: true, zoom: 1.9, overlays: ["phone"] },
+  // The phone shows the app's own screen; the map behind it steps back.
+  phone: { runs: TOTAL_RUNS, streets: 0.3, route: true, zoom: 1.25, overlays: ["phone"] },
   rivals: { runs: TOTAL_RUNS, streets: 0.15, route: false, zoom: 1, overlays: ["podium"] },
 };
 
