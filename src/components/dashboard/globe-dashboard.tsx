@@ -1,6 +1,8 @@
 "use client";
 
+import { Route } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 
@@ -250,7 +252,14 @@ export function GlobeDashboard({
       <header className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-4 px-4 pt-[max(1rem,env(safe-area-inset-top,0px))] pb-4 sm:px-6 sm:pt-[max(1.5rem,env(safe-area-inset-top,0px))] sm:pb-6">
         <CityfilLogo className="pointer-events-auto text-base" />
         {hasRuns ? (
-          <div className="pointer-events-auto">
+          <div className="pointer-events-auto flex items-center gap-3">
+            <Link
+              href="/plan"
+              className="inline-flex min-h-9 items-center gap-2 rounded-full bg-ember px-4 text-sm font-semibold text-white transition-[transform,background-color] duration-200 ease-out outline-none hover:bg-ember/90 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]"
+            >
+              <Route className="size-4" aria-hidden="true" />
+              Plan a route
+            </Link>
             <CityLayerControls layers={mapLayers} onToggle={toggleLayer} />
           </div>
         ) : null}

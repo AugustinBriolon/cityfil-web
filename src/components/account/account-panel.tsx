@@ -166,10 +166,7 @@ export function AccountPanel({
                 <span className="flex items-center gap-2">
                   <span
                     aria-hidden="true"
-                    className={cn(
-                      "size-2 rounded-full",
-                      account.stravaConnected ? "bg-ok" : "bg-destructive",
-                    )}
+                    className={cn("size-2 rounded-full", account.stravaConnected ? "bg-ok" : "bg-destructive")}
                   />
                   {account.stravaConnected ? "Connected" : "Not connected"}
                 </span>
