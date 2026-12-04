@@ -2,12 +2,15 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { createAccountSummaryRepository } from "@/server/repositories/account-summary-repository";
 import { createActivityRepository } from "@/server/repositories/activity-repository";
+import { newSavedRouteSchema, SAVED_ROUTE_LIMIT } from "@/lib/routes/saved-route";
 import { createPushDeviceRepository } from "@/server/repositories/push-device-repository";
+import { createSavedRouteRepository } from "@/server/repositories/saved-route-repository";
 import { createStravaAccountRepository } from "@/server/repositories/strava-account-repository";
 import { createUserCityRepository } from "@/server/repositories/user-city-repository";
 import { createUserRepository } from "@/server/repositories/user-repository";
 import { toActivityRecord } from "@/server/strava/run-activity";
 
+import savedRouteFixture from "../fixtures/saved-route.json";
 import { buildStravaActivity } from "../fixtures/strava";
 
 import { createTestDatabase } from "./test-database";
@@ -19,6 +22,8 @@ const activities = createActivityRepository(testDatabase.database);
 const userCities = createUserCityRepository(testDatabase.database);
 const accountSummaries = createAccountSummaryRepository(testDatabase.database);
 const pushDevices = createPushDeviceRepository(testDatabase.database);
+const savedRoutes = createSavedRouteRepository(testDatabase.database);
+const newRoute = newSavedRouteSchema.parse(savedRouteFixture);
 
 const tokens = {
   accessTokenEncrypted: "encrypted-access",
@@ -37,6 +42,42 @@ describe("Postgres repositories", () => {
 
   afterAll(async () => {
     await testDatabase.close();
+  });
+
+  describe("saved routes", () => {
+    it("gives a route back as it was saved, newest first in the list", async () => {
+      const ada = await linkAthlete(61);
+      const first = await savedRoutes.create(ada.id, newRoute);
+      const second = await savedRoutes.create(ada.id, { ...newRoute, name: "Evening loop" });
+
+      expect((await savedRoutes.listForUser(ada.id)).map((route) => route.name)).toEqual([
+        "Evening loop",
+        newRoute.name,
+      ]);
+      expect(second).not.toHaveProperty("plan");
+      expect(await savedRoutes.find(ada.id, first!.id)).toMatchObject({ ...newRoute, schemaVersion: 1 });
+    });
+
+    it("never shows or deletes another runner's route", async () => {
+      const ada = await linkAthlete(62, "Ada");
+      const bob = await linkAthlete(63, "Bob");
+      const route = await savedRoutes.create(ada.id, newRoute);
+
+      expect(await savedRoutes.find(bob.id, route!.id)).toBeUndefined();
+      expect(await savedRoutes.delete(bob.id, route!.id)).toBe(false);
+      expect(await savedRoutes.listForUser(bob.id)).toEqual([]);
+      expect(await savedRoutes.delete(ada.id, route!.id)).toBe(true);
+      expect(await savedRoutes.listForUser(ada.id)).toEqual([]);
+    });
+
+    it("stops at the limit, and drops a runner's routes with the account", async () => {
+      const ada = await linkAthlete(64);
+      for (let kept = 0; kept < SAVED_ROUTE_LIMIT; kept += 1) await savedRoutes.create(ada.id, newRoute);
+
+      expect(await savedRoutes.create(ada.id, newRoute)).toBeNull();
+      await users.delete(ada.id);
+      expect(await savedRoutes.listForUser(ada.id)).toEqual([]);
+    });
   });
 
   describe("push devices", () => {

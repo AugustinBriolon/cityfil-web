@@ -1,8 +1,7 @@
 import { after, NextResponse } from "next/server";
 import { z } from "zod";
 
-import { isPlanStartAllowed, PLAN_START_MAX_DISTANCE_METERS } from "@/lib/coverage/plan-start";
-import { toCoverageShare } from "@/lib/coverage/street-coverage";
+import { planCityRun } from "@/server/coverage/city-run-plan";
 import { isNextResponse, requireMobileUser } from "@/server/mobile/request-auth";
 import { loopQuery } from "@/server/mobile/route-shape";
 import { getServices } from "@/server/services";
@@ -43,47 +42,19 @@ export async function GET(request: Request) {
   }
 
   const services = getServices();
-  const cities = await services.coverage.listCityCoverage(userOrError.id);
-  const city = cities.find((entry) => entry.areaId === parsed.data.areaId);
-  if (!city) {
-    return NextResponse.json({ error: "city_not_found" }, { status: 404 });
-  }
-  if (city.status !== "ready") {
-    return NextResponse.json({ error: "city_pending" }, { status: 409 });
-  }
-
   const { startLat, startLng } = parsed.data;
   const start = startLat != null && startLng != null ? { lat: startLat, lng: startLng } : undefined;
-  if (start) {
-    const distances = await services.coverage.listCityDistances(userOrError.id, start);
-    const distanceMeters = distances.get(city.areaId) ?? Infinity;
-    if (!isPlanStartAllowed(distanceMeters)) {
-      return NextResponse.json(
-        {
-          error: "start_too_far",
-          distanceMeters: Number.isFinite(distanceMeters) ? Math.round(distanceMeters) : null,
-          maxMeters: PLAN_START_MAX_DISTANCE_METERS,
-        },
-        { status: 422 },
-      );
-    }
+  const planned = await planCityRun(services, userOrError.id, { ...parsed.data, start });
+  if (!planned.ok) {
+    const status = { city_not_found: 404, city_pending: 409, start_too_far: 422 }[planned.failure.error];
+    return NextResponse.json(planned.failure, { status });
   }
-
-  const share = toCoverageShare(city);
+  const { city, share, plan, estimatedShareGain } = planned;
   const remainingMeters = Math.max(0, city.totalMeters - city.coveredMeters);
-  const budgetMeters = parsed.data.distanceKm * 1000;
-  const plan = await services.coverage.getRunPlanStreets(userOrError.id, city.areaId, budgetMeters, {
-    salt: parsed.data.salt,
-    start,
-    loop: parsed.data.loop,
-  });
   if (start && !plan.startsFromPosition) {
     // No street known from the runner to the city, so no line was drawn: fetch theirs for the next plan.
     after(() => services.queueApproachStreets(start).catch((error) => console.error("approach streets", error)));
   }
-  const estimatedShareGain =
-    city.totalMeters <= 0 ? 0 : Math.min(1 - (share ?? 0), plan.targetMeters / city.totalMeters);
-
   return NextResponse.json(
     {
       city: {

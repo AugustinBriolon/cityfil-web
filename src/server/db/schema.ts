@@ -6,6 +6,7 @@ import {
   doublePrecision,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   smallint,
@@ -318,6 +319,33 @@ export const pushDevices = pgTable(
     ...timestamps,
   },
   (table) => [index().on(table.userId)],
+);
+
+/**
+ * A route a runner kept to run later: planned on one device, run from another. The plan is stored as the planner
+ * returned it (streets and turns), so the phone reads a saved route exactly as it reads a fresh one.
+ */
+export const savedRoutes = pgTable(
+  "saved_routes",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** The city's OSM relation. No foreign key: re-importing a city must never delete a runner's routes. */
+    areaId: bigint({ mode: "number" }).notNull(),
+    cityName: text().notNull(),
+    name: text().notNull(),
+    pathMeters: integer().notNull(),
+    targetMeters: integer().notNull(),
+    shareGain: doublePrecision().notNull(),
+    loop: boolean().notNull(),
+    /** Bumped when the shape of `plan` changes, so an older app can skip what it cannot read. */
+    schemaVersion: smallint().notNull().default(1),
+    plan: jsonb().$type<unknown>().notNull(),
+    ...timestamps,
+  },
+  (table) => [index().on(table.userId, table.createdAt)],
 );
 
 export type User = typeof users.$inferSelect;

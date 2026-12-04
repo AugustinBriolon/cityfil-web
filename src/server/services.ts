@@ -16,6 +16,7 @@ import { createCityImportQueueRepository } from "./repositories/city-import-queu
 import { createConquestRepository } from "./repositories/conquest-repository";
 import { createCoverageRepository } from "./repositories/coverage-repository";
 import { createPushDeviceRepository } from "./repositories/push-device-repository";
+import { createSavedRouteRepository } from "./repositories/saved-route-repository";
 import { createReviewAccessRepository } from "./repositories/review-access-repository";
 import { createStravaAccountRepository } from "./repositories/strava-account-repository";
 import { createUserCityRepository } from "./repositories/user-city-repository";
@@ -99,6 +100,7 @@ function buildServices(database: Database) {
     linkCityHere: (userId: string, position: LngLat) =>
       linkCityHere({ areas, catalog, nominatim, userCities, importQueue }, userId, position),
     pushDevices,
+    savedRoutes: createSavedRouteRepository(database),
     analysisNotify: createAnalysisNotifyService({ users, devices: pushDevices, apns }),
     accountLinking: createAccountLinkingService({ users, accounts, tokens }),
     accountDeletion: createAccountDeletionService({ users, accounts, strava, tokens, reportError: console.error }),
