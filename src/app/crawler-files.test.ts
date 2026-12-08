@@ -20,6 +20,8 @@ describe("crawler files", () => {
     expect(entries.map(({ url }) => url)).toEqual([
       "https://cityfil.run",
       "https://cityfil.run/fr",
+      "https://cityfil.run/run-every-street",
+      "https://cityfil.run/fr/run-every-street",
       "https://cityfil.run/compare",
       "https://cityfil.run/fr/compare",
       "https://cityfil.run/support",

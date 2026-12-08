@@ -1,5 +1,14 @@
 /** Pages the landing host serves; API routes, `.well-known` and files never reach the proxy. */
-const SITE_PATHS = ["/fr", "/privacy", "/support", "/compare", "/invite", "/share", "/opengraph-image"];
+const SITE_PATHS = [
+  "/fr",
+  "/privacy",
+  "/support",
+  "/compare",
+  "/run-every-street",
+  "/invite",
+  "/share",
+  "/opengraph-image",
+];
 /** Pages the web app host serves. */
 const APP_PATHS = ["/login", "/globe", "/plan", "/account", "/settings", "/admin", "/opengraph-image"];
 /** Site pages the app links to with a relative path: on the app host they go to the site. */

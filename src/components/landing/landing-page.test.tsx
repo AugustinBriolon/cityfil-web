@@ -43,6 +43,10 @@ describe("LandingPage", () => {
     expect(screen.getAllByRole("link", { name: "Télécharger dans l'App Store" })).toHaveLength(2);
     expect(screen.getByRole("link", { name: "English" })).toHaveAttribute("href", "/");
     expect(screen.getByRole("link", { name: "Comparatif" })).toHaveAttribute("href", "/fr/compare");
+    expect(screen.getByRole("link", { name: "Courir toutes les rues" })).toHaveAttribute(
+      "href",
+      "/fr/run-every-street",
+    );
   });
 
   it("sends every sign-in link to the address it is given", () => {

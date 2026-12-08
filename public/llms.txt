@@ -17,6 +17,8 @@
 
 - [Home](https://cityfil.run/): what Cityfil does, with answers to common questions
 - [Accueil](https://cityfil.run/fr): the home page in French
+- [How to run every street](https://cityfil.run/run-every-street): a step-by-step method, how a street counts, how long a city takes, and other tools
+- [Courir toutes les rues](https://cityfil.run/fr/run-every-street): the same guide in French
 - [Compare](https://cityfil.run/compare): Cityfil next to CityStrides, Wandrer and Run Your City, with Cityfil's limits
 - [Comparatif](https://cityfil.run/fr/compare): the same comparison in French
 - [Support](https://cityfil.run/support): help and contact
