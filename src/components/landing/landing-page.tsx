@@ -6,6 +6,7 @@ import { capsuleClassName } from "@/components/app/capsule";
 import { JsonLd } from "@/components/app/json-ld";
 import { AppStoreButton } from "@/components/brand/app-store-button";
 import { CityfilLogo } from "@/components/brand/cityfil-logo";
+import { FounderQuote } from "@/components/brand/founder-quote";
 
 import { AnswerList } from "./answer-list";
 import { landingCopy, type LandingLocale } from "./landing-copy";
@@ -141,6 +142,10 @@ export function LandingPage({ locale, signInHref = "/login" }: { locale: Landing
             {copy.answers.title}
           </h2>
           <AnswerList items={copy.answers.items} />
+        </section>
+
+        <section data-reveal className="mx-auto w-full max-w-3xl px-6 pb-28">
+          <FounderQuote locale={locale} className="text-2xl sm:text-3xl" />
         </section>
 
         <section className="mx-auto flex w-full max-w-6xl flex-col items-center gap-6 px-6 pb-28 text-center">

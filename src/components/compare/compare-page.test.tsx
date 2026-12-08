@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import { FOUNDER_QUOTE } from "@/components/brand/founder-quote";
 import { describe, expect, it } from "vitest";
 
 import type { LandingLocale } from "@/components/landing/landing-copy";
@@ -39,6 +40,13 @@ describe("ComparePage", () => {
     expect(screen.getByText("8 décembre 2026")).toHaveAttribute("datetime", "2026-12-08");
     expect(screen.getByRole("link", { name: "Read in English" })).toHaveAttribute("href", "/compare");
     expect(screen.getByRole("link", { name: /Accueil/ })).toHaveAttribute("href", "/fr");
+  });
+
+  it.each(locales)("quotes the founder by name (%s)", (locale) => {
+    render(<ComparePage locale={locale} />);
+    const figure = screen.getByRole("figure");
+    expect(figure).toHaveTextContent(FOUNDER_QUOTE[locale].text);
+    expect(figure).toHaveTextContent(FOUNDER_QUOTE[locale].author);
   });
 });
 

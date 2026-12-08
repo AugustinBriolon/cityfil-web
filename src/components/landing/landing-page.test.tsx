@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { FOUNDER_QUOTE } from "@/components/brand/founder-quote";
 import { describe, expect, it, vi } from "vitest";
 
 import { landingCopy, type LandingLocale } from "./landing-copy";
@@ -56,6 +57,13 @@ describe("LandingPage", () => {
       "href",
       "https://www.openstreetmap.org/copyright",
     );
+  });
+
+  it.each(locales)("quotes the founder by name (%s)", (locale) => {
+    render(<LandingPage locale={locale} />);
+    const figure = screen.getByRole("figure");
+    expect(figure).toHaveTextContent(FOUNDER_QUOTE[locale].text);
+    expect(figure).toHaveTextContent(FOUNDER_QUOTE[locale].author);
   });
 });
 

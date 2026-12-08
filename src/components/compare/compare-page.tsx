@@ -4,6 +4,7 @@ import { BackLink } from "@/components/app/back-link";
 import { JsonLd } from "@/components/app/json-ld";
 import { AppStoreButton } from "@/components/brand/app-store-button";
 import { CityfilLogo } from "@/components/brand/cityfil-logo";
+import { FounderQuote } from "@/components/brand/founder-quote";
 import type { LandingLocale } from "@/components/landing/landing-copy";
 import { formatLongDate } from "@/lib/format";
 
@@ -39,6 +40,10 @@ export function ComparePage({ locale }: { locale: LandingLocale }) {
             {copy.other.label}
           </Link>
         </p>
+      </div>
+
+      <div className="max-w-3xl">
+        <FounderQuote locale={locale} className="text-xl" />
       </div>
 
       <section aria-labelledby="table" className="flex flex-col gap-4">
