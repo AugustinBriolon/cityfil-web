@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import Link from "next/link";
 import { describe, expect, it } from "vitest";
 
 import { IOS_APP_STORE_URL } from "@/lib/ios-app-store";
@@ -6,7 +7,7 @@ import { IOS_APP_STORE_URL } from "@/lib/ios-app-store";
 import { SignInCard } from "./sign-in-card";
 
 function renderCard(notice?: React.ReactNode) {
-  render(<SignInCard signInAction={async () => {}} privacy={<a href="/privacy">Privacy</a>} notice={notice} />);
+  render(<SignInCard signInAction={async () => {}} privacy={<Link href="/privacy">Privacy</Link>} notice={notice} />);
 }
 
 describe("SignInCard", () => {
