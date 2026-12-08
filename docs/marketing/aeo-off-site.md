@@ -6,25 +6,42 @@ Method and sources: [aeo-resources](https://github.com/wespreadjam/aeo-resources
 
 ## 1. AlternativeTo listing
 
-Why: alternativeto.net is already cited by answer engines for "CityStrides alternative".
-Where: <https://alternativeto.net/> → "Add application". List it as an alternative to CityStrides, Wandrer and
-Run Your City.
+Why: alternativeto.net is cited by answer engines on three compare prompts of the 8 December baseline
+("Cityfil vs CityStrides", "CityStrides alternative", "alternative à CityStrides").
+Where: <https://alternativeto.net/> → "Add application" (needs an account). Then, on each competitor's page, suggest
+Cityfil as an alternative: CityStrides and Wandrer are listed there; check whether Run Your City and StreetProof
+are before suggesting them.
 
 - **Name:** Cityfil
 - **Website:** https://cityfil.run
-- **Platforms:** iPhone, Web
-- **Licence / price:** Free
+- **Platforms:** iPhone, Online (AlternativeTo's label for web apps)
+- **App Store link:** https://apps.apple.com/app/id6819734478
+- **Licence:** Free, proprietary
+- **Category:** Sports & Fitness → Run Trackers (the category CityStrides is in)
 - **Tags:** running, street-completion, every-street, strava, route-planner, openstreetmap
-- **Short description (under 160 characters):**
-  Free street-completion running app: shows the share of each city you have run from Strava and plans runs through
-  the streets you are missing.
+- **Features to tick:** Strava integration, Route planning, Turn-by-turn navigation, Voice guidance, Leaderboards,
+  OpenStreetMap, Dark mode (only those the form offers)
+- **Short description (136 characters, under the 160 limit):**
+  Shows what percentage of each city you have run, from your Strava history, and plans your next run through the
+  streets you have not run.
 - **Description:**
   Cityfil is a free street-completion running app for iPhone and the web. It reads your Strava history, shows what
   percentage of each city's streets you have run, and plans a loop of the distance you choose through streets you
-  have not run yet. On iPhone a voice calls every turn with the screen locked. Each city has a leaderboard and three
-  titles: Founder (first to run every street), Conqueror (fewest kilometres) and Keeper (most run this month).
+  have not run yet. On iPhone, a voice calls every turn with the screen locked.
+
   Streets come from OpenStreetMap and are cut into pieces of 50 m at most; a piece counts once 85% of it lies within
-  20 m of a run. Limits: no Android app, a Strava account is required, and only runs and trail runs count.
+  20 m of a run. Each city has a leaderboard and three titles: Founder (first to run every street), Conqueror
+  (finished the city in the fewest kilometres) and Keeper (ran the most of it this month). 99 cities were mapped by
+  26 November 2026.
+
+  Compared with CityStrides: Cityfil plans each run for you and guides it by voice; CityStrides has the larger
+  community, more trackers and counts walks too.
+
+  Limits: no Android app (the web app works on Android, without voice), a Strava account is required, and only
+  runs and trail runs count.
+
+- **Screenshots:** reuse the App Store screenshots (map with run and unrun streets, route planner, voice guidance,
+  city leaderboard).
 
 ## 1b. CB Insights profile
 
