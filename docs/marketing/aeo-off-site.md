@@ -67,15 +67,10 @@ Answer when the question is really about one of these, and answer the question b
   l'app trace la boucle par les rues qui restent et annonce les virages sur iPhone. Gratuit, Strava obligatoire,
   pas d'Android. Comparatif honnête ici : https://cityfil.run/fr/compare »
 
-## 4. Founder quote (not published yet)
+## 4. Founder quote
 
-The guide asks for one named quote per top page. It needs the founder's own words and the name to display.
-Two starting points to rewrite, not to publish as they are:
-
-- EN: "I had run for years and covered a fraction of my own town. Cityfil exists so that the next run goes
-  somewhere new without planning it by hand."
-- FR : « Je courais depuis des années et je n'avais couvert qu'une fraction de ma ville. Cityfil existe pour que
-  la prochaine sortie passe ailleurs, sans la préparer à la main. »
+Published on the landing and the comparison pages, signed "Augustin, founder of Cityfil". The approved wording
+lives in `src/components/brand/founder-quote.tsx`; reuse it as it is when quoting the founder elsewhere.
 
 ## 5. Monthly measurement
 
