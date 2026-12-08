@@ -1,9 +1,10 @@
+import { founderQuoteJsonLd } from "@/components/brand/founder-quote";
 import { IOS_APP_STORE_URL } from "@/lib/ios-app-store";
 import { SITE_URL } from "@/lib/site-url";
 
 import { landingCopy, type LandingLocale } from "./landing-copy";
 
-/** The home page as schema.org entities: the app itself and its answers, in the words the page already shows. */
+/** The home page as schema.org entities: the app, its answers and its founder's quote, in the words the page already shows. */
 export function landingJsonLd(locale: LandingLocale) {
   const copy = landingCopy[locale];
   return {
@@ -29,6 +30,8 @@ export function landingJsonLd(locale: LandingLocale) {
           acceptedAnswer: { "@type": "Answer", text: answer },
         })),
       },
-    ],
+      founderQuoteJsonLd(locale),
+      // A tuple, so each entry keeps its own type for callers that read one by position.
+    ] as const,
   };
 }

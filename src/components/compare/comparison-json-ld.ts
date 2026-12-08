@@ -1,3 +1,4 @@
+import { founderQuoteJsonLd } from "@/components/brand/founder-quote";
 import type { LandingLocale } from "@/components/landing/landing-copy";
 import { SITE_URL } from "@/lib/site-url";
 
@@ -17,5 +18,6 @@ export function comparisonJsonLd(locale: LandingLocale) {
     dateModified: COMPARISON_CHECKED_ON,
     author: { "@type": "Organization", name: "Cityfil", url: SITE_URL },
     about: COMPARED_APPS.map((name) => ({ "@type": "SoftwareApplication", name })),
+    hasPart: founderQuoteJsonLd(locale),
   };
 }

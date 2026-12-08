@@ -1,4 +1,8 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
+
+import { FOUNDER_QUOTE } from "@/components/brand/founder-quote";
 
 import robots from "./robots";
 import sitemap from "./sitemap";
@@ -22,5 +26,10 @@ describe("crawler files", () => {
       "https://cityfil.run/privacy",
     ]);
     expect(entries[1]?.alternates?.languages).toEqual({ en: "https://cityfil.run", fr: "https://cityfil.run/fr" });
+  });
+
+  it("quotes the founder in llms.txt word for word", () => {
+    // llms.txt is a static file: this catches the quote drifting from the one the pages show.
+    expect(readFileSync("public/llms.txt", "utf8")).toContain(`"${FOUNDER_QUOTE.en.text}"`);
   });
 });

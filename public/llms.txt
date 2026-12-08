@@ -11,6 +11,7 @@
 - Cities: a city's streets are imported from OpenStreetMap the first time a runner goes through it. 99 cities were mapped by 26 November 2026, among them Paris (1,531 km of streets), Marseille (1,535 km), Amsterdam (2,117 km) and Rotterdam (2,069 km)
 - How a street counts: streets are cut into pieces of 50 m at most; a piece counts once 85% of it lies within 20 m of a run
 - Languages: English and French
+- Founder: Augustin. In his words: "Most runners I know have one loop and run it for years. Cityfil is built to break it: you give a distance, it sends you down the streets you've never run."
 
 ## Pages
 
