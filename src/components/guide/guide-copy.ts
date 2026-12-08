@@ -43,8 +43,8 @@ export const guideCopy: Record<LandingLocale, GuideCopy> = {
     eyebrow: "Guide",
     title: "How to run every street in your city",
     intro:
-      "Running every street means covering each street inside a city's boundary at least once. The method below works with any tool; where Cityfil does a step for you, it says how. Cityfil is a free app for iPhone and the web that reads your Strava history and plans runs through the streets you have not run.",
-    stepsTitle: "The method, step by step",
+      "Running every street means covering each street inside a city's boundary at least once. The method works with any tool; each step says what Cityfil does for you. Cityfil is a free app for iPhone and the web that reads your Strava history and plans runs through the streets you have not run.",
+    stepsTitle: "The method",
     steps: [
       {
         name: "Pick the boundary",
@@ -56,15 +56,15 @@ export const guideCopy: Record<LandingLocale, GuideCopy> = {
       },
       {
         name: "Start from what you have already run",
-        text: "You do not start at zero. Connect Strava and every past run is matched to the streets it went through, so your first map already shows years of running and a percentage per city.",
+        text: "Connect Strava and every past run is matched to the streets it went through. Your first map already holds years of running, with a percentage per city.",
       },
       {
         name: "Plan each run through the streets left",
-        text: "This is where most of the effort goes. Give a distance and Cityfil draws a loop from where you stand through streets you have not run yet. When only scattered streets are left, it gathers them into one loop and tells you how far a single run must go to finish the city.",
+        text: "Give a distance and Cityfil draws a loop from where you stand through streets you have not run yet. When only scattered streets are left, it gathers them into one loop and tells you how far a single run must go to finish the city.",
       },
       {
         name: "Run without stopping at every corner",
-        text: "A route through unfamiliar streets has many turns. On iPhone, Cityfil calls each turn aloud with the screen locked and music playing, so the phone stays in your pocket.",
+        text: "On iPhone, Cityfil calls each turn aloud with the screen locked and music playing. You stop checking the map at every corner.",
       },
       {
         name: "Finish the dead ends",
@@ -103,8 +103,8 @@ export const guideCopy: Record<LandingLocale, GuideCopy> = {
     eyebrow: "Guide",
     title: "Comment courir toutes les rues de sa ville",
     intro:
-      "Courir toutes les rues, c'est passer au moins une fois dans chaque rue à l'intérieur des limites d'une ville. La méthode ci-dessous marche avec n'importe quel outil ; quand Cityfil fait une étape pour toi, c'est précisé. Cityfil est une app gratuite, sur iPhone et sur le web, qui lit ton historique Strava et trace des sorties par les rues que tu n'as jamais courues.",
-    stepsTitle: "La méthode, étape par étape",
+      "Courir toutes les rues, c'est passer au moins une fois dans chaque rue à l'intérieur des limites d'une ville. La méthode marche avec n'importe quel outil ; chaque étape dit ce que Cityfil fait pour toi. Cityfil est une app gratuite, sur iPhone et sur le web, qui lit ton historique Strava et trace des sorties par les rues que tu n'as jamais courues.",
+    stepsTitle: "La méthode",
     steps: [
       {
         name: "Choisis la limite",
@@ -116,15 +116,15 @@ export const guideCopy: Record<LandingLocale, GuideCopy> = {
       },
       {
         name: "Pars de ce que tu as déjà couru",
-        text: "Tu ne pars pas de zéro. Connecte Strava : chaque ancienne course est rapprochée des rues où elle est passée, et ta première carte montre déjà des années de sorties et un pourcentage par ville.",
+        text: "Connecte Strava : chaque ancienne course est rapprochée des rues où elle est passée. Ta première carte contient déjà des années de sorties, avec un pourcentage par ville.",
       },
       {
         name: "Trace chaque sortie par les rues qui restent",
-        text: "C'est là que se joue l'essentiel. Donne une distance et Cityfil trace une boucle depuis là où tu es, par des rues que tu n'as jamais courues. Quand il ne reste que des rues éparpillées, il les regroupe en une boucle et te dit quelle distance une seule sortie doit faire pour finir la ville.",
+        text: "Donne une distance et Cityfil trace une boucle depuis là où tu es, par des rues que tu n'as jamais courues. Quand il ne reste que des rues éparpillées, il les regroupe en une boucle et te dit quelle distance une seule sortie doit faire pour finir la ville.",
       },
       {
         name: "Cours sans t'arrêter à chaque carrefour",
-        text: "Un parcours dans des rues inconnues a beaucoup de virages. Sur iPhone, Cityfil annonce chaque virage à voix haute, écran verrouillé et musique dans les oreilles : le téléphone reste dans ta poche.",
+        text: "Sur iPhone, Cityfil annonce chaque virage à voix haute, écran verrouillé et musique dans les oreilles. Tu ne regardes plus la carte à chaque carrefour.",
       },
       {
         name: "Finis les impasses",

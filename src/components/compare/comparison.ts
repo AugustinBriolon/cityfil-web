@@ -59,11 +59,11 @@ export const comparisonCopy: Record<LandingLocale, ComparisonCopy> = {
     other: { href: "/fr/compare", hrefLang: "fr", label: "Lire en français" },
     metaTitle: "Cityfil vs CityStrides vs Wandrer vs Run Your City · Cityfil",
     metaDescription:
-      "Four apps for running every street in your city, compared fact by fact: price, trackers, how a street counts, route planning and competition.",
+      "Four apps for running every street in your city, compared on price, trackers, how a street counts, route planning and leaderboards.",
     eyebrow: "Compare",
     title: "Cityfil vs CityStrides, Wandrer and Run Your City",
     intro:
-      "All four are apps for running every street in your city. Cityfil is a free app for iPhone and the web that reads your Strava history, shows the percentage of each city you have run, and plans the next run through the streets you are missing. Here is how it differs from the others, and where it falls short.",
+      "All four track which streets of your city you have run. Cityfil is free, works on iPhone and the web, reads your Strava history and plans your next run through the streets you are missing. The others do more in places: the table says where.",
     checked: { before: "Facts about the other apps come from their own public pages, last read on ", after: "." },
     tableTitle: "Side by side",
     rows: [
@@ -163,11 +163,11 @@ export const comparisonCopy: Record<LandingLocale, ComparisonCopy> = {
     other: { href: "/compare", hrefLang: "en", label: "Read in English" },
     metaTitle: "Cityfil, CityStrides, Wandrer ou Run Your City : le comparatif · Cityfil",
     metaDescription:
-      "Quatre applis pour courir toutes les rues de sa ville, comparées point par point : prix, montres, règle de validation d'une rue, parcours et classements.",
+      "Quatre applis pour courir toutes les rues de sa ville, comparées sur le prix, les montres, la règle de validation d'une rue, les parcours et les classements.",
     eyebrow: "Comparatif",
     title: "Cityfil, CityStrides, Wandrer ou Run Your City ?",
     intro:
-      "Ces quatre applis servent à courir toutes les rues de sa ville. Cityfil est une app gratuite, sur iPhone et sur le web, qui lit ton historique Strava, affiche le pourcentage de chaque ville que tu as couru et trace ta prochaine sortie par les rues qui te manquent. Voici ce qui la distingue des autres, et ce qu'elle ne fait pas.",
+      "Ces quatre applis comptent les rues de ta ville que tu as courues. Cityfil est gratuite, marche sur iPhone et sur le web, lit ton historique Strava et trace ta prochaine sortie par les rues qui te manquent. Les autres font mieux sur certains points : le tableau dit lesquels.",
     checked: {
       before: "Les informations sur les autres applis viennent de leurs propres pages publiques, lues le ",
       after: ".",
