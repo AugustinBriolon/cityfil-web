@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { MotionProvider } from "@/components/motion/motion-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { SITE_URL } from "@/lib/site-url";
 
 import "./globals.css";
 
@@ -32,7 +33,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://cityfil.run"),
+  metadataBase: new URL(SITE_URL),
   title: "Cityfil",
   description: DESCRIPTION,
   appleWebApp: {
