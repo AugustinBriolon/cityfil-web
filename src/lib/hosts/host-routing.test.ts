@@ -19,7 +19,16 @@ describe("hostRedirect", () => {
   });
 
   it("keeps the landing host's own pages", () => {
-    for (const path of ["/", "/fr", "/privacy", "/support", "/invite/abc", "/share/1/2", "/opengraph-image"]) {
+    for (const path of [
+      "/",
+      "/fr",
+      "/privacy",
+      "/support",
+      "/compare",
+      "/invite/abc",
+      "/share/1/2",
+      "/opengraph-image",
+    ]) {
       expect(go(`https://cityfil.run${path}`)).toBeNull();
     }
   });

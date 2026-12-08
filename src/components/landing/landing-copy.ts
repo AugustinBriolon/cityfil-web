@@ -33,7 +33,7 @@ export type LandingCopy = {
   titles: { eyebrow: string; title: string; body: string; items: { name: string; body: string }[] };
   answers: { title: string; items: { question: string; answer: string }[] };
   closing: { title: string; body: string };
-  footer: { support: string; privacy: string; web: string };
+  footer: { support: string; compare: string; privacy: string; web: string };
 };
 
 /**
@@ -143,7 +143,7 @@ export const landingCopy: Record<LandingLocale, LandingCopy> = {
       title: "See how much of your city is already yours.",
       body: "It takes a Strava account and about two minutes.",
     },
-    footer: { support: "Support", privacy: "Privacy", web: "Web app" },
+    footer: { support: "Support", compare: "Compare", privacy: "Privacy", web: "Web app" },
   },
   fr: {
     metaTitle: "Cityfil · Toutes les rues que tu as courues, sur une carte",
@@ -250,6 +250,6 @@ export const landingCopy: Record<LandingLocale, LandingCopy> = {
       title: "Vois quelle part de ta ville est déjà à toi.",
       body: "Il te faut un compte Strava et environ deux minutes.",
     },
-    footer: { support: "Aide", privacy: "Confidentialité", web: "App web" },
+    footer: { support: "Aide", compare: "Comparatif", privacy: "Confidentialité", web: "App web" },
   },
 };

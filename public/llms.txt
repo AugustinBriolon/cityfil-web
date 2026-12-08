@@ -14,6 +14,8 @@
 
 - [Home](https://cityfil.run/): what Cityfil does, with answers to common questions
 - [Accueil](https://cityfil.run/fr): the home page in French
+- [Compare](https://cityfil.run/compare): Cityfil next to CityStrides, Wandrer and Run Your City, with Cityfil's limits
+- [Comparatif](https://cityfil.run/fr/compare): the same comparison in French
 - [Support](https://cityfil.run/support): help and contact
 - [Privacy](https://cityfil.run/privacy): what data is used and what Cityfil does with a Strava account
 - [App Store](https://apps.apple.com/app/id6819734478): the iPhone app

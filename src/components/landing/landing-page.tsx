@@ -167,6 +167,9 @@ export function LandingPage({ locale, signInHref = "/login" }: { locale: Landing
           <Link href="/support" className={LINK}>
             {copy.footer.support}
           </Link>
+          <Link href={locale === "fr" ? "/fr/compare" : "/compare"} className={LINK}>
+            {copy.footer.compare}
+          </Link>
           <Link href="/privacy" className={LINK}>
             {copy.footer.privacy}
           </Link>

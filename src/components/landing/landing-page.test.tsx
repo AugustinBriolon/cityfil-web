@@ -41,6 +41,7 @@ describe("LandingPage", () => {
     expect(screen.getAllByRole("link", { name: "Connexion" })[0]).toHaveAttribute("href", "/login");
     expect(screen.getAllByRole("link", { name: "Télécharger dans l'App Store" })).toHaveLength(2);
     expect(screen.getByRole("link", { name: "English" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Comparatif" })).toHaveAttribute("href", "/fr/compare");
   });
 
   it("sends every sign-in link to the address it is given", () => {
