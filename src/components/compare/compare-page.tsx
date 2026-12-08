@@ -1,12 +1,14 @@
 import Link from "next/link";
 
 import { BackLink } from "@/components/app/back-link";
+import { JsonLd } from "@/components/app/json-ld";
 import { AppStoreButton } from "@/components/brand/app-store-button";
 import { CityfilLogo } from "@/components/brand/cityfil-logo";
 import type { LandingLocale } from "@/components/landing/landing-copy";
 import { formatLongDate } from "@/lib/format";
 
 import { COMPARED_APPS, COMPARISON_CHECKED_ON, comparisonCopy, comparisonSources } from "./comparison";
+import { comparisonJsonLd } from "./comparison-json-ld";
 
 const LINK_CLASS =
   "text-foreground underline underline-offset-4 outline-none hover:text-ember focus-visible:ring-2 focus-visible:ring-ring";
@@ -19,6 +21,7 @@ export function ComparePage({ locale }: { locale: LandingLocale }) {
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-12 px-6 pt-[max(3rem,env(safe-area-inset-top,0px))] pb-[max(3rem,env(safe-area-inset-bottom,0px))] sm:pt-[max(4rem,env(safe-area-inset-top,0px))]">
+      <JsonLd data={comparisonJsonLd(locale)} />
       <header className="flex items-center justify-between gap-4">
         <CityfilLogo className="text-base" />
         <BackLink href={copy.home.href} label={copy.home.label} />

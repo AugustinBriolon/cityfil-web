@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { LandingLocale } from "@/components/landing/landing-copy";
 
 import { ComparePage } from "./compare-page";
+import { comparisonJsonLd } from "./comparison-json-ld";
 import { COMPARED_APPS, comparisonCopy, comparisonSources } from "./comparison";
 
 const locales: LandingLocale[] = ["en", "fr"];
@@ -38,6 +39,14 @@ describe("ComparePage", () => {
     expect(screen.getByText("8 décembre 2026")).toHaveAttribute("datetime", "2026-12-08");
     expect(screen.getByRole("link", { name: "Read in English" })).toHaveAttribute("href", "/compare");
     expect(screen.getByRole("link", { name: /Accueil/ })).toHaveAttribute("href", "/fr");
+  });
+});
+
+describe("ComparePage structured data", () => {
+  it.each(locales)("carries the article's description for crawlers (%s)", (locale) => {
+    const { container } = render(<ComparePage locale={locale} />);
+    const script = container.querySelector('script[type="application/ld+json"]');
+    expect(JSON.parse(script?.textContent ?? "")).toEqual(comparisonJsonLd(locale));
   });
 });
 

@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { capsuleClassName } from "@/components/app/capsule";
+import { JsonLd } from "@/components/app/json-ld";
 import { AppStoreButton } from "@/components/brand/app-store-button";
 import { CityfilLogo } from "@/components/brand/cityfil-logo";
 
@@ -28,11 +29,7 @@ export function LandingPage({ locale, signInHref = "/login" }: { locale: Landing
 
   return (
     <LandingStage>
-      {/* "<" is escaped so no copy can ever close the script tag early. */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(landingJsonLd(locale)).replace(/</g, "\\u003c") }}
-      />
+      <JsonLd data={landingJsonLd(locale)} />
       <header className="absolute inset-x-0 top-0 z-20 mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 pt-[max(1.25rem,env(safe-area-inset-top,0px))]">
         <Link
           href={home}
