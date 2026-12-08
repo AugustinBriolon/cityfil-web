@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { landingCopy, type LandingLocale } from "./landing-copy";
+import { landingJsonLd } from "./landing-json-ld";
 import { LandingPage } from "./landing-page";
 
 // The page must be complete with no animation at all: its motion is left out here on purpose.
@@ -26,6 +27,13 @@ describe("LandingPage", () => {
       expect(screen.getByRole("heading", { level: 3, name: title.name })).toBeVisible();
     for (const answer of copy.answers.items) expect(screen.getByText(answer.question)).toBeInTheDocument();
     expect(screen.getByRole("img", { name: copy.hero.mapAlt })).toBeInTheDocument();
+  });
+
+  it.each(locales)("says plainly what Cityfil is, to readers and to crawlers (%s)", (locale) => {
+    const { container } = render(<LandingPage locale={locale} />);
+    expect(screen.getByText(landingCopy[locale].hero.definition)).toBeVisible();
+    const script = container.querySelector('script[type="application/ld+json"]');
+    expect(JSON.parse(script?.textContent ?? "")).toEqual(landingJsonLd(locale));
   });
 
   it("offers the App Store at the top and at the bottom, the web app, and the other language", () => {

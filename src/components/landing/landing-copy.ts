@@ -13,7 +13,8 @@ export type LandingCopy = {
   metaDescription: string;
   /** `otherLocale` names the other language for screen readers; `otherFlag` is what the button shows. */
   nav: { support: string; signIn: string; otherLocale: string; otherFlag: string };
-  hero: { title: string; body: string; facts: string; mapAlt: string };
+  /** `definition` says plainly what Cityfil is: the sentence an answer engine can quote. */
+  hero: { title: string; body: string; definition: string; facts: string; mapAlt: string };
   legend: { covered: string; remaining: string; route: string };
   scenes: LandingScene[];
   /** The few words written on the map itself, in the app's own terms. */
@@ -48,6 +49,8 @@ export const landingCopy: Record<LandingLocale, LandingCopy> = {
     hero: {
       title: "Every street you've run, on one map.",
       body: "Connect Strava and Cityfil turns years of runs into streets you own. Then it plans the run that takes the ones you're missing.",
+      definition:
+        "Cityfil is a free street-completion running app for iPhone and the web: it turns your Strava history into a map of every street you've run, city by city.",
       facts: "Free · iPhone · Compatible with Strava",
       mapAlt: "The streets of Montreuil, some lit in orange where a runner has been",
     },
@@ -150,6 +153,8 @@ export const landingCopy: Record<LandingLocale, LandingCopy> = {
     hero: {
       title: "Toutes les rues que tu as courues, sur une seule carte.",
       body: "Connecte Strava : Cityfil transforme des années de sorties en rues qui t'appartiennent. Puis il trace la sortie qui prend celles qui te manquent.",
+      definition:
+        "Cityfil est une app gratuite, sur iPhone et sur le web, pour courir toutes les rues de sa ville : elle transforme ton historique Strava en carte de chaque rue courue, ville par ville.",
       facts: "Gratuit · iPhone · Compatible avec Strava",
       mapAlt: "Les rues de Montreuil, certaines allumées en orange là où un coureur est passé",
     },

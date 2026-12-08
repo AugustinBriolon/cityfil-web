@@ -8,6 +8,7 @@ import { CityfilLogo } from "@/components/brand/cityfil-logo";
 
 import { AnswerList } from "./answer-list";
 import { landingCopy, type LandingLocale } from "./landing-copy";
+import { landingJsonLd } from "./landing-json-ld";
 import { LandingStage } from "./landing-stage";
 import { StreetStage } from "./street-stage";
 
@@ -27,6 +28,11 @@ export function LandingPage({ locale, signInHref = "/login" }: { locale: Landing
 
   return (
     <LandingStage>
+      {/* "<" is escaped so no copy can ever close the script tag early. */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(landingJsonLd(locale)).replace(/</g, "\\u003c") }}
+      />
       <header className="absolute inset-x-0 top-0 z-20 mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 pt-[max(1.25rem,env(safe-area-inset-top,0px))]">
         <Link
           href={home}
@@ -75,6 +81,9 @@ export function LandingPage({ locale, signInHref = "/login" }: { locale: Landing
                     {copy.nav.signIn}
                   </Link>
                 </div>
+                <p className="max-w-xl text-sm leading-relaxed text-pretty text-muted-foreground">
+                  {copy.hero.definition}
+                </p>
                 <p className="text-sm text-muted-foreground">{copy.hero.facts}</p>
               </div>
             </div>
