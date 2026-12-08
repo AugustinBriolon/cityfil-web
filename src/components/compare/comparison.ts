@@ -1,4 +1,5 @@
 import type { LandingLocale } from "@/components/landing/landing-copy";
+import { CITY_FIGURES, cityFiguresDate } from "@/lib/city-figures";
 import { COVERAGE_RULES } from "@/server/coverage/coverage-rules";
 
 /** Column order of the comparison: Cityfil first, then the apps runners most often already use. */
@@ -144,7 +145,7 @@ export const comparisonCopy: Record<LandingLocale, ComparisonCopy> = {
       "A Strava account is required. Garmin, Coros, Polar and other trackers only work through Strava.",
       "Only runs and trail runs count. Walks, hikes and rides are ignored.",
       "A city you have never run in has to be imported before it shows a percentage, and at most three of your cities are imported at a time.",
-      "Cityfil is new. CityStrides lists more than 90,000 people and 100,000 cities; many Cityfil cities still have few runners.",
+      `Cityfil is new: it had mapped ${CITY_FIGURES.importedCities} cities by ${cityFiguresDate("en")}, where CityStrides lists more than 100,000 cities and 90,000 people. Many Cityfil cities still have few runners.`,
     ],
     sourcesTitle: "Sources",
     sourceLabels: [
@@ -251,7 +252,7 @@ export const comparisonCopy: Record<LandingLocale, ComparisonCopy> = {
       "Un compte Strava est obligatoire. Garmin, Coros, Polar et les autres montres ne passent que par Strava.",
       "Seules la course et le trail comptent. Marches, randonnées et sorties vélo sont ignorées.",
       "Une ville où tu n'as jamais couru doit être importée avant d'afficher un pourcentage, et trois de tes villes au plus sont importées à la fois.",
-      "Cityfil est récent. CityStrides annonce plus de 90 000 personnes et 100 000 villes ; beaucoup de villes Cityfil ont encore peu de coureurs.",
+      `Cityfil est récent : ${CITY_FIGURES.importedCities} villes cartographiées au ${cityFiguresDate("fr")}, quand CityStrides annonce plus de 100 000 villes et 90 000 personnes. Beaucoup de villes Cityfil ont encore peu de coureurs.`,
     ],
     sourcesTitle: "Sources",
     sourceLabels: [
@@ -268,11 +269,4 @@ export const comparisonCopy: Record<LandingLocale, ComparisonCopy> = {
 /** Each source with its link text in the page's language. */
 export function comparisonSources(locale: LandingLocale): { label: string; href: string }[] {
   return SOURCE_LINKS.map((href, index) => ({ href, label: comparisonCopy[locale].sourceLabels[index] ?? href }));
-}
-
-/** The day the sources were read, written out in the page's language. */
-export function comparisonCheckedOnLabel(locale: LandingLocale): string {
-  return new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-GB", { dateStyle: "long", timeZone: "UTC" }).format(
-    new Date(COMPARISON_CHECKED_ON),
-  );
 }

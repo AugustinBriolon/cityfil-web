@@ -1,3 +1,5 @@
+import { CITY_FIGURES, cityFiguresDate, cityStreetKilometersList } from "@/lib/city-figures";
+
 export type LandingLocale = "en" | "fr";
 
 /** One moment of the map's story: the words beside the map while it shows that state. */
@@ -133,6 +135,10 @@ export const landingCopy: Record<LandingLocale, LandingCopy> = {
             "On the web it only reads your runs. The iPhone app can also send a run you recorded with it to Strava, when you end it. It never posts anything else.",
         },
         {
+          question: "Is my city on Cityfil?",
+          answer: `Cityfil imports a city's streets from OpenStreetMap the first time one of your runs goes through it. By ${cityFiguresDate("en")} it had mapped ${CITY_FIGURES.importedCities} cities, among them ${cityStreetKilometersList("en")}.`,
+        },
+        {
           question: "Who sees me?",
           answer:
             "On leaderboards you are an anonymous runner until you choose a public profile. You can leave rankings entirely, and delete your account and data at any time.",
@@ -238,6 +244,10 @@ export const landingCopy: Record<LandingLocale, LandingCopy> = {
           question: "Que fait Cityfil de mon compte Strava ?",
           answer:
             "Sur le web, il lit seulement tes courses. L'app iPhone peut aussi envoyer sur Strava une course enregistrée avec elle, quand tu la termines. Elle ne publie rien d'autre.",
+        },
+        {
+          question: "Ma ville est-elle sur Cityfil ?",
+          answer: `Cityfil importe les rues d'une ville depuis OpenStreetMap dès qu'une de tes courses y passe. Au ${cityFiguresDate("fr")}, ${CITY_FIGURES.importedCities} villes étaient cartographiées, dont ${cityStreetKilometersList("fr")}.`,
         },
         {
           question: "Qui me voit ?",

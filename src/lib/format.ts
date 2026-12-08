@@ -66,3 +66,10 @@ export function formatRelativeTime(date: Date | null, now: Date = new Date()): s
   }
   return "just now";
 }
+
+/** A calendar day written out in full ("8 December 2026", "8 décembre 2026"), whatever the reader's time zone. */
+export function formatLongDate(isoDate: string, language: "en" | "fr" = "en"): string {
+  return new Intl.DateTimeFormat(language === "fr" ? "fr-FR" : "en-GB", { dateStyle: "long", timeZone: "UTC" }).format(
+    new Date(isoDate),
+  );
+}

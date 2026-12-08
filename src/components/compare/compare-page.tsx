@@ -4,14 +4,9 @@ import { BackLink } from "@/components/app/back-link";
 import { AppStoreButton } from "@/components/brand/app-store-button";
 import { CityfilLogo } from "@/components/brand/cityfil-logo";
 import type { LandingLocale } from "@/components/landing/landing-copy";
+import { formatLongDate } from "@/lib/format";
 
-import {
-  COMPARED_APPS,
-  COMPARISON_CHECKED_ON,
-  comparisonCheckedOnLabel,
-  comparisonCopy,
-  comparisonSources,
-} from "./comparison";
+import { COMPARED_APPS, COMPARISON_CHECKED_ON, comparisonCopy, comparisonSources } from "./comparison";
 
 const LINK_CLASS =
   "text-foreground underline underline-offset-4 outline-none hover:text-ember focus-visible:ring-2 focus-visible:ring-ring";
@@ -35,7 +30,7 @@ export function ComparePage({ locale }: { locale: LandingLocale }) {
         <p className="text-base leading-relaxed text-muted-foreground">{copy.intro}</p>
         <p className="text-sm text-muted-foreground">
           {copy.checked.before}
-          <time dateTime={COMPARISON_CHECKED_ON}>{comparisonCheckedOnLabel(locale)}</time>
+          <time dateTime={COMPARISON_CHECKED_ON}>{formatLongDate(COMPARISON_CHECKED_ON, locale)}</time>
           {copy.checked.after}{" "}
           <Link href={copy.other.href} hrefLang={copy.other.hrefLang} lang={copy.other.hrefLang} className={LINK_CLASS}>
             {copy.other.label}
