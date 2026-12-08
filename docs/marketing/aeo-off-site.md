@@ -26,6 +26,40 @@ Run Your City.
   Streets come from OpenStreetMap and are cut into pieces of 50 m at most; a piece counts once 85% of it lies within
   20 m of a run. Limits: no Android app, a Strava account is required, and only runs and trail runs count.
 
+## 1b. CB Insights profile
+
+Why: the 8 December baseline found CB Insights cited on four compare prompts ("Cityfil vs CityStrides",
+"CityStrides alternative", "CityStrides ou Wandrer", "alternative à CityStrides"); its CityStrides page lists
+competitors, and Cityfil is not among them.
+Where: search for Cityfil on <https://www.cbinsights.com/>; if there is no profile, use the site's company
+submission or contact form. Not verified: whether CB Insights accepts self-submitted profiles for a company this
+size, or how long review takes.
+
+Fill the fields marked **[to fill]** yourself; nothing below is invented.
+
+- **Company name:** Cityfil
+- **Website:** https://cityfil.run
+- **Founded:** 2026
+- **Headquarters:** **[to fill: city, country]**
+- **Status:** Private, bootstrapped (no outside funding) **[confirm]**
+- **Industry / sector:** Consumer · Sports & Fitness · Mobile apps
+- **Tags:** running, street completion, every street, Strava, route planning, OpenStreetMap
+- **Business model:** Free app
+- **Platforms:** iOS (App Store), web app
+- **Competitors to list:** CityStrides, Wandrer, Run Your City, StreetProof
+- **Short description (one sentence, third person):**
+  Cityfil is a free street-completion running app for iPhone and the web that reads a runner's Strava history,
+  shows the percentage of each city's streets they have run, and plans runs through the streets they have not.
+- **Long description:**
+  Cityfil turns a runner's Strava history into a map of every street they have run, city by city, with a
+  completion percentage for each. Streets come from OpenStreetMap and are cut into pieces of 50 m at most; a piece
+  counts once 85% of it lies within 20 m of a run. Given a distance, the app draws a loop from where the runner
+  stands through streets they have not run yet, and on iPhone it calls each turn aloud. Each city has a leaderboard
+  and three titles: Founder, Conqueror and Keeper. Cityfil had mapped 99 cities by 26 November 2026. It is
+  available in English and French.
+- **Founder:** Augustin, founder **[add surname and LinkedIn if you want them listed]**
+- **Contact:** contact@cityfil.run (the address the site already publishes)
+
 ## 2. App Store subtitle (30 characters at most)
 
 Why: App Store listings dominate results for "app to run every street"; the subtitle is the indexed phrase.
