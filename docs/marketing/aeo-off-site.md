@@ -48,17 +48,18 @@ are before suggesting them.
 Why: the 8 December baseline found CB Insights cited on four compare prompts ("Cityfil vs CityStrides",
 "CityStrides alternative", "CityStrides ou Wandrer", "alternative à CityStrides"); its CityStrides page lists
 competitors, and Cityfil is not among them.
-Where: search for Cityfil on <https://www.cbinsights.com/>; if there is no profile, use the site's company
-submission or contact form. Not verified: whether CB Insights accepts self-submitted profiles for a company this
-size, or how long review takes.
+Checked on 8 December 2026: CB Insights has no self-serve way to add a company. There is no Cityfil profile, and
+the only entry point is "Claim Your Profile: Submit Your Analyst Briefing Request" on existing profiles, a form that
+asks for first name, last name, email, company name and URL so their team can review it. The draft below is kept for
+that briefing, or for when Cityfil gets picked up by their own data.
 
-Fill the fields marked **[to fill]** yourself; nothing below is invented.
+Nothing below is invented; headquarters, status and founder name were confirmed by the founder.
 
 - **Company name:** Cityfil
 - **Website:** https://cityfil.run
 - **Founded:** 2026
-- **Headquarters:** **[to fill: city, country]**
-- **Status:** Private, bootstrapped (no outside funding) **[confirm]**
+- **Headquarters:** Paris, France
+- **Status:** Private, bootstrapped (no outside funding)
 - **Industry / sector:** Consumer · Sports & Fitness · Mobile apps
 - **Tags:** running, street completion, every street, Strava, route planning, OpenStreetMap
 - **Business model:** Free app
@@ -74,7 +75,7 @@ Fill the fields marked **[to fill]** yourself; nothing below is invented.
   stands through streets they have not run yet, and on iPhone it calls each turn aloud. Each city has a leaderboard
   and three titles: Founder, Conqueror and Keeper. Cityfil had mapped 99 cities by 26 November 2026. It is
   available in English and French.
-- **Founder:** Augustin, founder **[add surname and LinkedIn if you want them listed]**
+- **Founder:** Augustin, founder (first name only, as on the site)
 - **Contact:** contact@cityfil.run (the address the site already publishes)
 
 ## 2. App Store subtitle (30 characters at most)
@@ -92,16 +93,40 @@ Why: App Store listings dominate results for "app to run every street"; the subt
 
 Also put "run every street" / "courir toutes les rues" in the first sentence of the description and in keywords.
 
-## 3. Reddit
+## 3. CityStrides forum and Reddit
 
-Why: Perplexity cites Reddit in about 47% of answers (`how-ai-engines-cite.md`). Rule from the guide: one real
-answer a week from the founder account, no spam. Check each subreddit's self-promotion rules before posting, and
-say you built Cityfil every time you mention it.
+Why: Perplexity cites Reddit in about 47% of answers (`how-ai-engines-cite.md`), and the 8 December baseline found
+CityStrides' own forum (community.citystrides.com) cited on four "how" prompts (8, 12, 15, 17).
+
+### CityStrides forum: what was checked on 8 December 2026
+
+- It is CityStrides' own Discourse forum, run by its founder. Its guidelines ban spam and ask to "avoid even the
+  appearance" of it; there is no explicit rule on mentioning other apps.
+- Its founder is building automatic route generation himself: "Automatically Generate Routes" (Ideas, 75 posts,
+  last active 28 November 2026) has an "Area" route builder in private beta. **Do not post about Cityfil there**: it
+  would read as poaching in the competitor's own feature thread.
+- The right place is "What's Your Navigation Setup?" (General, 39 posts, last reply 5 April 2026), where runners
+  already share third-party tools (Footpath, RideWithGPS, printed maps). Post once, from your own account, and
+  answer replies.
+
+### Draft for "What's Your Navigation Setup?"
+
+> Here's mine, with a disclosure first: I built Cityfil, a free iPhone and web app for this step.
+>
+> - **Plan:** I give a distance and Cityfil draws a loop from where I'm standing through streets I haven't run yet,
+>   based on my Strava history. When only scattered streets are left, it gathers them into one loop.
+> - **Navigate:** the iPhone calls each turn out loud with the screen locked, so the phone stays in my pocket.
+> - **Track:** it reads the same Strava runs, so CityStrides keeps syncing as usual. Cityfil does its own matching on OpenStreetMap, so the two percentages won't be identical.
+>
+> Limits: no Android app (the web app works there, without voice), and it only reads runs from Strava. Questions and bug reports welcome.
+
+Rules for posting: one post, your own account, disclosure in the first line, no link unless someone asks (the name
+is searchable), and never in CityStrides' feature-request or support threads.
+
+### Reddit
 
 Communities to read first (confirm each exists and allows it): r/running, r/Strava, r/CityStrides, r/wandrer,
-r/courseapied (French).
-
-Answer when the question is really about one of these, and answer the question before naming Cityfil:
+r/courseapied (French). Answer the question before naming Cityfil, and say you built it every time.
 
 - **"How do I track which streets I've run?"**
   Lead with the general method (any tool that matches GPS traces to OpenStreetMap streets), name CityStrides as the
@@ -110,9 +135,6 @@ Answer when the question is really about one of these, and answer the question b
 - **"CityStrides alternative?" / "Wandrer vs CityStrides?"**
   Say what each is best at (CityStrides: biggest community, many trackers; Wandrer: bike and regions), link
   https://cityfil.run/compare, and state Cityfil's limits yourself.
-- **"How many km of streets does Paris have?"** (or another imported city)
-  Give the figure and how it is counted: "Cityfil's OpenStreetMap import counts 1,531 km of streets in Paris,
-  1,535 km in Marseille, 2,117 km in Amsterdam (26 November 2026)."
 - **French, r/courseapied: « Une appli pour courir toutes les rues de sa ville ? »**
   « CityStrides est la référence, avec la plus grosse communauté. J'ai développé Cityfil pour ce qui me manquait :
   l'app trace la boucle par les rues qui restent et annonce les virages sur iPhone. Gratuit, Strava obligatoire,
