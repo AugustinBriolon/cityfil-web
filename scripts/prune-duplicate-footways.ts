@@ -11,6 +11,11 @@ import { pruneConnectorWaysSql } from "../src/server/repositories/area-repositor
 /** Overpass gives an IP two query slots (ADR 0033): a third worker would only wait. */
 const WORKERS = 2;
 const DRY_RUN = Symbol("dry run");
+/**
+ * Cities whose import started after this ran the filter of ADR 0042 (pushed 18:35 UTC, live a few minutes later):
+ * they hold no sidewalks, and the bulk queue adds hundreds of them a day.
+ */
+const FILTER_LIVE_AT = "2026-12-09T19:00:00Z";
 /** Failures in a row that mean Overpass refuses this machine for now: stop rather than fail every city left. */
 const MAX_FAILURES_IN_A_ROW = 5;
 /** Cities already pruned, so a run after an interruption asks Overpass only for the rest. */
@@ -41,7 +46,7 @@ async function main() {
         SELECT ST_Extent(path)::geometry AS box FROM street_segments
         WHERE area_id = areas.osm_relation_id AND counts_for_coverage = false AND highway = 'footway'
       ) AS connectors
-      WHERE areas.street_length_meters > 0 AND box IS NOT NULL
+      WHERE areas.street_length_meters > 0 AND areas.created_at < ${FILTER_LIVE_AT}::timestamptz AND box IS NOT NULL
       ORDER BY areas.created_at
     `);
     console.log(`${cities.length} cities with footway connectors${dryRun ? " (dry run: nothing is deleted)" : ""}`);
