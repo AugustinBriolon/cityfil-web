@@ -36,7 +36,16 @@ export type LandingCopy = {
   answers: { title: string; items: { question: string; answer: string }[] };
   closing: { title: string; body: string };
   /** `cities` links the French city pages; there is no English version yet. */
-  footer: { support: string; guide: string; compare: string; privacy: string; web: string; cities?: string };
+  footer: {
+    support: string;
+    guide: string;
+    compare: string;
+    privacy: string;
+    web: string;
+    cities?: string;
+    blog?: string;
+    press?: string;
+  };
 };
 
 /**
@@ -265,6 +274,8 @@ export const landingCopy: Record<LandingLocale, LandingCopy> = {
       support: "Aide",
       guide: "Courir toutes les rues",
       cities: "Villes",
+      blog: "Blog",
+      press: "Presse",
       compare: "Comparatif",
       privacy: "Confidentialité",
       web: "App web",

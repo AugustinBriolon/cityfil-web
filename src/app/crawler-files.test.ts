@@ -19,8 +19,8 @@ describe("crawler files", () => {
     expect(sitemapUrl).toEqual(["https://cityfil.run/sitemap.xml", "https://cityfil.run/fr/courir/sitemap.xml"]);
   });
 
-  it("lists the public pages, both languages of the home page linked to each other", () => {
-    const entries = sitemap();
+  it("lists the public pages, both languages of the home page linked to each other", async () => {
+    const entries = await sitemap();
     expect(entries.map(({ url }) => url)).toEqual([
       "https://cityfil.run",
       "https://cityfil.run/fr",
@@ -32,6 +32,8 @@ describe("crawler files", () => {
       "https://cityfil.run/privacy",
       "https://cityfil.run/fr/courir",
       "https://cityfil.run/fr/generateur-parcours",
+      "https://cityfil.run/fr/blog",
+      "https://cityfil.run/fr/presse",
     ]);
     expect(entries[1]?.alternates?.languages).toEqual({
       en: "https://cityfil.run",

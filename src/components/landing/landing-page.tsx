@@ -13,7 +13,9 @@ import { landingCopy, type LandingLocale } from "./landing-copy";
 import { landingJsonLd } from "./landing-json-ld";
 import { LandingStage } from "./landing-stage";
 import { StreetStage } from "./street-stage";
+import { BLOG_PATH } from "@/components/blog/blog-paths";
 import { CITIES_PATH } from "@/components/city/city-copy";
+import { PRESS_PATH } from "@/components/press/press-page";
 import { GUIDE_PAIR } from "@/lib/language-alternates";
 
 const LINK =
@@ -174,6 +176,16 @@ export function LandingPage({ locale, signInHref = "/login" }: { locale: Landing
           <Link href={GUIDE_PAIR[locale]} className={LINK}>
             {copy.footer.guide}
           </Link>
+          {copy.footer.press && (
+            <Link href={PRESS_PATH} className={LINK}>
+              {copy.footer.press}
+            </Link>
+          )}
+          {copy.footer.blog && (
+            <Link href={BLOG_PATH} className={LINK}>
+              {copy.footer.blog}
+            </Link>
+          )}
           {copy.footer.cities && (
             <Link href={CITIES_PATH} className={LINK}>
               {copy.footer.cities}

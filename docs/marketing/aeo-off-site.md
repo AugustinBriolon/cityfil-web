@@ -153,3 +153,74 @@ Run the same 20 prompts on ChatGPT, Perplexity, Claude and Google AI Mode; recor
 - Compare: "Cityfil vs CityStrides" · « CityStrides ou Wandrer, lequel choisir »
 - Execute: "how do I plan a run through streets I haven't run" · « comment voir le pourcentage de ma ville couru »
 - Edge: "does Cityfil work on Android" · « Cityfil fonctionne sans Strava ? »
+
+## 6. Press release (data story)
+
+Send with each data story, from the founder's address, to running media (Runner's World France, Jogging
+International, L'Équipe running pages) and to the local press of the cities it ranks (Le Parisien, actu.fr local
+editions). Attach nothing; link the press page.
+
+> **Objet : Paris compte 1 531 km de rues : au moins 154 sorties pour toutes les courir**
+>
+> Combien de temps faut-il pour courir toutes les rues de Paris ? Cityfil, application gratuite de course à pied
+> créée à Paris en 2026, a fait le calcul à partir d'OpenStreetMap : 1 531 km de rues, 4 797 rues, soit au moins
+> 154 sorties de 10 km, environ trois ans à une sortie par semaine.
+>
+> Cityfil lit l'historique Strava des coureurs et affiche, ville par ville, la part des rues qu'ils ont courues.
+> Son classement des villes les plus courues est mis à jour chaque jour : https://cityfil.run/fr/courir/classement
+>
+> Chiffres, citation, visuels et contact : https://cityfil.run/fr/presse
+>
+> Augustin, fondateur de Cityfil
+
+Check the figures on the live pages the day you send it: they change.
+
+## 7. Running clubs
+
+Find clubs and run crews on the city pages' rankings, on Strava clubs of the city, and on the federation's club
+finder. Write to one club at a time, from the founder's account; one message, no follow-up spam.
+
+> Bonjour,
+>
+> Je suis Augustin, je développe Cityfil, une appli gratuite qui montre quelle part des rues d'une ville on a déjà
+> courue, à partir de Strava. La page de {ville} donne ses chiffres, trois boucles prêtes à courir avec leur GPX, et
+> un badge que vous pouvez afficher sur votre site s'il vous plaît : {lien vers la page de la ville}
+>
+> Si le club veut un défi commun (toutes les rues de {ville} en une saison, par exemple), je suis preneur de vos
+> retours.
+>
+> Augustin
+
+## 8. Wikidata
+
+Why: answer engines use Wikidata to recognise an entity; a consistent item links the site, the App Store and the
+founder. Wikidata deletes items without public references: create it once a press article or a listing (App Store,
+AlternativeTo) exists, and cite it.
+
+Statements to add (check every identifier on Wikidata before saving):
+
+| Property                        | Value                          |
+| ------------------------------- | ------------------------------ |
+| instance of (P31)               | mobile app (Q620615)           |
+| main subject (P921)             | running (Q105674)              |
+| operating system (P306)         | iOS (Q48493)                   |
+| official website (P856)         | https://cityfil.run            |
+| Apple App Store app ID (P3861)  | 6819734478                     |
+| inception (P571)                | 2026                           |
+| country of origin (P495)        | France (Q142)                  |
+| language of work or name (P407) | French (Q150), English (Q1860) |
+| based on (P144)                 | OpenStreetMap (Q936)           |
+
+- **Label (fr)**: Cityfil · **Description (fr)**: application de course à pied qui suit les rues courues dans chaque ville
+- **Label (en)**: Cityfil · **Description (en)**: running app that tracks the streets run in each city
+
+Then add the item's URL to `sameAs` in the site's Organization JSON-LD (`src/components/press/press-page.tsx`).
+
+## 9. OpenStreetMap wiki
+
+Why: the OSM wiki lists services built on OSM data, a fitting and lasting link. Check the current page names first
+(a list of OSM-based services, and the sport or running pages), add one row, and follow the table's own format.
+
+> **Cityfil** — https://cityfil.run — Running app (iPhone, web) that matches a runner's Strava history to OSM streets
+> (`highway` ways, split into 50 m pieces) and shows the share of each city run; plans loops through unrun streets.
+> Street data © OpenStreetMap contributors, ODbL.
