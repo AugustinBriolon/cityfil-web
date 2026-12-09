@@ -5,7 +5,13 @@ import { launchMetrics } from "@/lib/account/launch-metrics";
 import { getServices } from "@/server/services";
 import { requireAdmin } from "@/server/session";
 
-import { adminDeleteAccount, adminSetVisibility, adminSignOut, adminSyncRuns } from "./actions";
+import {
+  adminDeleteAccount,
+  adminReviewStreetReport,
+  adminSetVisibility,
+  adminSignOut,
+  adminSyncRuns,
+} from "./actions";
 
 export const metadata: Metadata = {
   title: "Admin · Cityfil",
@@ -14,13 +20,19 @@ export const metadata: Metadata = {
 
 export default async function AdminRoute() {
   await requireAdmin();
-  const { accountSummaries } = getServices();
-  const [accounts, cohort] = await Promise.all([accountSummaries.list(), accountSummaries.launchCohort()]);
+  const { accountSummaries, streetReports } = getServices();
+  const [accounts, cohort, pendingStreetReports] = await Promise.all([
+    accountSummaries.list(),
+    accountSummaries.launchCohort(),
+    streetReports.listPending(),
+  ]);
 
   return (
     <AdminConsole
       accounts={accounts}
       launchMetrics={launchMetrics(cohort)}
+      streetReports={pendingStreetReports}
+      reviewStreetReportAction={adminReviewStreetReport}
       setVisibilityAction={adminSetVisibility}
       syncAction={adminSyncRuns}
       deleteAction={adminDeleteAccount}

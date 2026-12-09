@@ -192,7 +192,7 @@ export function createPublicCityRepository(
     },
 
     async planNewcomerLoop(areaId, budgetMeters, start) {
-      const segments = await loadPlanSegments(database, areaId, NO_COVERED_SEGMENTS, start);
+      const segments = await loadPlanSegments(database, areaId, NO_COVERED_SEGMENTS, null, start);
       const { route } = planOuting(segments, { budgetMeters, start: [start.lng, start.lat], loop: true });
       if (route.coordinates.length < 2) return null;
       const names = [start.streetName, ...route.maneuvers.map((maneuver) => maneuver.name)];

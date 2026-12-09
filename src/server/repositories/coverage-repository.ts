@@ -120,8 +120,19 @@ export async function loadPlanSegments(
   areaId: number,
   /** Ids of the segments already run: the runner's, or none for a page that plans for a newcomer. */
   coveredSegmentIds: ReturnType<typeof sql>,
+  /** The runner planned for, whose pending street reports apply too; null for a page that plans for a newcomer. */
+  plannerUserId: string | null,
   start?: { lng: number; lat: number },
 ): Promise<PlanSegment[]> {
+  // Streets reported unreachable are left out altogether: approved for everyone, pending for their reporter.
+  const pendingForPlanner = plannerUserId
+    ? sql`OR (report.status = 'pending' AND report.user_id = ${plannerUserId})`
+    : sql``;
+  const notReported = sql`NOT EXISTS (
+    SELECT 1 FROM street_reports AS report
+    WHERE report.area_id = segment.area_id AND report.osm_way_id = segment.osm_way_id
+      AND (report.status = 'approved' ${pendingForPlanner})
+  )`;
   const startPoint = start ? sql`ST_SetSRID(ST_MakePoint(${start.lng}::float8, ${start.lat}::float8), 4326)` : null;
   const aroundOutsideStart = startPoint
     ? sql`OR (
@@ -135,6 +146,7 @@ export async function loadPlanSegments(
     FROM street_segments AS segment
     JOIN areas AS city ON city.osm_relation_id = ${areaId}
     WHERE segment.area_id <> ${areaId}
+      AND ${notReported}
       AND (
         ST_DWithin(segment.path, city.boundary, ${BORDER_STREETS_DEGREES}::float8)
         ${aroundOutsideStart}
@@ -162,7 +174,7 @@ export async function loadPlanSegments(
       segment.counts_for_coverage AS counts_for_coverage,
       segment.name AS name
     FROM street_segments AS segment
-    WHERE segment.area_id = ${areaId}
+    WHERE segment.area_id = ${areaId} AND ${notReported}
     ${neighbourStreets}
   `);
   return rows.flatMap((row) => {
@@ -517,7 +529,7 @@ export function createCoverageRepository(
 
     async getRunPlanStreets(userId, areaId, budgetMeters, { salt = 0, start, loop = true } = {}) {
       const budget = Math.max(500, Math.min(budgetMeters, 40_000));
-      const segments = await loadPlanSegments(database, areaId, segmentsHardCoveredBy(userId), start);
+      const segments = await loadPlanSegments(database, areaId, segmentsHardCoveredBy(userId), userId, start);
       const { route, startsFromPosition } = planOuting(segments, {
         budgetMeters: budget,
         salt,
@@ -537,7 +549,7 @@ export function createCoverageRepository(
     },
 
     async getFinishMeters(userId, areaId, start, loop = true) {
-      const segments = await loadPlanSegments(database, areaId, segmentsHardCoveredBy(userId), start);
+      const segments = await loadPlanSegments(database, areaId, segmentsHardCoveredBy(userId), userId, start);
       // A loop by default, as the app plans: a budget that closes the loop also finishes an open run.
       return estimateFinishMeters(segments, start ? [start.lng, start.lat] : undefined, loop);
     },

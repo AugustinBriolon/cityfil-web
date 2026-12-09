@@ -13,15 +13,25 @@ import { formatKilometers, formatRelativeTime, formatWholeNumber } from "@/lib/f
 import { AccountDetailDialog, type AdminAccountActions } from "./account-detail-dialog";
 import { AccountHealthBadge } from "./account-health-badge";
 import { LaunchMetricsPanel } from "./launch-metrics-panel";
+import { StreetReportsPanel, type StreetReportsPanelProps } from "./street-reports-panel";
 
 export type AdminConsoleProps = AdminAccountActions & {
   accounts: readonly AccountSummary[];
   launchMetrics: LaunchMetrics;
+  streetReports: StreetReportsPanelProps["reports"];
+  reviewStreetReportAction: StreetReportsPanelProps["reviewAction"];
   signOutAction: () => Promise<void>;
 };
 
 /** Admin overview of every runner account; selecting a row opens its actions. */
-export function AdminConsole({ accounts, launchMetrics, signOutAction, ...actions }: AdminConsoleProps) {
+export function AdminConsole({
+  accounts,
+  launchMetrics,
+  streetReports,
+  reviewStreetReportAction,
+  signOutAction,
+  ...actions
+}: AdminConsoleProps) {
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -69,6 +79,8 @@ export function AdminConsole({ accounts, launchMetrics, signOutAction, ...action
         />
 
         <LaunchMetricsPanel metrics={launchMetrics} />
+
+        <StreetReportsPanel reports={streetReports} reviewAction={reviewStreetReportAction} />
 
         <section aria-label="Account list" className="flex flex-col gap-3">
           <label className="relative block">

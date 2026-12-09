@@ -23,6 +23,8 @@ function renderConsole(overrides: Partial<AdminConsoleProps> = {}) {
   const props: AdminConsoleProps = {
     accounts: [ada, bob],
     launchMetrics: launchMetrics([], new Date("2026-11-12T12:00:00Z")),
+    streetReports: [],
+    reviewStreetReportAction: vi.fn().mockResolvedValue({ status: "success", message: "ok" }),
     setVisibilityAction: vi.fn().mockResolvedValue({ status: "success", message: "ok" }),
     syncAction: vi.fn().mockResolvedValue({ status: "success", syncedRuns: 0 }),
     deleteAction: vi.fn().mockResolvedValue({ status: "success", message: "Account deleted" }),

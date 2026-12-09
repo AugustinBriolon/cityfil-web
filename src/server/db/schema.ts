@@ -12,6 +12,7 @@ import {
   smallint,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -24,7 +25,7 @@ const stravaId = customType<{ data: string; driverData: string | number }>({
   fromDriver: (value) => String(value),
 });
 
-type GeometryType = "LineString" | "MultiPolygon";
+type GeometryType = "LineString" | "MultiPolygon" | "Point";
 
 /** PostGIS geometry in WGS 84. Values are read and written with SQL functions, never as raw column data. */
 const geometry = customType<{ data: string; config: { type: GeometryType } }>({
@@ -352,6 +353,36 @@ export const savedRoutes = pgTable(
     ...timestamps,
   },
   (table) => [index().on(table.userId, table.createdAt)],
+);
+
+/**
+ * A runner says a street cannot be run (private road, closed gate, works). Pending: their own planner avoids it.
+ * Approved: the street stops counting for everyone. Keyed by city and OSM way, which survive a re-import;
+ * segment ids do not.
+ */
+export const streetReports = pgTable(
+  "street_reports",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** The city's OSM relation. No foreign key: re-importing a city must never delete its reports. */
+    areaId: bigint({ mode: "number" }).notNull(),
+    osmWayId: bigint({ mode: "number" }).notNull(),
+    streetName: text(),
+    /** Where the runner tapped. */
+    point: geometry({ type: "Point" }).notNull(),
+    comment: text(),
+    status: text().$type<"pending" | "approved" | "rejected">().notNull().default("pending"),
+    reviewedAt: timestamp({ withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    index().on(table.status, table.createdAt),
+    index().on(table.userId, table.areaId),
+    unique().on(table.userId, table.areaId, table.osmWayId),
+  ],
 );
 
 export type User = typeof users.$inferSelect;

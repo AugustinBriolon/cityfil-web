@@ -52,6 +52,23 @@ export async function adminDeleteAccount(userId: string): Promise<AdminActionRes
   return { status: "success", message: "Account deleted" };
 }
 
+const streetReportDecisionSchema = z.enum(["approved", "rejected"]);
+
+export async function adminReviewStreetReport(reportId: string, decision: string): Promise<AdminActionResult> {
+  await requireAdmin();
+  const id = z.uuid().safeParse(reportId);
+  const parsed = streetReportDecisionSchema.safeParse(decision);
+  if (!id.success || !parsed.success) return { status: "error", message: "Unknown report." };
+  console.info(
+    JSON.stringify({ audit: "admin", action: `street-report-${parsed.data}`, reportId: id.data, at: new Date() }),
+  );
+  if (!(await getServices().streetReports.review(id.data, parsed.data))) {
+    return { status: "error", message: "Unknown report." };
+  }
+  refresh();
+  return { status: "success", message: parsed.data === "approved" ? "Street removed for everyone" : "Report rejected" };
+}
+
 export async function adminSignOut() {
   await signOut({ redirectTo: "/admin/login" });
 }

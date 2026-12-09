@@ -20,6 +20,7 @@ import { createPushDeviceRepository } from "./repositories/push-device-repositor
 import { createSavedRouteRepository } from "./repositories/saved-route-repository";
 import { createReviewAccessRepository } from "./repositories/review-access-repository";
 import { createStravaAccountRepository } from "./repositories/strava-account-repository";
+import { createStreetReportRepository } from "./repositories/street-report-repository";
 import { createUserCityRepository } from "./repositories/user-city-repository";
 import { createUserRepository } from "./repositories/user-repository";
 import { queueApproachStreets } from "./services/approach-streets";
@@ -35,6 +36,7 @@ import { createRunSyncService } from "./services/run-sync-service";
 import { createRunUploadService } from "./services/run-upload-service";
 import { createStravaTokenService } from "./services/strava-token-service";
 import { createStravaWebhookService } from "./services/strava-webhook-service";
+import { createStreetReportService } from "./services/street-report-service";
 import { createStravaClient } from "./strava/strava-client";
 
 function buildServices(database: Database) {
@@ -103,6 +105,7 @@ function buildServices(database: Database) {
       linkCityHere({ areas, catalog, nominatim, userCities, importQueue }, userId, position),
     pushDevices,
     savedRoutes: createSavedRouteRepository(database),
+    streetReports: createStreetReportService({ reports: createStreetReportRepository(database), coverage }),
     analysisNotify: createAnalysisNotifyService({ users, devices: pushDevices, apns }),
     accountLinking: createAccountLinkingService({ users, accounts, tokens }),
     accountDeletion: createAccountDeletionService({ users, accounts, strava, tokens, reportError: console.error }),
