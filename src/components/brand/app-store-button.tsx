@@ -3,8 +3,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * Link to Cityfil on the App Store, drawn like Apple's badge: black, the Apple mark, two lines.
- * Sized as the Strava connect button (237 × 48) so the two stack without a step between them; a capsule by
- * default, like the app's buttons. The wording is Apple's own for each language.
+ * Sized as the Strava connect button (237 × 48) so the two stack without a step between them; corners match its 6px radius,
+ * so both read as one pair. The wording is Apple's own for each language.
  */
 const BADGE_COPY = {
   en: { label: "Download on the App Store", top: "Download on the" },
@@ -18,7 +18,7 @@ export function AppStoreButton({ className, locale = "en" }: { className?: strin
       href={IOS_APP_STORE_URL}
       aria-label={copy.label}
       className={cn(
-        "flex h-12 w-[237px] items-center justify-center gap-2.5 rounded-full border border-white/25 bg-black text-white",
+        "flex h-12 w-[237px] items-center justify-center gap-2.5 rounded-[6px] border border-white/25 bg-black text-white",
         "transition-[filter,transform] duration-150 ease-out hover:brightness-125 active:scale-[0.97]",
         "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         className,
