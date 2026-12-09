@@ -3,7 +3,6 @@ titre: Voir les rues que tu as courues avec Strava
 description: Strava enregistre tes sorties mais ne te dit pas quelle part de ta ville tu as courue. Trois façons de voir tes rues courues à partir de ton historique Strava.
 auteur: Augustin
 publie_le: 2026-12-09
-brouillon: oui
 requete: voir les rues courues strava
 ---
 

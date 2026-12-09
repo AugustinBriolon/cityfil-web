@@ -21,7 +21,8 @@ describe("crawler files", () => {
 
   it("lists the public pages, both languages of the home page linked to each other", async () => {
     const entries = await sitemap();
-    expect(entries.map(({ url }) => url)).toEqual([
+    const urls = entries.map(({ url }) => url);
+    expect(urls.filter((url) => !url.includes("/fr/blog/"))).toEqual([
       "https://cityfil.run",
       "https://cityfil.run/fr",
       "https://cityfil.run/run-every-street",
@@ -35,6 +36,7 @@ describe("crawler files", () => {
       "https://cityfil.run/fr/blog",
       "https://cityfil.run/fr/presse",
     ]);
+    expect(urls).toContain("https://cityfil.run/fr/blog/combien-de-temps-pour-courir-toutes-les-rues-de-paris");
     expect(entries[1]?.alternates?.languages).toEqual({
       en: "https://cityfil.run",
       fr: "https://cityfil.run/fr",
