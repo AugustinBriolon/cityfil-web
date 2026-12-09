@@ -103,4 +103,30 @@ describe("city import queue limits", () => {
     await importQueue.enqueueMissing([{ osmRelationId: 50, name: "Bulk", priority: BULK_IMPORT_PRIORITY }]);
     await expect(importQueue.claimNext()).resolves.toMatchObject({ osmRelationId: 50 });
   });
+
+  it("retries a job out of attempts only after a rest that doubles with each failure", async () => {
+    await importQueue.enqueueMissing([{ osmRelationId: 70, name: "Flaky", priority: BULK_IMPORT_PRIORITY }]);
+    const failedAgo = (attempts: number, minutes: number) => database.$client`
+      UPDATE city_import_queue
+      SET status = 'failed', attempts = ${attempts}, updated_at = now() - make_interval(mins => ${minutes})
+    `;
+
+    await failedAgo(3, 50);
+    await expect(importQueue.hasWork()).resolves.toBe(false);
+    await expect(importQueue.claimNext()).resolves.toBeNull();
+
+    await failedAgo(3, 61);
+    await expect(importQueue.hasWork()).resolves.toBe(true);
+    await expect(importQueue.claimNext()).resolves.toMatchObject({ osmRelationId: 70, attempts: 4 });
+
+    await failedAgo(4, 100);
+    await expect(importQueue.claimNext()).resolves.toBeNull();
+    await failedAgo(4, 121);
+    await expect(importQueue.claimNext()).resolves.toMatchObject({ osmRelationId: 70 });
+
+    await failedAgo(20, 32 * 60 - 5);
+    await expect(importQueue.claimNext()).resolves.toBeNull();
+    await failedAgo(20, 32 * 60 + 1);
+    await expect(importQueue.claimNext()).resolves.toMatchObject({ osmRelationId: 70 });
+  });
 });

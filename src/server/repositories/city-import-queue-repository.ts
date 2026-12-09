@@ -20,7 +20,8 @@ export type CityImportQueueRepository = {
     limit?: number,
   ) => Promise<number>;
   /**
-   * Claims the next pending job (or retries a failed one), marking it importing, unless
+   * Claims the next pending job (or retries a failed one, after a growing rest once its attempts are spent),
+   * marking it importing, unless
    * {@link MAX_CONCURRENT_IMPORTS} imports already run: then it returns null.
    */
   claimNext: () => Promise<CityImportJob | null>;
@@ -57,6 +58,21 @@ const STALE_IMPORTING_INTERVAL = sql`interval '10 minutes'`;
 /** Longer than any hop can live (the pipeline route's maxDuration): past this, nothing is driving the job. */
 const STALLED_INTERVAL = sql`interval '6 minutes'`;
 const EXHAUSTED_REST_INTERVAL = sql`interval '1 hour'`;
+/** A job past its attempts rests 1 h, then 2 h, 4 h ... up to 32 h before each further try. */
+const MAX_REST_DOUBLINGS = 5;
+
+/**
+ * A job worth claiming: waiting, failed with attempts left, or out of attempts and rested long enough. Overpass
+ * outages outlast three quick retries, and nobody revives a bulk commune (no runner), so without the rest it would
+ * stay failed for good.
+ */
+const CLAIMABLE = sql`(
+  status = 'pending'
+  OR (status = 'failed' AND (
+    attempts < ${MAX_ATTEMPTS}
+    OR updated_at < now() - ${EXHAUSTED_REST_INTERVAL} * power(2, least(attempts - ${MAX_ATTEMPTS}, ${MAX_REST_DOUBLINGS}))
+  ))
+)`;
 
 /**
  * A job may run now: a runner's always; a bulk one (negative priority, ADR 0041) only while fewer than
@@ -127,7 +143,7 @@ export function createCityImportQueueRepository(database: Database): CityImportQ
           FROM (
             SELECT osm_relation_id
             FROM city_import_queue
-            WHERE (status = 'pending' OR (status = 'failed' AND attempts < ${MAX_ATTEMPTS}))
+            WHERE ${CLAIMABLE}
               AND ${MAY_RUN_NOW}
               AND (SELECT count(*) FROM city_import_queue WHERE status = 'importing') < ${MAX_CONCURRENT_IMPORTS}
             ORDER BY priority DESC, created_at
@@ -187,7 +203,7 @@ export function createCityImportQueueRepository(database: Database): CityImportQ
       const [row] = await database.execute<{ remaining: number }>(sql`
         SELECT count(*)::int AS remaining
         FROM city_import_queue
-        WHERE (status = 'pending' OR (status = 'failed' AND attempts < ${MAX_ATTEMPTS})) AND ${MAY_RUN_NOW}
+        WHERE ${CLAIMABLE} AND ${MAY_RUN_NOW}
       `);
       return (row?.remaining ?? 0) > 0;
     },
