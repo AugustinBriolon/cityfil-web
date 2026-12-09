@@ -80,7 +80,11 @@ export function AdminConsole({
 
         <LaunchMetricsPanel metrics={launchMetrics} />
 
-        <StreetReportsPanel reports={streetReports} reviewAction={reviewStreetReportAction} />
+        <StreetReportsPanel
+          reports={streetReports}
+          reviewAction={reviewStreetReportAction}
+          onOpenReporter={(id) => setSelectedId(id)}
+        />
 
         <section aria-label="Account list" className="flex flex-col gap-3">
           <label className="relative block">
@@ -149,6 +153,13 @@ function AccountRow({ account, onOpen }: { account: AccountSummary; onOpen: () =
           <span className="truncate text-[0.8rem] text-muted-foreground">
             {account.visibility === "public" ? "Public" : "Private"} · joined{" "}
             {formatRelativeTime(account.joinedAt).toLowerCase()}
+          </span>
+          {/* The table's columns don't fit a phone: health and totals ride under the name instead. */}
+          <span className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.8rem] text-muted-foreground tabular-nums md:hidden">
+            <AccountHealthBadge health={accountHealth(account)} />
+            <span>
+              · {formatWholeNumber(account.runCount)} runs · {formatKilometers(account.distanceMeters)} km
+            </span>
           </span>
         </span>
       </span>

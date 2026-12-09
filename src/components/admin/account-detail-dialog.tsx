@@ -105,7 +105,11 @@ function AccountDetail({
         </PanelRow>
         <PanelRow
           label="Strava sync"
-          description={`Last synced ${formatRelativeTime(account.lastSyncedAt).toLowerCase()} · last run ${formatRelativeTime(account.lastRunAt).toLowerCase()}`}
+          description={
+            account.activityAccessDenied
+              ? "Strava withholds activity access: the runner must reconnect and keep it on."
+              : `Last synced ${formatRelativeTime(account.lastSyncedAt).toLowerCase()} · last run ${formatRelativeTime(account.lastRunAt).toLowerCase()}`
+          }
         >
           <Button
             variant="outline"

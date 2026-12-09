@@ -70,7 +70,9 @@ export function StatGrid({ stats }: { stats: readonly Stat[] }) {
       {stats.map((stat) => (
         <div key={stat.label} className="flex flex-col gap-1 bg-card px-4 py-3.5">
           <dt className="text-sm text-muted-foreground">{stat.label}</dt>
-          <dd className="truncate text-2xl font-extrabold tracking-tight tabular-nums">{stat.value}</dd>
+          <dd className="text-2xl leading-tight font-extrabold tracking-tight text-balance break-words tabular-nums">
+            {stat.value}
+          </dd>
         </div>
       ))}
     </dl>

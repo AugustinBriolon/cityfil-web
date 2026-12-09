@@ -50,6 +50,15 @@ describe("AdminConsole", () => {
     expect(totals.slice(0, 4)).toEqual(["2", "1", "10", "1"]);
   });
 
+  it("keeps each runner's health and totals in the row itself, where a phone hides the columns", () => {
+    const cleo = buildAccountSummary({ displayName: "Cleo", activityAccessDenied: true, runCount: 0 });
+    renderConsole({ accounts: [cleo] });
+    const row = screen.getByRole("button", { name: /Cleo/ });
+    // Once for the phone line under the name, once for the wide table's column.
+    expect(within(row).getAllByText("No activity access")).toHaveLength(2);
+    expect(within(row).getByText(/0 runs/)).toBeInTheDocument();
+  });
+
   it("shows launch retention as a share of the runners old enough to measure", () => {
     const now = new Date("2026-11-12T12:00:00Z");
     const joined = new Date("2026-11-01T12:00:00Z");
