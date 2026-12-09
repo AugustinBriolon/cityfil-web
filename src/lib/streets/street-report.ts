@@ -45,9 +45,10 @@ export function openStreetMapWayUrl({ osmWayId }: { osmWayId: number }): string 
 }
 
 /**
- * The tapped point from above, on Google Maps' satellite view: a gate, a fence or a private courtyard shows there,
- * not on a street map. Coordinates only: nothing about the runner leaves in the address.
+ * The tapped point from above, on Google Maps' satellite view with a pin on it: a gate, a fence or a private
+ * courtyard shows there, not on a street map. `q` drops the pin, `t=k` is satellite; the official Maps URLs
+ * cannot do both at once. Coordinates only: nothing about the runner leaves in the address.
  */
 export function satelliteViewUrl({ lat, lng }: { lat: number; lng: number }): string {
-  return `https://www.google.com/maps/@?api=1&map_action=map&center=${lat},${lng}&zoom=20&basemap=satellite`;
+  return `https://www.google.com/maps?q=${lat},${lng}&ll=${lat},${lng}&t=k&z=19`;
 }

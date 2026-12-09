@@ -48,7 +48,7 @@ describe("StreetReportsPanel", () => {
     );
     expect(within(first!).getByRole("link", { name: "Satellite" })).toHaveAttribute(
       "href",
-      "https://www.google.com/maps/@?api=1&map_action=map&center=48.92,2.25&zoom=20&basemap=satellite",
+      "https://www.google.com/maps?q=48.92,2.25&ll=48.92,2.25&t=k&z=19",
     );
   });
 
