@@ -1,3 +1,7 @@
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { sql } from "drizzle-orm";
 
 import { createDatabase } from "../src/server/db/client";
@@ -7,6 +11,10 @@ import { pruneConnectorWaysSql } from "../src/server/repositories/area-repositor
 /** Overpass gives an IP two query slots (ADR 0033): a third worker would only wait. */
 const WORKERS = 2;
 const DRY_RUN = Symbol("dry run");
+/** Failures in a row that mean Overpass refuses this machine for now: stop rather than fail every city left. */
+const MAX_FAILURES_IN_A_ROW = 5;
+/** Cities already pruned, so a run after an interruption asks Overpass only for the rest. */
+const DONE_FILE = join(tmpdir(), "cityfil-pruned-footways.json");
 
 type City = { osmRelationId: number; name: string; west: number; south: number; east: number; north: number };
 
@@ -38,19 +46,31 @@ async function main() {
     `);
     console.log(`${cities.length} cities with footway connectors${dryRun ? " (dry run: nothing is deleted)" : ""}`);
 
+    const done = new Set<number>(
+      existsSync(DONE_FILE) ? (JSON.parse(readFileSync(DONE_FILE, "utf8")) as number[]) : [],
+    );
+    const queue = cities.filter((city) => !done.has(city.osmRelationId));
+    console.log(`${cities.length - queue.length} already pruned, ${queue.length} to go`);
+
     let removed = 0;
     let failed = 0;
-    const queue = [...cities];
+    let failuresInARow = 0;
     async function worker() {
-      for (let city = queue.shift(); city; city = queue.shift()) {
+      for (let city = queue.shift(); city && failuresInARow < MAX_FAILURES_IN_A_ROW; city = queue.shift()) {
         try {
           const wayIds = await overpass.fetchDuplicateFootwayIds(city);
           const statement = pruneConnectorWaysSql(city.osmRelationId, wayIds);
           const segments = wayIds.length === 0 ? 0 : await deleteSegments(statement);
           removed += segments;
+          failuresInARow = 0;
+          if (!dryRun) {
+            done.add(city.osmRelationId);
+            writeFileSync(DONE_FILE, JSON.stringify([...done]));
+          }
           console.log(`${city.name}: ${segments} segments from ${wayIds.length} sidewalk and crossing ways`);
         } catch (error) {
           failed += 1;
+          failuresInARow += 1;
           console.error(`${city.name}: ${error instanceof Error ? error.message : String(error)} (run again later)`);
         }
       }
@@ -71,7 +91,11 @@ async function main() {
     }
 
     await Promise.all(Array.from({ length: WORKERS }, worker));
-    console.log(`Done: ${removed} segments ${dryRun ? "would go" : "removed"}, ${failed} cities failed`);
+    if (failuresInARow >= MAX_FAILURES_IN_A_ROW)
+      console.error("Overpass refuses every request: stopped, run again later");
+    console.log(
+      `Done: ${removed} segments ${dryRun ? "would go" : "removed"}, ${failed} failed, ${queue.length} not tried`,
+    );
   } finally {
     await database.$client.end();
   }
