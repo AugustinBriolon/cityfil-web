@@ -172,6 +172,7 @@ describe("street reports in PostGIS", () => {
       cityName: "Squareville",
       streetName: "Main Street",
       comment: "Closed gate",
+      reporterId: ada.id,
       reporterName: "Runner 1",
       lat: NEAR_MAIN.lat,
       lng: NEAR_MAIN.lng,

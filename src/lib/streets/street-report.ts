@@ -29,13 +29,25 @@ export type PendingStreetReport = {
   cityName: string | null;
   streetName: string | null;
   comment: string | null;
+  /** Opens the reporter's account in the admin console. */
+  reporterId: string;
   reporterName: string;
+  /** The OSM way reported: what openstreetmap.org highlights. */
+  osmWayId: number;
   createdAt: Date;
   lat: number;
   lng: number;
 };
 
-/** The tapped point on openstreetmap.org. Coordinates only: nothing about the runner leaves in the address. */
-export function openStreetMapPointUrl({ lat, lng }: { lat: number; lng: number }): string {
-  return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=19/${lat}/${lng}`;
+/** The reported street itself, highlighted on openstreetmap.org: its name, kind of way and access tags. */
+export function openStreetMapWayUrl({ osmWayId }: { osmWayId: number }): string {
+  return `https://www.openstreetmap.org/way/${osmWayId}`;
+}
+
+/**
+ * The tapped point from above, on Google Maps' satellite view: a gate, a fence or a private courtyard shows there,
+ * not on a street map. Coordinates only: nothing about the runner leaves in the address.
+ */
+export function satelliteViewUrl({ lat, lng }: { lat: number; lng: number }): string {
+  return `https://www.google.com/maps/@?api=1&map_action=map&center=${lat},${lng}&zoom=20&basemap=satellite`;
 }
