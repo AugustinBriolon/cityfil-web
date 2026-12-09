@@ -3,6 +3,7 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 
 import { communityShare, isCityIndexable, runsToFinish, streetListKind } from "@/lib/cities/city-page-model";
+import type { CityGuide } from "@/lib/cities/city-guide";
 import { departmentOf, type Department } from "@/lib/cities/departments";
 import type { RouteKilometres } from "@/lib/cities/city-routes";
 import type {
@@ -15,6 +16,8 @@ import type {
 } from "@/server/repositories/public-city-repository";
 import type { PublicCityBoard } from "@/server/services/conquest-service";
 import { getServices } from "@/server/services";
+
+import { readCityGuide } from "./city-guides";
 
 /** City pages change when runners run: a day is fresh enough, and keeps public traffic off the database. */
 const ONE_DAY_SECONDS = 86_400;
@@ -37,6 +40,8 @@ export type CityPageData = {
   streets: { kind: "neverRun" | "longest"; items: PublicStreet[] };
   neighbours: CityNeighbour[];
   board: PublicCityBoard;
+  /** A local runner's guide to the city, when one is written. */
+  guide: CityGuide | null;
 };
 
 const toListing = (city: PublicCity): CityListing => ({
@@ -53,9 +58,9 @@ export const listCityPages = unstable_cache(
   CACHE,
 );
 
-/** Everything a city page shows, or null for a slug no city holds. */
-export const loadCityPage = unstable_cache(
-  async (slug: string): Promise<CityPageData | null> => {
+/** The database part of a city page, cached a day. */
+const loadCityFigures = unstable_cache(
+  async (slug: string): Promise<Omit<CityPageData, "guide"> | null> => {
     const { publicCities, conquest } = getServices();
     const city = await publicCities.findBySlug(slug);
     if (!city) return null;
@@ -78,6 +83,15 @@ export const loadCityPage = unstable_cache(
   ["city-page"],
   CACHE,
 );
+
+/**
+ * Everything a city page shows, or null for a slug no city holds. The guide is read from disk on each render, out
+ * of the data cache, which outlives deploys: a guide pushed today shows with the next deploy, not a day later.
+ */
+export async function loadCityPage(slug: string): Promise<CityPageData | null> {
+  const figures = await loadCityFigures(slug);
+  return figures && { ...figures, guide: await readCityGuide(figures.city.slug) };
+}
 
 /** The city's streets as an SVG path, for its map image. */
 export const loadCityStreetMap = unstable_cache(

@@ -53,6 +53,8 @@ export function cityCopy({ city, communityShare, runsToFinish }: CityPageData) {
     ],
     factsCaption: `Les rues de ${city.name} en chiffres`,
     mapTitle: `Les rues de ${city.name}`,
+    guideTitle: `Où courir à ${city.name}`,
+    guideByline: (author: string, updated: string) => `Par ${author}, mis à jour le ${formatLongDate(updated, "fr")}`,
     routesTitle: `Parcours running à ${city.name}`,
     routesBody: `Trois boucles prêtes à courir, par les rues de ${city.name}, avec leur fichier GPX pour ta montre.`,
     routes: ROUTE_KILOMETRES.map((distance) => ({

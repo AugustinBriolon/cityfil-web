@@ -56,6 +56,26 @@ export function CityPage({ data, webAppHref }: { data: CityPageData; webAppHref:
         </tbody>
       </table>
 
+      {data.guide && (
+        <section aria-labelledby="guide" className="flex flex-col gap-4">
+          <h2 id="guide" className={PROSE_SECTION_TITLE}>
+            {copy.guideTitle}
+          </h2>
+          {data.guide.blocks.map((block, index) =>
+            block.kind === "heading" ? (
+              <h3 key={index} className="text-lg font-semibold tracking-tight">
+                {block.text}
+              </h3>
+            ) : (
+              <p key={index} className={PROSE_BODY}>
+                {block.text}
+              </p>
+            ),
+          )}
+          <p className="text-xs text-muted-foreground">{copy.guideByline(data.guide.author, data.guide.updated)}</p>
+        </section>
+      )}
+
       <section aria-labelledby="carte" className="flex flex-col gap-4">
         <h2 id="carte" className={PROSE_SECTION_TITLE}>
           {copy.mapTitle}

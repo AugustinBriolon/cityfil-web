@@ -35,6 +35,7 @@ const data: CityPageData = {
     conqueror: null,
     keeper: null,
   },
+  guide: null,
 };
 
 describe("CityPage", () => {
@@ -66,6 +67,25 @@ describe("CityPage", () => {
       "href",
       "/fr/courir/departement/hauts-de-seine-92",
     );
+  });
+
+  it("shows a local guide, signed and dated, only when one is written", () => {
+    const { unmount } = render(<CityPage data={data} webAppHref="/globe" />);
+    expect(screen.queryByRole("heading", { name: "Où courir à Colombes" })).toBeNull();
+    unmount();
+
+    const guide = {
+      author: "Augustin",
+      updated: "2026-12-09",
+      blocks: [
+        { kind: "heading" as const, text: "Les quais" },
+        { kind: "paragraph" as const, text: "Plats et éclairés." },
+      ],
+    };
+    render(<CityPage data={{ ...data, guide }} webAppHref="/globe" />);
+    expect(screen.getByRole("heading", { level: 2, name: "Où courir à Colombes" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 3, name: "Les quais" })).toBeInTheDocument();
+    expect(screen.getByText("Par Augustin, mis à jour le 9 décembre 2026")).toBeInTheDocument();
   });
 
   it("leads to the three suggested loops", () => {

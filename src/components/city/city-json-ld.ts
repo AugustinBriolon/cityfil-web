@@ -30,7 +30,7 @@ export function breadcrumbJsonLd(crumbs: Crumb[]) {
 }
 
 /** The page as schema.org: the place, its street figures as a dataset, the FAQ and the breadcrumb. */
-export function cityJsonLd({ city }: CityPageData, copy: CityCopy) {
+export function cityJsonLd({ city, guide }: CityPageData, copy: CityCopy) {
   const url = `${SITE_URL}${cityPath(city.slug)}`;
   return {
     "@context": "https://schema.org",
@@ -44,6 +44,7 @@ export function cityJsonLd({ city }: CityPageData, copy: CityCopy) {
         inLanguage: "fr",
         dateModified: city.updatedAt,
         about: { "@id": `${url}#ville` },
+        ...(guide ? { author: { "@type": "Person", name: guide.author } } : {}),
       },
       {
         "@type": "City",
