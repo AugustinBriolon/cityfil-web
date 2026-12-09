@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { BackLink } from "@/components/app/back-link";
 import { JsonLd } from "@/components/app/json-ld";
+import { PROSE_LINK, PROSE_SECTION_TITLE } from "@/components/app/prose";
 import { AppStoreButton } from "@/components/brand/app-store-button";
 import { CityfilLogo } from "@/components/brand/cityfil-logo";
 import { FounderQuote } from "@/components/brand/founder-quote";
@@ -11,9 +12,6 @@ import { formatLongDate } from "@/lib/format";
 import { COMPARED_APPS, COMPARISON_CHECKED_ON, comparisonCopy, comparisonSources } from "./comparison";
 import { comparisonJsonLd } from "./comparison-json-ld";
 
-const LINK_CLASS =
-  "text-foreground underline underline-offset-4 outline-none hover:text-ember focus-visible:ring-2 focus-visible:ring-ring";
-const SECTION_TITLE = "text-2xl font-semibold tracking-tight";
 const CELL = "border-t border-border px-4 py-3 text-left align-top";
 
 /** An honest comparison with the other every-street apps, Cityfil's limits included. */
@@ -36,7 +34,7 @@ export function ComparePage({ locale }: { locale: LandingLocale }) {
           {copy.checked.before}
           <time dateTime={COMPARISON_CHECKED_ON}>{formatLongDate(COMPARISON_CHECKED_ON, locale)}</time>
           {copy.checked.after}{" "}
-          <Link href={copy.other.href} hrefLang={copy.other.hrefLang} lang={copy.other.hrefLang} className={LINK_CLASS}>
+          <Link href={copy.other.href} hrefLang={copy.other.hrefLang} lang={copy.other.hrefLang} className={PROSE_LINK}>
             {copy.other.label}
           </Link>
         </p>
@@ -47,7 +45,7 @@ export function ComparePage({ locale }: { locale: LandingLocale }) {
       </div>
 
       <section aria-labelledby="table" className="flex flex-col gap-4">
-        <h2 id="table" className={SECTION_TITLE}>
+        <h2 id="table" className={PROSE_SECTION_TITLE}>
           {copy.tableTitle}
         </h2>
         {/* Four columns of sentences cannot fit a phone: the table scrolls sideways inside its own box. */}
@@ -87,7 +85,7 @@ export function ComparePage({ locale }: { locale: LandingLocale }) {
       </section>
 
       <section aria-labelledby="picks" className="flex max-w-3xl flex-col gap-4">
-        <h2 id="picks" className={SECTION_TITLE}>
+        <h2 id="picks" className={PROSE_SECTION_TITLE}>
           {copy.picksTitle}
         </h2>
         <ul className="flex flex-col gap-3 text-base leading-relaxed text-muted-foreground">
@@ -100,7 +98,7 @@ export function ComparePage({ locale }: { locale: LandingLocale }) {
       </section>
 
       <section aria-labelledby="limits" className="flex max-w-3xl flex-col gap-4">
-        <h2 id="limits" className={SECTION_TITLE}>
+        <h2 id="limits" className={PROSE_SECTION_TITLE}>
           {copy.limitsTitle}
         </h2>
         <ul className="flex list-disc flex-col gap-2 pl-5 text-base leading-relaxed text-muted-foreground">
@@ -111,13 +109,13 @@ export function ComparePage({ locale }: { locale: LandingLocale }) {
       </section>
 
       <section aria-labelledby="sources" className="flex max-w-3xl flex-col gap-4">
-        <h2 id="sources" className={SECTION_TITLE}>
+        <h2 id="sources" className={PROSE_SECTION_TITLE}>
           {copy.sourcesTitle}
         </h2>
         <ul className="flex flex-col gap-2 text-base text-muted-foreground">
           {comparisonSources(locale).map(({ label, href }) => (
             <li key={href}>
-              <a href={href} className={LINK_CLASS}>
+              <a href={href} className={PROSE_LINK}>
                 {label}
               </a>
             </li>
