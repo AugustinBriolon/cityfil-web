@@ -74,6 +74,7 @@ const touches = (box: TileBox, { coordinates }: AreaStreet) =>
 function fakeOverpass() {
   const boxes: TileBox[] = [];
   const overpass: OverpassClient = {
+    fetchIdentities: async () => [],
     fetchCity: async () => ({ ...boundary, streets }),
     fetchBoundary: async () => boundary,
     // Like Overpass: whole ways for anything touching the box, never pre-clipped.

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   buildAdminCitiesInDepartmentQuery,
+  buildIdentitiesQuery,
   buildAdminCitiesInRegionQuery,
   buildCityQuery,
   buildStreetsInBoxQuery,
@@ -66,6 +67,15 @@ describe("buildCityQuery", () => {
   });
 });
 
+describe("buildIdentitiesQuery", () => {
+  it("asks for tags and a centre only, for every relation at once", () => {
+    const query = buildIdentitiesQuery([91738, 91775]);
+    expect(query).toContain("rel(id:91738,91775)");
+    expect(query).toContain("out tags center");
+    expect(query).not.toContain("geom");
+  });
+});
+
 describe("buildAdminCitiesInDepartmentQuery", () => {
   it("scopes admin_level 8 communes to one INSEE department", () => {
     const query = buildAdminCitiesInDepartmentQuery("92");
@@ -86,6 +96,27 @@ describe("buildAdminCitiesInRegionQuery", () => {
 });
 
 describe("createOverpassClient", () => {
+  it("reads many cities' INSEE code and country from one light answer", async () => {
+    const { client } = setup(
+      jsonResponse({
+        elements: [
+          {
+            type: "relation",
+            id: 91775,
+            tags: { name: "La Garenne-Colombes", "ref:INSEE": "92035" },
+            center: { lat: 48.906, lon: 2.245 },
+          },
+          { type: "relation", id: 47811, tags: { name: "Amsterdam" }, center: { lat: 52.37, lon: 4.89 } },
+        ],
+      }),
+    );
+
+    await expect(client.fetchIdentities([91775, 47811])).resolves.toEqual([
+      { osmRelationId: 91775, name: "La Garenne-Colombes", inseeCode: "92035", countryCode: "FR" },
+      { osmRelationId: 47811, name: "Amsterdam", inseeCode: null, countryCode: "NL" },
+    ]);
+  });
+
   it("maps the boundary and streets to [longitude, latitude] lines", async () => {
     const { client, fetchMock } = setup(jsonResponse(cityResponse));
 

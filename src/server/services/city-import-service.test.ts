@@ -18,6 +18,7 @@ describe("createCityImportService", () => {
   it("marks that city's runs pending before replacing streets, then rematches a batch", async () => {
     const calls: string[] = [];
     const overpass: OverpassClient = {
+      fetchIdentities: async () => [],
       fetchCity: vi.fn().mockResolvedValue(city),
       fetchBoundary: vi.fn(),
       fetchStreetsInBox: vi.fn(),

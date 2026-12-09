@@ -88,6 +88,8 @@ export type OverpassClient = {
   fetchBoundary: (osmRelationId: number) => Promise<AreaBoundary>;
   /** Fetches the runnable streets touching a box, whole (the caller clips them). */
   fetchStreetsInBox: (box: TileBox) => Promise<AreaStreet[]>;
+  /** Name, INSEE code and country of many boundary relations in one light request (tags and centre only). */
+  fetchIdentities: (osmRelationIds: readonly number[]) => Promise<AreaIdentity[]>;
   /** Fetches admin_level=8 boundaries inside Île-de-France (no streets — catalog seed). */
   fetchAdminCitiesInRegion: (regionRelationId: number) => Promise<CatalogCityBoundary[]>;
 };
@@ -99,6 +101,31 @@ type OverpassClientConfig = {
 };
 
 const STREET_FILTER = `["highway"~"^(${PLAN_HIGHWAY_TYPES.join("|")})$"]["area"!="yes"]["access"!~"^(private|no)$"]`;
+
+/** A boundary relation's public identity, without its geometry. */
+export type AreaIdentity = {
+  osmRelationId: number;
+  name: string;
+  inseeCode: string | null;
+  countryCode: string | null;
+};
+
+const identityResponseSchema = z.object({
+  elements: z.array(
+    z.object({
+      type: z.string(),
+      id: z.number(),
+      tags: z.record(z.string(), z.string()).default({}),
+      center: latLonSchema.optional(),
+    }),
+  ),
+});
+
+export function buildIdentitiesQuery(osmRelationIds: readonly number[]): string {
+  return `[out:json][timeout:90];
+rel(id:${osmRelationIds.join(",")});
+out tags center;`;
+}
 
 export function buildCityQuery(osmRelationId: number): string {
   return `[out:json][timeout:120];
@@ -270,6 +297,22 @@ export function createOverpassClient({
     async fetchBoundary(osmRelationId) {
       const response = cityFetchResponseSchema.parse(await query(buildBoundaryQuery(osmRelationId)));
       return toAreaBoundary(osmRelationId, response);
+    },
+    async fetchIdentities(osmRelationIds) {
+      if (osmRelationIds.length === 0) return [];
+      const response = identityResponseSchema.parse(await query(buildIdentitiesQuery(osmRelationIds)));
+      return response.elements.flatMap((element) =>
+        element.type === "relation"
+          ? [
+              {
+                osmRelationId: element.id,
+                name: element.tags.name ?? String(element.id),
+                inseeCode: element.tags["ref:INSEE"] ?? null,
+                countryCode: element.center ? iso1A2Code([element.center.lon, element.center.lat]) : null,
+              },
+            ]
+          : [],
+      );
     },
     async fetchStreetsInBox(box) {
       return toAreaStreets(cityFetchResponseSchema.parse(await query(buildStreetsInBoxQuery(box))));

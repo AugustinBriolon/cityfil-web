@@ -60,6 +60,7 @@ function harness({
     finishTiledImport: vi.fn(async () => ({ segmentCount: 10, streetLengthMeters: 1000 })),
   };
   const overpass: OverpassClient = {
+    fetchIdentities: async () => [],
     fetchCity: vi.fn(),
     fetchBoundary: vi.fn(async () => COLOMBES),
     fetchStreetsInBox: vi.fn(async () => []),
