@@ -88,6 +88,8 @@ export type OverpassClient = {
   fetchBoundary: (osmRelationId: number) => Promise<AreaBoundary>;
   /** Fetches the runnable streets touching a box, whole (the caller clips them). */
   fetchStreetsInBox: (box: TileBox) => Promise<AreaStreet[]>;
+  /** Every commune of a French département with its population (tags only, no geometry). */
+  fetchCommunes: (departmentCode: string) => Promise<Commune[]>;
   /** Name, INSEE code and country of many boundary relations in one light request (tags and centre only). */
   fetchIdentities: (osmRelationIds: readonly number[]) => Promise<AreaIdentity[]>;
   /** Fetches admin_level=8 boundaries inside Île-de-France (no streets — catalog seed). */
@@ -101,6 +103,23 @@ type OverpassClientConfig = {
 };
 
 const STREET_FILTER = `["highway"~"^(${PLAN_HIGHWAY_TYPES.join("|")})$"]["area"!="yes"]["access"!~"^(private|no)$"]`;
+
+/** A French commune as OSM tags it; `population` is null when the tag is missing or unreadable. */
+export type Commune = { osmRelationId: number; name: string; inseeCode: string | null; population: number | null };
+
+export function buildCommunesQuery(departmentCode: string): string {
+  // A prefix, not an equality: the Rhône is split into "69D" and the Métropole de Lyon "69M".
+  return `[out:json][timeout:120];
+area["ref:INSEE"~"^${departmentCode}"]["admin_level"="6"]->.dep;
+rel(area.dep)["boundary"="administrative"]["admin_level"="8"];
+out tags;`;
+}
+
+/** "12 345" or "12345" to 12345; anything else to null. */
+export function parsePopulation(value: string | undefined): number | null {
+  const digits = value?.replace(/[\s\u00a0\u202f]/g, "");
+  return digits && /^\d+$/.test(digits) ? Number(digits) : null;
+}
 
 /** A boundary relation's public identity, without its geometry. */
 export type AreaIdentity = {
@@ -298,6 +317,23 @@ export function createOverpassClient({
       const response = cityFetchResponseSchema.parse(await query(buildBoundaryQuery(osmRelationId)));
       return toAreaBoundary(osmRelationId, response);
     },
+    async fetchCommunes(departmentCode) {
+      if (!/^(\d{2,3}|2[AB])$/.test(departmentCode)) throw new Error(`Not a département code: ${departmentCode}`);
+      const response = identityResponseSchema.parse(await query(buildCommunesQuery(departmentCode)));
+      return response.elements.flatMap((element) =>
+        element.type === "relation"
+          ? [
+              {
+                osmRelationId: element.id,
+                name: element.tags.name ?? String(element.id),
+                inseeCode: element.tags["ref:INSEE"] ?? null,
+                population: parsePopulation(element.tags.population),
+              },
+            ]
+          : [],
+      );
+    },
+
     async fetchIdentities(osmRelationIds) {
       if (osmRelationIds.length === 0) return [];
       const response = identityResponseSchema.parse(await query(buildIdentitiesQuery(osmRelationIds)));

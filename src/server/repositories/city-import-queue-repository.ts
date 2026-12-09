@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 
+import { BULK_IMPORTS_PER_DAY } from "@/lib/cities/bulk-import";
 import type { Database } from "@/server/db/client";
 
 export type CityImportJob = {
@@ -56,6 +57,16 @@ const STALE_IMPORTING_INTERVAL = sql`interval '10 minutes'`;
 /** Longer than any hop can live (the pipeline route's maxDuration): past this, nothing is driving the job. */
 const STALLED_INTERVAL = sql`interval '6 minutes'`;
 const EXHAUSTED_REST_INTERVAL = sql`interval '1 hour'`;
+
+/**
+ * A job may run now: a runner's always; a bulk one (negative priority, ADR 0041) only while fewer than
+ * {@link BULK_IMPORTS_PER_DAY} cities started importing in the last day. The queue deletes finished jobs, so the
+ * count reads `areas`, whose row is written when an import starts.
+ */
+const MAY_RUN_NOW = sql`(
+  priority >= 0
+  OR (SELECT count(*) FROM areas WHERE created_at > now() - interval '1 day') < ${BULK_IMPORTS_PER_DAY}
+)`;
 
 export function createCityImportQueueRepository(database: Database): CityImportQueueRepository {
   return {
@@ -117,6 +128,7 @@ export function createCityImportQueueRepository(database: Database): CityImportQ
             SELECT osm_relation_id
             FROM city_import_queue
             WHERE (status = 'pending' OR (status = 'failed' AND attempts < ${MAX_ATTEMPTS}))
+              AND ${MAY_RUN_NOW}
               AND (SELECT count(*) FROM city_import_queue WHERE status = 'importing') < ${MAX_CONCURRENT_IMPORTS}
             ORDER BY priority DESC, created_at
             FOR UPDATE SKIP LOCKED
@@ -175,7 +187,7 @@ export function createCityImportQueueRepository(database: Database): CityImportQ
       const [row] = await database.execute<{ remaining: number }>(sql`
         SELECT count(*)::int AS remaining
         FROM city_import_queue
-        WHERE status = 'pending' OR (status = 'failed' AND attempts < ${MAX_ATTEMPTS})
+        WHERE (status = 'pending' OR (status = 'failed' AND attempts < ${MAX_ATTEMPTS})) AND ${MAY_RUN_NOW}
       `);
       return (row?.remaining ?? 0) > 0;
     },

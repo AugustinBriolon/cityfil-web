@@ -75,6 +75,7 @@ function fakeOverpass() {
   const boxes: TileBox[] = [];
   const overpass: OverpassClient = {
     fetchIdentities: async () => [],
+    fetchCommunes: async () => [],
     fetchCity: async () => ({ ...boundary, streets }),
     fetchBoundary: async () => boundary,
     // Like Overpass: whole ways for anything touching the box, never pre-clipped.

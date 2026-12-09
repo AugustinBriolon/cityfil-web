@@ -107,6 +107,9 @@ const DEPARTMENT_NAMES: Record<string, string> = {
 
 export type Department = { code: string; name: string; slug: string };
 
+/** Every département's INSEE code, mainland, Corsica and overseas. */
+export const DEPARTMENT_CODES = Object.keys(DEPARTMENT_NAMES);
+
 function toDepartment(code: string, name: string): Department {
   return { code, name, slug: `${slugify(name)}-${code.toLowerCase()}` };
 }

@@ -61,6 +61,7 @@ function harness({
   };
   const overpass: OverpassClient = {
     fetchIdentities: async () => [],
+    fetchCommunes: async () => [],
     fetchCity: vi.fn(),
     fetchBoundary: vi.fn(async () => COLOMBES),
     fetchStreetsInBox: vi.fn(async () => []),

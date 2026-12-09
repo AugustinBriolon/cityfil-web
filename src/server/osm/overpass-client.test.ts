@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   buildAdminCitiesInDepartmentQuery,
+  buildCommunesQuery,
   buildIdentitiesQuery,
+  parsePopulation,
   buildAdminCitiesInRegionQuery,
   buildCityQuery,
   buildStreetsInBoxQuery,
@@ -67,6 +69,22 @@ describe("buildCityQuery", () => {
   });
 });
 
+describe("communes", () => {
+  it("asks a département's communes for their tags only", () => {
+    const query = buildCommunesQuery("92");
+    expect(query).toContain('area["ref:INSEE"~"^92"]["admin_level"="6"]');
+    expect(query).toContain('["admin_level"="8"]');
+    expect(query).toContain("out tags;");
+  });
+
+  it("reads populations written with or without spaces", () => {
+    expect(parsePopulation("86 534")).toBe(86534);
+    expect(parsePopulation("29028")).toBe(29028);
+    expect(parsePopulation("environ 3000")).toBeNull();
+    expect(parsePopulation(undefined)).toBeNull();
+  });
+});
+
 describe("buildIdentitiesQuery", () => {
   it("asks for tags and a centre only, for every relation at once", () => {
     const query = buildIdentitiesQuery([91738, 91775]);
@@ -96,6 +114,22 @@ describe("buildAdminCitiesInRegionQuery", () => {
 });
 
 describe("createOverpassClient", () => {
+  it("lists a département's communes with their population", async () => {
+    const { client } = setup(
+      jsonResponse({
+        elements: [
+          { type: "relation", id: 91738, tags: { name: "Colombes", "ref:INSEE": "92025", population: "86534" } },
+          { type: "relation", id: 1, tags: { name: "Sans population" } },
+        ],
+      }),
+    );
+    await expect(client.fetchCommunes("92")).resolves.toEqual([
+      { osmRelationId: 91738, name: "Colombes", inseeCode: "92025", population: 86534 },
+      { osmRelationId: 1, name: "Sans population", inseeCode: null, population: null },
+    ]);
+    await expect(client.fetchCommunes('92"];rel(1);out;')).rejects.toThrow("Not a département code");
+  });
+
   it("reads many cities' INSEE code and country from one light answer", async () => {
     const { client } = setup(
       jsonResponse({

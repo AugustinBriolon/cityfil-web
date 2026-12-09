@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
+import { BULK_IMPORT_PRIORITY, BULK_IMPORTS_PER_DAY } from "@/lib/cities/bulk-import";
 import {
   createCityImportQueueRepository,
   MAX_CONCURRENT_IMPORTS,
@@ -81,5 +82,25 @@ describe("city import queue limits", () => {
 
     await expect(importQueue.hasImportSlot()).resolves.toBe(true);
     await expect(importQueue.claimNext()).resolves.not.toBeNull();
+  });
+
+  it("holds bulk imports once a day's worth has started, never a runner's city", async () => {
+    await importQueue.enqueueMissing([{ osmRelationId: 50, name: "Bulk", priority: BULK_IMPORT_PRIORITY }]);
+    await database.$client`
+      INSERT INTO areas (osm_relation_id, name, admin_level, boundary, street_length_meters)
+      SELECT 1000 + n, 'Imported ' || n, 8,
+             ST_Multi(ST_MakeEnvelope(n, 0, n + 0.5, 0.5, 4326)), 1
+      FROM generate_series(1, ${BULK_IMPORTS_PER_DAY}) AS n
+    `;
+    await expect(importQueue.hasWork()).resolves.toBe(false);
+    await expect(importQueue.claimNext()).resolves.toBeNull();
+
+    await importQueue.enqueueMissing([{ osmRelationId: 60, name: "Runner's city", priority: 1 }]);
+    await expect(importQueue.claimNext()).resolves.toMatchObject({ osmRelationId: 60 });
+  });
+
+  it("runs bulk imports while the day's budget lasts", async () => {
+    await importQueue.enqueueMissing([{ osmRelationId: 50, name: "Bulk", priority: BULK_IMPORT_PRIORITY }]);
+    await expect(importQueue.claimNext()).resolves.toMatchObject({ osmRelationId: 50 });
   });
 });
