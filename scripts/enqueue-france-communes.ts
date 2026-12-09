@@ -19,6 +19,12 @@ const GB = 1024 ** 3;
 /** Public Overpass instances shed load for minutes at a time: wait longer each time before giving up. */
 const DEPARTMENT_RETRY_WAITS_MS = [30_000, 60_000, 120_000, 240_000];
 
+/**
+ * Overseas départements (971 to 976) are left out: OSM models them as regions, not as the level-6 areas the query
+ * reads, so it finds no commune there (about twenty communes of 20,000+ residents; to add with their own query).
+ */
+const MAINLAND_DEPARTMENT_CODES = DEPARTMENT_CODES.filter((code) => code.length === 2);
+
 /** Départements already read, kept between runs: a failure halfway no longer means starting over. `--refresh` ignores it. */
 const CACHE_FILE = join(tmpdir(), "cityfil-communes-cache.json");
 
@@ -70,7 +76,7 @@ async function main() {
   const communes: Commune[] = [];
   const only = process.argv.includes("--only") ? process.argv[process.argv.indexOf("--only") + 1]!.split(",") : null;
   const cache = loadCache();
-  for (const code of only ?? DEPARTMENT_CODES) {
+  for (const code of only ?? MAINLAND_DEPARTMENT_CODES) {
     if (cache[code]) {
       communes.push(...cache[code]);
       console.log(`${code}: ${cache[code].length} communes (from the cache)`);
