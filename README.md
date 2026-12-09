@@ -76,6 +76,13 @@ scripts/seed-review-account.ts --confirm`: runs planned on real streets in two c
   profile is public. Shared pages and cards speak the sender's language (`?lang=fr|en`), and with the iOS app
   installed `/share/*` and `/invite/*` links open the app (`/.well-known/apple-app-site-association`;
   [ADR 0032](docs/adr/0032-share-links-open-the-app-in-the-sender-s-language.md)).
+- Global board, profiles and badges ([ADR 0044](docs/adr/0044-global-ranking-on-unique-street-km-runner-profiles-and-badges.md)):
+  `GET /api/mobile/rankings` ranks every runner on unique street km (`?board=season`, the default: new streets this
+  UTC month; `alltime`; `?scope=rivals`: you and your rivals from any city). A line carries a `profileId` only when
+  you may open it: yourself, public profiles and your rivals. `GET /api/mobile/runners/:profileId` returns stats,
+  ranks, titles held and badges, with the same 404 for a hidden runner and a missing one. `GET
+  /api/mobile/badges/conquest/:areaId` gives the street path a Conquest badge draws. Figures live in `runner_stats`
+  and `runner_badges`, refreshed after each coverage match; `pnpm stats:backfill` rebuilds them.
 - First Strava import returns after one activity page so the globe can draw traces immediately; remaining pages
   and OpenStreetMap street imports continue in `after()` hops, with the runner's cities jumping the import queue.
   When that work finishes, a push goes to every device the runner registered (`POST /api/mobile/push-devices`,
