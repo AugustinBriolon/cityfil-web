@@ -1,4 +1,11 @@
-import { conquestSizeClass, nextBadges, parseBadgeId, type BadgeFamily, type NextBadge } from "@/lib/conquest/badges";
+import {
+  conquestSizeClass,
+  nextBadges,
+  parseBadgeId,
+  tierCount,
+  type BadgeFamily,
+  type NextBadge,
+} from "@/lib/conquest/badges";
 import { keeperSeason, pickCityTitles } from "@/lib/conquest/city-titles";
 import { rankDescending } from "@/lib/conquest/ranking";
 import { rankRunnersByMeters, type RankedRunnerMeters, type RunnerMeters } from "@/lib/conquest/runner-score";
@@ -46,6 +53,8 @@ export type ProfileBadge = {
   id: string;
   family: BadgeFamily;
   tier: number;
+  /** Tiers in the family, for the client's material scale. */
+  tierCount: number;
   unlockedAt: string;
   seasonId: string | null;
   areaId: number | null;
@@ -148,7 +157,7 @@ export function createRunnerBoardService({
     const toBadge = async (row: { badgeId: string; unlockedAt: Date }): Promise<ProfileBadge | null> => {
       const parsed = parseBadgeId(row.badgeId);
       if (!parsed) return null;
-      const base = { id: row.badgeId, unlockedAt: row.unlockedAt.toISOString() };
+      const base = { id: row.badgeId, unlockedAt: row.unlockedAt.toISOString(), tierCount: tierCount(parsed.family) };
       if (parsed.family !== "conquest") return { ...base, ...parsed, areaId: null, cityName: null };
       const city = await coverage.findCityOnProfile(userId, parsed.areaId);
       return {

@@ -147,9 +147,9 @@ describe("createRunnerBoardService", () => {
         stats: { uniqueMeters: 480_000, seasonId: "2026-12", seasonMeters: 9_000 },
         ranks: { season: { rank: 1, total: 2 }, alltime: { rank: 1, total: 2 } },
         nextBadges: [
-          { family: "explorer", tier: 5, threshold: 500, value: 480 },
-          { family: "season", tier: 1, threshold: 15, value: 9 },
-          { family: "communes", tier: 0, threshold: 5, value: 3 },
+          { family: "explorer", tier: 5, tierCount: 8, threshold: 500, value: 480 },
+          { family: "season", tier: 1, tierCount: 3, threshold: 15, value: 9 },
+          { family: "communes", tier: 0, tierCount: 5, threshold: 5, value: 3 },
         ],
         titles: [
           { areaId: RENNES, cityName: "Rennes", title: "founder" },
@@ -157,8 +157,14 @@ describe("createRunnerBoardService", () => {
         ],
       });
       expect(profile!.badges).toEqual([
-        expect.objectContaining({ id: "explorer:250", family: "explorer", tier: 4, areaId: null }),
-        expect.objectContaining({ id: `conquest:${RENNES}`, family: "conquest", tier: 2, cityName: "Rennes" }),
+        expect.objectContaining({ id: "explorer:250", family: "explorer", tier: 4, tierCount: 8, areaId: null }),
+        expect.objectContaining({
+          id: `conquest:${RENNES}`,
+          family: "conquest",
+          tier: 2,
+          tierCount: 4,
+          cityName: "Rennes",
+        }),
         expect.objectContaining({ id: "season:2026-12:5", family: "season", tier: 0, seasonId: "2026-12" }),
       ]);
     });

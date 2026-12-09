@@ -27,6 +27,11 @@ export type BadgeStats = {
   completedCities: ReadonlyArray<{ areaId: number; streetLengthMeters: number }>;
 };
 
+/** How many tiers a family has, so a client can place a tier on its material scale without its own copy. */
+export function tierCount(family: BadgeFamily): number {
+  return family === "conquest" ? CONQUEST_SIZE_CLASS_KM.length + 1 : BADGE_TIERS[family].length;
+}
+
 export function conquestSizeClass(streetLengthMeters: number): number {
   const index = CONQUEST_SIZE_CLASS_KM.findIndex((upperKm) => streetLengthMeters < upperKm * 1_000);
   return index === -1 ? CONQUEST_SIZE_CLASS_KM.length : index;
@@ -75,7 +80,13 @@ export function parseBadgeId(id: string): ParsedBadgeId | null {
 }
 
 /** The tier a runner is working towards in a family, and how far along they are; null once the top tier is held. */
-export type NextBadge = { family: keyof typeof BADGE_TIERS; tier: number; threshold: number; value: number };
+export type NextBadge = {
+  family: keyof typeof BADGE_TIERS;
+  tier: number;
+  tierCount: number;
+  threshold: number;
+  value: number;
+};
 
 /** The next tier of each tiered family, so the app shows progress without its own copy of the thresholds. */
 export function nextBadges(stats: Pick<BadgeStats, "uniqueMeters" | "communesExplored" | "season">): NextBadge[] {
@@ -87,6 +98,7 @@ export function nextBadges(stats: Pick<BadgeStats, "uniqueMeters" | "communesExp
   return (Object.keys(values) as Array<keyof typeof BADGE_TIERS>).flatMap((family) => {
     const value = values[family];
     const tier = BADGE_TIERS[family].findIndex((threshold) => value < threshold);
-    return tier === -1 ? [] : [{ family, tier, threshold: BADGE_TIERS[family][tier]!, value }];
+    const tiers = BADGE_TIERS[family];
+    return tier === -1 ? [] : [{ family, tier, tierCount: tiers.length, threshold: tiers[tier]!, value }];
   });
 }
