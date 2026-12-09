@@ -73,6 +73,8 @@ export const stravaAccounts = pgTable("strava_accounts", {
   lastSyncedAt: timestamp({ withTimezone: true }),
   /** Next Strava activity page to fetch during the first full-history import; null when idle. */
   historySyncPage: integer(),
+  /** When Strava last refused activity access (the athlete unticked it at consent); null once a sync succeeds. */
+  activityAccessDeniedAt: timestamp({ withTimezone: true }),
   ...timestamps,
 });
 

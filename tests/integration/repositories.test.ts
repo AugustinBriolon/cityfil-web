@@ -170,6 +170,21 @@ describe("Postgres repositories", () => {
       });
     });
 
+    it("records a refusal of activity access until a sync succeeds or the athlete consents again", async () => {
+      await linkAthlete(42);
+      const deniedAt = new Date("2026-12-09T16:47:09Z");
+
+      await accounts.markActivityAccessDenied("42", deniedAt);
+      expect(await accounts.findByAthleteId("42")).toMatchObject({ activityAccessDeniedAt: deniedAt });
+
+      await accounts.updateTokens("42", tokens);
+      expect(await accounts.findByAthleteId("42")).toMatchObject({ activityAccessDeniedAt: null });
+
+      await accounts.markActivityAccessDenied("42", deniedAt);
+      await accounts.markSynced("42", new Date("2026-12-10T08:00:00Z"));
+      expect(await accounts.findByAthleteId("42")).toMatchObject({ activityAccessDeniedAt: null });
+    });
+
     it("serializes token rotations so each one sees the previous result", async () => {
       await linkAthlete(42);
       const seen: string[] = [];

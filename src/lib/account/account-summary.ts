@@ -11,6 +11,8 @@ export type AccountSummary = {
   lastSyncedAt: Date | null;
   /** True while the first full-history import is still paging through Strava. */
   historyImportRunning: boolean;
+  /** Strava refused to share the runner's activities at the last sync: nothing imports until they consent again. */
+  activityAccessDenied: boolean;
   runCount: number;
   distanceMeters: number;
   cityCount: number;
@@ -33,11 +35,15 @@ function normalize(text: string): string {
 
 const STALE_SYNC_MS = 14 * 24 * 60 * 60 * 1000;
 
-export type AccountHealth = "healthy" | "importing" | "stale" | "disconnected";
+export type AccountHealth = "healthy" | "importing" | "stale" | "no-activity-access" | "disconnected";
 
-/** What an admin should look at first: a broken Strava link, then a sync that stopped, then an import in progress. */
+/**
+ * What an admin should look at first: a broken Strava link, then activities Strava won't share, then a sync that
+ * stopped, then an import in progress.
+ */
 export function accountHealth(account: AccountSummary, now: Date = new Date()): AccountHealth {
   if (!account.stravaConnected) return "disconnected";
+  if (account.activityAccessDenied) return "no-activity-access";
   if (account.historyImportRunning) return "importing";
   if (!account.lastSyncedAt || now.getTime() - account.lastSyncedAt.getTime() > STALE_SYNC_MS) return "stale";
   return "healthy";

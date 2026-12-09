@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createServiceHarness, HARNESS_ATHLETE_ID, HARNESS_NOW } from "@tests/fakes/service-harness";
 
+import { StravaApiError } from "@/server/strava/strava-client";
+
 import { createRunSyncService } from "./run-sync-service";
 
 describe("createRunSyncService", () => {
@@ -79,6 +81,28 @@ describe("createRunSyncService", () => {
 
     await expect(service.syncRuns(harness.user.id)).rejects.toThrow("network down");
     expect((await harness.accounts.findByAthleteId(HARNESS_ATHLETE_ID))?.lastSyncedAt).toBeNull();
+  });
+
+  it("records that Strava withholds activity access, and clears it once a sync succeeds", async () => {
+    const missingAccess = new StravaApiError(401, "Authorization Error", [
+      { resource: "AccessToken", field: "activity:read_permission", code: "missing" },
+    ]);
+    harness.strava.listActivities.mockRejectedValueOnce(missingAccess);
+
+    await expect(service.syncRuns(harness.user.id)).rejects.toBe(missingAccess);
+    expect((await harness.accounts.findByAthleteId(HARNESS_ATHLETE_ID))?.activityAccessDeniedAt).toEqual(HARNESS_NOW);
+
+    await service.syncRuns(harness.user.id);
+    expect((await harness.accounts.findByAthleteId(HARNESS_ATHLETE_ID))?.activityAccessDeniedAt).toBeNull();
+  });
+
+  it("does not take an expired token for a refused activity access", async () => {
+    harness.strava.listActivities.mockRejectedValueOnce(
+      new StravaApiError(401, "Authorization Error", [{ resource: "Athlete", field: "access_token", code: "invalid" }]),
+    );
+
+    await expect(service.syncRuns(harness.user.id)).rejects.toThrow();
+    expect((await harness.accounts.findByAthleteId(HARNESS_ATHLETE_ID))?.activityAccessDeniedAt).toBeNull();
   });
 
   it("matches imported runs against street coverage", async () => {

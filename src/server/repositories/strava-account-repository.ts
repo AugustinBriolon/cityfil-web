@@ -13,6 +13,7 @@ export type StravaAccountRepository = {
     profile: Pick<User, "displayName" | "avatarUrl">,
     account: Pick<StravaAccount, "athleteId"> & StravaTokens,
   ) => Promise<User>;
+  /** Stores the tokens of a fresh Strava consent, which also lifts any earlier refusal of activity access. */
   updateTokens: (athleteId: StravaId, tokens: StravaTokens) => Promise<void>;
   /**
    * Locks the account row, hands its current tokens to `rotate` and stores what it returns, so concurrent
@@ -21,6 +22,7 @@ export type StravaAccountRepository = {
   rotateTokens: (athleteId: StravaId, rotate: (current: StravaAccount) => Promise<StravaTokens>) => Promise<boolean>;
   markSynced: (athleteId: StravaId, syncedAt: Date) => Promise<void>;
   setHistorySyncPage: (athleteId: StravaId, page: number | null) => Promise<void>;
+  markActivityAccessDenied: (athleteId: StravaId, deniedAt: Date) => Promise<void>;
 };
 
 export function createStravaAccountRepository(database: Database): StravaAccountRepository {
@@ -39,7 +41,10 @@ export function createStravaAccountRepository(database: Database): StravaAccount
       });
     },
     async updateTokens(athleteId, tokens) {
-      await database.update(stravaAccounts).set(tokens).where(eq(stravaAccounts.athleteId, athleteId));
+      await database
+        .update(stravaAccounts)
+        .set({ ...tokens, activityAccessDeniedAt: null })
+        .where(eq(stravaAccounts.athleteId, athleteId));
     },
     async rotateTokens(athleteId, rotate) {
       return database.transaction(async (transaction) => {
@@ -59,13 +64,19 @@ export function createStravaAccountRepository(database: Database): StravaAccount
     async markSynced(athleteId, syncedAt) {
       await database
         .update(stravaAccounts)
-        .set({ lastSyncedAt: syncedAt, historySyncPage: null })
+        .set({ lastSyncedAt: syncedAt, historySyncPage: null, activityAccessDeniedAt: null })
         .where(eq(stravaAccounts.athleteId, athleteId));
     },
     async setHistorySyncPage(athleteId, page) {
       await database
         .update(stravaAccounts)
         .set({ historySyncPage: page })
+        .where(eq(stravaAccounts.athleteId, athleteId));
+    },
+    async markActivityAccessDenied(athleteId, deniedAt) {
+      await database
+        .update(stravaAccounts)
+        .set({ activityAccessDeniedAt: deniedAt })
         .where(eq(stravaAccounts.athleteId, athleteId));
     },
   };

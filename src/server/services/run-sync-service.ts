@@ -2,7 +2,7 @@ import type { ActivityRepository } from "@/server/repositories/activity-reposito
 import type { CoverageRepository } from "@/server/repositories/coverage-repository";
 import type { StravaAccountRepository } from "@/server/repositories/strava-account-repository";
 import type { UserRepository } from "@/server/repositories/user-repository";
-import { STRAVA_MAX_PAGE_SIZE, type StravaClient } from "@/server/strava/strava-client";
+import { STRAVA_MAX_PAGE_SIZE, StravaApiError, type StravaClient } from "@/server/strava/strava-client";
 import { isMappableRun, toActivityRecord } from "@/server/strava/run-activity";
 
 import type { StravaTokenService } from "./strava-token-service";
@@ -68,11 +68,15 @@ export function createRunSyncService({
       for (let offset = 0; offset < pageBudget; offset++) {
         const page = startPage + offset;
         lastFetchedPage = page;
-        const batch = await strava.listActivities(accessToken, {
-          afterEpochSeconds,
-          page,
-          perPage: STRAVA_MAX_PAGE_SIZE,
-        });
+        const batch = await strava
+          .listActivities(accessToken, { afterEpochSeconds, page, perPage: STRAVA_MAX_PAGE_SIZE })
+          .catch(async (error: unknown) => {
+            // Kept on the account so the admin and the app can say why nothing imports, instead of "still syncing".
+            if (error instanceof StravaApiError && error.isActivityAccessMissing) {
+              await accounts.markActivityAccessDenied(account.athleteId, startedAt);
+            }
+            throw error;
+          });
         const runs = batch.filter(isMappableRun).map((activity) => toActivityRecord(activity, userId));
         await activities.upsertMany(runs);
         syncedRuns += runs.length;

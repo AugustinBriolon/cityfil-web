@@ -10,6 +10,7 @@ export function buildAccountSummary(overrides: Partial<AccountSummary> = {}): Ac
     stravaConnected: true,
     lastSyncedAt: new Date("2026-11-11T12:00:00Z"),
     historyImportRunning: false,
+    activityAccessDenied: false,
     runCount: 3,
     distanceMeters: 15_000,
     cityCount: 1,

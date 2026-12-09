@@ -32,6 +32,13 @@ describe("accountHealth", () => {
     expect(accountHealth(account({ stravaConnected: false, historyImportRunning: true }), now)).toBe("disconnected");
   });
 
+  it("flags activities Strava won't share above an import or a stale sync", () => {
+    expect(accountHealth(account({ activityAccessDenied: true, historyImportRunning: true }), now)).toBe(
+      "no-activity-access",
+    );
+    expect(accountHealth(account({ activityAccessDenied: true, lastSyncedAt: null }), now)).toBe("no-activity-access");
+  });
+
   it("flags a running history import", () => {
     expect(accountHealth(account({ historyImportRunning: true }), now)).toBe("importing");
   });

@@ -54,6 +54,15 @@ describe("createAccountLinkingService", () => {
     expect(await repositories.accounts.findByAthleteId("42")).toMatchObject({ accessTokenEncrypted: "enc(access-2)" });
   });
 
+  it("lifts a recorded refusal of activity access when the athlete consents again", async () => {
+    await service.linkStravaAthlete(signIn);
+    await repositories.accounts.markActivityAccessDenied("42", new Date("2026-12-09T16:47:09Z"));
+
+    await service.linkStravaAthlete(signIn);
+
+    expect(await repositories.accounts.findByAthleteId("42")).toMatchObject({ activityAccessDeniedAt: null });
+  });
+
   it("creates distinct users for distinct athletes", async () => {
     const adaId = await service.linkStravaAthlete(signIn);
     const graceId = await service.linkStravaAthlete({ ...signIn, athleteId: "7", displayName: "Grace Hopper" });

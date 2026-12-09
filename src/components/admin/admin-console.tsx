@@ -41,7 +41,7 @@ export function AdminConsole({
   const selected = accounts.find((account) => account.id === selectedId) ?? null;
   const needAttention = accounts.filter((account) => {
     const health = accountHealth(account);
-    return health === "stale" || health === "disconnected";
+    return health === "stale" || health === "no-activity-access" || health === "disconnected";
   }).length;
 
   return (

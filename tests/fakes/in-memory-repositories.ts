@@ -84,6 +84,7 @@ export function createInMemoryRepositories() {
         userId: user.id,
         lastSyncedAt: null,
         historySyncPage: null,
+        activityAccessDeniedAt: null,
         createdAt: now,
         updatedAt: now,
       });
@@ -91,7 +92,7 @@ export function createInMemoryRepositories() {
     },
     async updateTokens(athleteId, tokens) {
       const account = accountRows.get(athleteId);
-      if (account) accountRows.set(athleteId, { ...account, ...tokens });
+      if (account) accountRows.set(athleteId, { ...account, ...tokens, activityAccessDeniedAt: null });
     },
     async rotateTokens(athleteId, rotate) {
       const previous = rotationQueues.get(athleteId) ?? Promise.resolve();
@@ -110,11 +111,21 @@ export function createInMemoryRepositories() {
     },
     async markSynced(athleteId, syncedAt) {
       const account = accountRows.get(athleteId);
-      if (account) accountRows.set(athleteId, { ...account, lastSyncedAt: syncedAt, historySyncPage: null });
+      if (account)
+        accountRows.set(athleteId, {
+          ...account,
+          lastSyncedAt: syncedAt,
+          historySyncPage: null,
+          activityAccessDeniedAt: null,
+        });
     },
     async setHistorySyncPage(athleteId, page) {
       const account = accountRows.get(athleteId);
       if (account) accountRows.set(athleteId, { ...account, historySyncPage: page });
+    },
+    async markActivityAccessDenied(athleteId, deniedAt) {
+      const account = accountRows.get(athleteId);
+      if (account) accountRows.set(athleteId, { ...account, activityAccessDeniedAt: deniedAt });
     },
   };
 

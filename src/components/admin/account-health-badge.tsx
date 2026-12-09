@@ -5,6 +5,7 @@ const HEALTH: Record<AccountHealth, { label: string; dot: string }> = {
   healthy: { label: "Healthy", dot: "bg-ok" },
   importing: { label: "Importing", dot: "bg-layer-remaining" },
   stale: { label: "Stale sync", dot: "bg-layer-remaining" },
+  "no-activity-access": { label: "No activity access", dot: "bg-destructive" },
   disconnected: { label: "No Strava", dot: "bg-destructive" },
 };
 

@@ -35,6 +35,11 @@ export class StravaApiError extends Error {
     this.name = "StravaApiError";
   }
 
+  /** The athlete consented without sharing activities: only a new consent with activity access fixes it. */
+  get isActivityAccessMissing() {
+    return this.details.some((detail) => detail.field.startsWith("activity:read") && detail.code === "missing");
+  }
+
   get isRateLimited() {
     return this.status === 429;
   }
