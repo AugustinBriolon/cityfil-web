@@ -81,7 +81,7 @@ scripts/seed-review-account.ts --confirm`: runs planned on real streets in two c
   UTC month; `alltime`; `?scope=rivals`: you and your rivals from any city). A line carries a `profileId` only when
   you may open it: yourself, public profiles and your rivals. `GET /api/mobile/runners/:profileId` returns stats,
   ranks, titles held and badges, with the same 404 for a hidden runner and a missing one. `GET
-  /api/mobile/badges/conquest/:areaId` gives the street path a Conquest badge draws. Figures live in `runner_stats`
+/api/mobile/badges/conquest/:areaId` gives the street path a Conquest badge draws. Figures live in `runner_stats`
   and `runner_badges`, refreshed after each coverage match; `pnpm stats:backfill` rebuilds them.
 - First Strava import returns after one activity page so the globe can draw traces immediately; remaining pages
   and OpenStreetMap street imports continue in `after()` hops, with the runner's cities jumping the import queue.
