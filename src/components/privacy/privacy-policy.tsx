@@ -40,23 +40,36 @@ export function PrivacyPolicy({ compact = false }: { compact?: boolean }) {
             simplified route Strava provides.
           </li>
           <li>The access tokens Strava issues to Cityfil, encrypted with AES-256-GCM.</li>
+          <li>Routes you save in the iOS app to run later: the streets of the route, its city, name and length.</li>
+          <li>Streets you report as impossible to run, described below.</li>
         </ul>
         <p>
-          We do not collect your email, password, heart rate, photos, private notes or any other activity type. Web
-          sign-in only requests read access and never posts to Strava. The iOS app may ask for permission to upload runs
-          you record in Cityfil.
+          From Strava, we do not read your email, password, heart rate, photos, private notes or any other activity
+          type. Web sign-in only requests read access and never posts to Strava. The iOS app may ask for permission to
+          upload runs you record in Cityfil.
         </p>
       </PolicySection>
 
       <PolicySection title="Location in the iOS app" compact={compact}>
         <p>
           The app uses your location to show you on the map, to tell how far you are from a city and to start a planned
-          run where you stand. Those positions are sent to our server to answer the request and are not stored.
+          run where you stand. Those positions are sent to our server to answer the request and are not stored. A street
+          report keeps the point you tapped on the map, which is not your position.
         </p>
         <p>
           While you record a run, the app keeps tracking your location with the screen locked, so the run is complete
           and turn-by-turn guidance keeps working. When you finish, the recorded run is sent through our server to your
           Strava account; Cityfil then imports it from Strava like any other run and does not keep the raw track.
+        </p>
+      </PolicySection>
+
+      <PolicySection title="Street reports" compact={compact}>
+        <p>
+          In the iOS app you can report a street you cannot run, such as a private road or a closed gate. We store the
+          point you tapped on the map, the street it matches, your optional comment and the date. Only the Cityfil team
+          reads your comment; it is never shown to other runners. Your next routes avoid that street at once. If we
+          confirm the report, the street is left out of the city and of everyone&apos;s routes; the report itself stays
+          tied to your account and is deleted with it.
         </p>
       </PolicySection>
 
@@ -90,8 +103,9 @@ export function PrivacyPolicy({ compact = false }: { compact?: boolean }) {
       <PolicySection title="Deleting your data" compact={compact}>
         <p>
           Open <span className="text-foreground">Settings</span> and choose{" "}
-          <span className="text-foreground">Delete account</span>. Your profile, runs and tokens are permanently erased
-          and Cityfil&apos;s access to Strava is revoked. You can also revoke access at any time from{" "}
+          <span className="text-foreground">Delete account</span>. Your profile, runs, saved routes, street reports and
+          tokens are permanently erased and Cityfil&apos;s access to Strava is revoked. You can also revoke access at
+          any time from{" "}
           <a href="https://www.strava.com/settings/apps" className={INLINE_LINK_CLASS}>
             strava.com/settings/apps
           </a>
