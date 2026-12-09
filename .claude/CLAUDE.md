@@ -126,5 +126,6 @@ reducedMotion="user"`, `useReducedMotion` for imperative map/number animations).
 
 - All code, UI copy, docs and ADRs are in English.
 - Prettier with `printWidth: 120` and the Tailwind class sorter; `src/components/ui` (shadcn output) is ignored.
-- Strava brand assets live in `public/brand/strava/` and must be used unaltered (Strava API brand guidelines): every
-  Strava OAuth form uses `StravaConnectButton`, and panels showing Strava data keep the "Powered by Strava" logo.
+- Strava brand assets live in `public/brand/strava/` and must be used unaltered (Strava API brand guidelines). Every
+  Strava OAuth form uses `StravaConnectButton`, Cityfil's own capsule rather than Strava's square asset (ADR 0043);
+  the sign-in card and panels showing Strava data keep the "Powered by Strava" logo.

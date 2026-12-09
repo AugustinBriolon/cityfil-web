@@ -47,6 +47,14 @@ export function SignInCard({ signInAction, notice, privacy }: SignInCardProps) {
           <StravaConnectButton />
         </form>
         <AppStoreButton />
+        {/* Strava's guidelines ask apps that talk to it to say so with its own mark. */}
+        <Image
+          src="/brand/strava/powered-by-strava-white.svg"
+          alt="Powered by Strava"
+          width={130}
+          height={13}
+          className="mt-1 opacity-70"
+        />
       </FadeInItem>
 
       <FadeInItem>
