@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { conquestSizeClass, earnedBadges, parseBadgeId, type BadgeStats } from "./badges";
+import { conquestSizeClass, earnedBadges, nextBadges, parseBadgeId, type BadgeStats } from "./badges";
 
 const none: BadgeStats = { uniqueMeters: 0, communesExplored: 0, season: null, completedCities: [] };
 const ids = (stats: Partial<BadgeStats>) => earnedBadges({ ...none, ...stats }).map((badge) => badge.id);
@@ -68,4 +68,21 @@ describe("parseBadgeId", () => {
       expect(parseBadgeId(id)).toBeNull();
     },
   );
+});
+
+describe("nextBadges", () => {
+  it("gives the next tier of each family with the runner's value", () => {
+    expect(nextBadges({ uniqueMeters: 60_000, communesExplored: 0, season: { id: "2026-12", meters: 4_400 } })).toEqual(
+      [
+        { family: "explorer", tier: 3, threshold: 100, value: 60 },
+        { family: "season", tier: 0, threshold: 5, value: 4.4 },
+        { family: "communes", tier: 0, threshold: 5, value: 0 },
+      ],
+    );
+  });
+
+  it("drops a family whose top tier is held, and starts the season at 0 before a run", () => {
+    const next = nextBadges({ uniqueMeters: 2_500_000, communesExplored: 100, season: null });
+    expect(next).toEqual([{ family: "season", tier: 0, threshold: 5, value: 0 }]);
+  });
 });

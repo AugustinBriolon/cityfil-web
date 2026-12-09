@@ -73,3 +73,20 @@ export function parseBadgeId(id: string): ParsedBadgeId | null {
   const tier = (BADGE_TIERS[family] as readonly number[]).indexOf(Number(parts.at(-1)));
   return tier === -1 ? null : { family, tier, seasonId };
 }
+
+/** The tier a runner is working towards in a family, and how far along they are; null once the top tier is held. */
+export type NextBadge = { family: keyof typeof BADGE_TIERS; tier: number; threshold: number; value: number };
+
+/** The next tier of each tiered family, so the app shows progress without its own copy of the thresholds. */
+export function nextBadges(stats: Pick<BadgeStats, "uniqueMeters" | "communesExplored" | "season">): NextBadge[] {
+  const values = {
+    explorer: stats.uniqueMeters / 1_000,
+    season: (stats.season?.meters ?? 0) / 1_000,
+    communes: stats.communesExplored,
+  } satisfies Record<keyof typeof BADGE_TIERS, number>;
+  return (Object.keys(values) as Array<keyof typeof BADGE_TIERS>).flatMap((family) => {
+    const value = values[family];
+    const tier = BADGE_TIERS[family].findIndex((threshold) => value < threshold);
+    return tier === -1 ? [] : [{ family, tier, threshold: BADGE_TIERS[family][tier]!, value }];
+  });
+}

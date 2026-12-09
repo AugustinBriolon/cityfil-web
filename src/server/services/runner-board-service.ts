@@ -1,4 +1,4 @@
-import { conquestSizeClass, parseBadgeId, type BadgeFamily } from "@/lib/conquest/badges";
+import { conquestSizeClass, nextBadges, parseBadgeId, type BadgeFamily, type NextBadge } from "@/lib/conquest/badges";
 import { keeperSeason, pickCityTitles } from "@/lib/conquest/city-titles";
 import { rankDescending } from "@/lib/conquest/ranking";
 import { rankRunnersByMeters, type RankedRunnerMeters, type RunnerMeters } from "@/lib/conquest/runner-score";
@@ -72,6 +72,8 @@ export type RunnerProfile = {
   ranks: { season: { rank: number; total: number }; alltime: { rank: number; total: number } } | null;
   titles: ProfileTitle[];
   badges: ProfileBadge[];
+  /** The next tier of each tiered family, for progress; empty before the runner's first refresh. */
+  nextBadges: NextBadge[];
 };
 
 export type RunnerBoardService = {
@@ -256,6 +258,13 @@ export function createRunnerBoardService({
         ranks: hidden.has(profileId) ? null : { season: rankOn(season.field), alltime: rankOn(alltime.field) },
         titles,
         badges,
+        nextBadges: stats
+          ? nextBadges({
+              uniqueMeters: stats.uniqueMeters,
+              communesExplored: stats.communesExplored,
+              season: { id: seasonId, meters: metersOn("season", stats, seasonId) },
+            })
+          : [],
       };
     },
   };
