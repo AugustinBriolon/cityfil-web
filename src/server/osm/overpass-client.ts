@@ -102,7 +102,12 @@ type OverpassClientConfig = {
   wait?: (milliseconds: number) => Promise<void>;
 };
 
-const STREET_FILTER = `["highway"~"^(${PLAN_HIGHWAY_TYPES.join("|")})$"]["area"!="yes"]["access"!~"^(private|no)$"]`;
+/**
+ * Sidewalks and crossings mapped as their own ways double the street beside them: running the sidewalk is running
+ * the street. Left out, they cut a French suburb's segments by about a third with no loss to the plans (ADR 0042).
+ */
+const DUPLICATE_FOOTWAYS = "sidewalk|crossing";
+const STREET_FILTER = `["highway"~"^(${PLAN_HIGHWAY_TYPES.join("|")})$"]["area"!="yes"]["access"!~"^(private|no)$"]["footway"!~"^(${DUPLICATE_FOOTWAYS})$"]`;
 
 /** A French commune as OSM tags it; `population` is null when the tag is missing or unreadable. */
 export type Commune = { osmRelationId: number; name: string; inseeCode: string | null; population: number | null };

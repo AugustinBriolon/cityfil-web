@@ -18,6 +18,6 @@ describe("bulk import", () => {
 
   it("estimates street length and storage from population", () => {
     const estimate = estimateImport([{ osmRelationId: 2, name: "Colombes", population: 100_000 }]);
-    expect(estimate).toEqual({ communes: 1, residents: 100_000, streetKm: 120, bytes: 1_560_000 });
+    expect(estimate).toEqual({ communes: 1, residents: 100_000, streetKm: 120, bytes: 1_032_000 });
   });
 });

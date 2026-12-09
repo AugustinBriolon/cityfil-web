@@ -66,6 +66,7 @@ describe("buildCityQuery", () => {
       '["highway"~"^(primary|secondary|tertiary|unclassified|residential|living_street|pedestrian|footway|path|steps)$"]',
     );
     expect(query).toContain('["access"!~"^(private|no)$"]');
+    expect(query).toContain('["footway"!~"^(sidewalk|crossing)$"]');
   });
 });
 
