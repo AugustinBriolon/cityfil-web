@@ -4,6 +4,7 @@ import { unstable_cache } from "next/cache";
 
 import { communityShare, isCityIndexable, runsToFinish, streetListKind } from "@/lib/cities/city-page-model";
 import type { CityGuide } from "@/lib/cities/city-guide";
+import { buildCityRankings, type CityRankings } from "@/lib/cities/city-rankings";
 import { departmentOf, type Department } from "@/lib/cities/departments";
 import type { RouteKilometres } from "@/lib/cities/city-routes";
 import type {
@@ -59,7 +60,7 @@ export const listCityPages = unstable_cache(
 );
 
 /** The database part of a city page, cached a day. */
-const loadCityFigures = unstable_cache(
+export const loadCityFigures = unstable_cache(
   async (slug: string): Promise<Omit<CityPageData, "guide"> | null> => {
     const { publicCities, conquest } = getServices();
     const city = await publicCities.findBySlug(slug);
@@ -116,5 +117,21 @@ export const loadCityRoute = unstable_cache(
     return loop ? { city: toListing(city), kilometres, start, loop } : null;
   },
   ["city-route"],
+  CACHE,
+);
+
+const RANKING_ROWS = 20;
+
+export type CityRankingsData = CityRankings<CityListing> & { asOf: string };
+
+/** The city rankings page: computed once a day from every indexed city. */
+export const loadCityRankings = unstable_cache(
+  async (): Promise<CityRankingsData> => {
+    const cities = (await getServices().publicCities.listCities()).map(toListing).filter((city) => city.indexable);
+    const covered = await getServices().publicCities.communityCoveredMetersByCity(cities.map((city) => city.areaId));
+    const bySlug = new Map(cities.map((city) => [city.slug, covered.get(city.areaId) ?? 0]));
+    return { ...buildCityRankings(cities, bySlug, RANKING_ROWS), asOf: new Date().toISOString() };
+  },
+  ["city-rankings"],
   CACHE,
 );

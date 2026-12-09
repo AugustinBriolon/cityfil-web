@@ -2,8 +2,8 @@ import { isLatinName } from "./city-slug";
 
 /** Below this many named streets a page says too little to be worth a search result (ADR 0037). */
 export const MIN_STREETS_TO_INDEX = 20;
-/** Streets nobody has run are only listed once enough runners blur who ran what. */
-export const MIN_RUNNERS_FOR_NEVER_RUN = 5;
+/** Below this many runners a community figure could be one person's: never-run streets and rankings wait. */
+export const MIN_RUNNERS_FOR_COMMUNITY_DETAIL = 5;
 /** The run length behind "how many runs to finish the city". */
 export const TYPICAL_RUN_METERS = 10_000;
 
@@ -30,5 +30,5 @@ export function communityShare(city: CityFigures, coveredMeters: number): number
 
 /** Which street list a page may show: never-run streets only with enough runners, else the longest ones. */
 export function streetListKind(city: Pick<CityFigures, "runnerCount">): "neverRun" | "longest" {
-  return city.runnerCount >= MIN_RUNNERS_FOR_NEVER_RUN ? "neverRun" : "longest";
+  return city.runnerCount >= MIN_RUNNERS_FOR_COMMUNITY_DETAIL ? "neverRun" : "longest";
 }

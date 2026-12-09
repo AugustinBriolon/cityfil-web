@@ -6,6 +6,8 @@ import type { CityPageData } from "@/server/cities/public-city-pages";
 export const CITIES_PATH = "/fr/courir";
 /** The public loop generator. */
 export const GENERATOR_PATH = "/fr/generateur-parcours";
+/** Cities ranked, recomputed daily. */
+export const RANKINGS_PATH = "/fr/courir/classement";
 
 export const cityPath = (slug: string) => `${CITIES_PATH}/${slug}`;
 export const departmentPath = (slug: string) => `${CITIES_PATH}/departement/${slug}`;
@@ -93,6 +95,9 @@ export function cityCopy({ city, communityShare, runsToFinish }: CityPageData) {
     neighboursTitle: `Courir autour de ${city.name}`,
     departmentLink: city.department ? `Toutes les villes du département : ${city.department.name}` : null,
     allCities: "Toutes les villes",
+    badgeTitle: "Intégrer le badge de la ville",
+    badgeBody: "Pour un club, un blog ou une asso : colle ce code dans ta page, le badge se met à jour chaque jour.",
+    badgeAlt: `Cityfil · ${city.name}`,
     ctaTitle: `Tes rues à ${city.name}`,
     ctaBody: `Connecte Strava pour voir les rues de ${city.name} que tu as déjà courues, puis cours celles qui te manquent.`,
     ctaWeb: "Ouvrir la carte sur le web",

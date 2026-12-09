@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-import { cityPath, departmentPath } from "@/components/city/city-copy";
+import { cityPath, departmentPath, RANKINGS_PATH } from "@/components/city/city-copy";
 import { routePath } from "@/components/city/route-copy";
 import { ROUTE_KILOMETRES } from "@/lib/cities/city-routes";
 import { SITE_URL } from "@/lib/site-url";
@@ -16,6 +16,7 @@ export default async function citySitemap(): Promise<MetadataRoute.Sitemap> {
     cities.flatMap((city) => (city.department ? [[city.department.slug, city.updatedAt] as const] : [])),
   );
   return [
+    { url: `${SITE_URL}${RANKINGS_PATH}` },
     ...[...departments.keys()].map((slug) => ({ url: `${SITE_URL}${departmentPath(slug)}` })),
     ...cities.map((city) => ({ url: `${SITE_URL}${cityPath(city.slug)}`, lastModified: city.updatedAt })),
     ...cities.flatMap((city) =>

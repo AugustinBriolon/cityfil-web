@@ -28,7 +28,7 @@ private.
   answer with `noindex, follow` and stay out of the sitemap and the hub. A département page is indexed from three
   cities.
 - **Privacy**: the page shows the community's share as one figure, never a map of run streets. Streets nobody has run
-  are listed only from five runners (`MIN_RUNNERS_FOR_NEVER_RUN`); below that, the longest streets are listed
+  are listed only from five runners (`MIN_RUNNERS_FOR_COMMUNITY_DETAIL`); below that, the longest streets are listed
   instead. Rankings and titles name public profiles only and leave out runners who opted out (ADR 0033).
 - **Cached, never computed per visit**: pages and the street map are rendered on first visit and refreshed daily
   (ISR, `revalidate = 86400`, `generateStaticParams` returns nothing so the build needs no database); the hub and

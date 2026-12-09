@@ -108,6 +108,10 @@ describe("public city pages", () => {
     expect(city!.streetLengthMeters).toBeGreaterThan(1000);
 
     const covered = await publicCities.communityCoveredMeters(city!.areaId);
+    expect(covered).toBeGreaterThan(0);
+    expect(await publicCities.communityCoveredMetersByCity([city!.areaId, 9999])).toEqual(
+      new Map([[city!.areaId, covered]]),
+    );
     expect(covered).toBeGreaterThan(650);
     expect(covered).toBeLessThan(city!.streetLengthMeters);
 

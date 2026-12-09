@@ -49,6 +49,8 @@ export type PublicCityRepository = {
   findBySlug: (slug: string) => Promise<PublicCity | null>;
   /** Street length run at least once by any runner of the city, counted like the city rankings. */
   communityCoveredMeters: (areaId: number) => Promise<number>;
+  /** The same for several cities in one query; a city nobody has run is absent. */
+  communityCoveredMetersByCity: (areaIds: readonly number[]) => Promise<Map<number, number>>;
   /** Longest named streets, optionally only those no runner of the city has run. */
   listLongestStreets: (areaId: number, options: { neverRun: boolean; limit: number }) => Promise<PublicStreet[]>;
   /** Cities with a page whose boundary meets this one. */
@@ -101,15 +103,31 @@ export function createPublicCityRepository(
   rules: Pick<CoverageRules, "minCoveredShare"> = COVERAGE_RULES,
 ): PublicCityRepository {
   /** Segments of the city run by one of its runners, with the share that puts them on the map. */
-  const coveredSegmentIds = (areaId: number) => sql`
-    SELECT DISTINCT covered.segment_id
+  const coveredSegments = (areaIds: readonly number[]) => sql`
+    SELECT DISTINCT segment.area_id, covered.segment_id
     FROM ${CREDITED_SEGMENTS_SQL} AS covered
     JOIN street_segments AS segment ON segment.id = covered.segment_id
     JOIN activities ON activities.strava_activity_id = covered.activity_id
     JOIN user_cities ON user_cities.user_id = activities.user_id AND user_cities.osm_relation_id = segment.area_id
-    WHERE segment.area_id = ${areaId} AND segment.counts_for_coverage
+    WHERE segment.area_id = ANY(ARRAY[${sql.join(
+      areaIds.map((id) => sql`${id}`),
+      sql`, `,
+    )}]::bigint[])
+      AND segment.counts_for_coverage
       AND covered.covered_share >= ${rules.minCoveredShare}
   `;
+  const coveredSegmentIds = (areaId: number) => sql`SELECT segment_id FROM (${coveredSegments([areaId])}) AS one_city`;
+
+  const communityCoveredMetersByCity = async (areaIds: readonly number[]): Promise<Map<number, number>> => {
+    if (areaIds.length === 0) return new Map();
+    const rows = await database.execute<{ area_id: number; meters: number }>(sql`
+      SELECT covered.area_id::float8 AS area_id, sum(segment.length_meters)::float8 AS meters
+      FROM (${coveredSegments(areaIds)}) AS covered
+      JOIN street_segments AS segment ON segment.id = covered.segment_id
+      GROUP BY covered.area_id
+    `);
+    return new Map(rows.map((row) => [Number(row.area_id), Number(row.meters)]));
+  };
 
   return {
     async listCities() {
@@ -123,13 +141,10 @@ export function createPublicCityRepository(
     },
 
     async communityCoveredMeters(areaId) {
-      const [row] = await database.execute<{ meters: number }>(sql`
-        SELECT coalesce(sum(segment.length_meters), 0)::float8 AS meters
-        FROM street_segments AS segment
-        JOIN (${coveredSegmentIds(areaId)}) AS covered ON covered.segment_id = segment.id
-      `);
-      return Number(row?.meters ?? 0);
+      return (await communityCoveredMetersByCity([areaId])).get(areaId) ?? 0;
     },
+
+    communityCoveredMetersByCity,
 
     async listLongestStreets(areaId, { neverRun, limit }) {
       const rows = await database.execute<{ name: string; length_meters: number }>(sql`

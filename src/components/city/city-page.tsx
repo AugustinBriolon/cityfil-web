@@ -8,6 +8,7 @@ import { AppStoreButton } from "@/components/brand/app-store-button";
 import { CityfilLogo } from "@/components/brand/cityfil-logo";
 import { formatPercent } from "@/lib/format";
 import { GUIDE_PAIR } from "@/lib/language-alternates";
+import { SITE_URL } from "@/lib/site-url";
 import type { CityPageData } from "@/server/cities/public-city-pages";
 import type { PublicTitleHolder } from "@/server/services/conquest-service";
 
@@ -206,6 +207,18 @@ export function CityPage({ data, webAppHref }: { data: CityPageData; webAppHref:
           </Link>
         </div>
       </section>
+
+      <details className="flex flex-col gap-3 text-sm">
+        <summary className="cursor-pointer font-semibold">{copy.badgeTitle}</summary>
+        <div className="mt-3 flex flex-col gap-3">
+          <p className="text-muted-foreground">{copy.badgeBody}</p>
+          {/* eslint-disable-next-line @next/next/no-img-element -- a preview of the exact embed code below */}
+          <img src={`${cityPath(city.slug)}/badge.svg`} alt={copy.badgeAlt} height={24} className="self-start" />
+          <code className="rounded-xl border border-border bg-card/40 p-3 text-xs break-all select-all">
+            {`<a href="${SITE_URL}${cityPath(city.slug)}"><img src="${SITE_URL}${cityPath(city.slug)}/badge.svg" alt="${copy.badgeAlt}" height="24"></a>`}
+          </code>
+        </div>
+      </details>
 
       <footer className="flex flex-col gap-2 text-xs text-muted-foreground">
         <p>{copy.source}</p>

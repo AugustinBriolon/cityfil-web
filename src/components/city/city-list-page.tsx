@@ -5,7 +5,7 @@ import { PROSE_BODY, PROSE_LINK, PROSE_MAIN, PROSE_SECTION_TITLE } from "@/compo
 import { CityfilLogo } from "@/components/brand/cityfil-logo";
 import type { CityListing } from "@/server/cities/public-city-pages";
 
-import { CITIES_PATH, cityPath, count, departmentPath, GENERATOR_PATH, kilometres } from "./city-copy";
+import { CITIES_PATH, cityPath, count, departmentPath, GENERATOR_PATH, kilometres, RANKINGS_PATH } from "./city-copy";
 
 export type CityGroup = { title: string; href?: string; cities: CityListing[] };
 
@@ -29,6 +29,10 @@ export function CityListPage(props: {
         <p className="text-sm">
           <Link href={GENERATOR_PATH} className={PROSE_LINK}>
             Générer un parcours de 5, 10 ou 15 km
+          </Link>
+          {" · "}
+          <Link href={RANKINGS_PATH} className={PROSE_LINK}>
+            Le classement des villes les plus courues
           </Link>
         </p>
       </div>
