@@ -16,7 +16,7 @@ describe("crawler files", () => {
       expect(group.allow).toBe("/");
       expect(group.disallow).toEqual(expect.arrayContaining(["/api/", "/admin", "/account", "/globe"]));
     }
-    expect(sitemapUrl).toBe("https://cityfil.run/sitemap.xml");
+    expect(sitemapUrl).toEqual(["https://cityfil.run/sitemap.xml", "https://cityfil.run/fr/courir/sitemap.xml"]);
   });
 
   it("lists the public pages, both languages of the home page linked to each other", () => {
@@ -30,6 +30,7 @@ describe("crawler files", () => {
       "https://cityfil.run/fr/compare",
       "https://cityfil.run/support",
       "https://cityfil.run/privacy",
+      "https://cityfil.run/fr/courir",
     ]);
     expect(entries[1]?.alternates?.languages).toEqual({
       en: "https://cityfil.run",

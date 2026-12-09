@@ -15,6 +15,7 @@ import { createApnsSender } from "./push/apns";
 import { createCityImportQueueRepository } from "./repositories/city-import-queue-repository";
 import { createConquestRepository } from "./repositories/conquest-repository";
 import { createCoverageRepository } from "./repositories/coverage-repository";
+import { createPublicCityRepository } from "./repositories/public-city-repository";
 import { createPushDeviceRepository } from "./repositories/push-device-repository";
 import { createSavedRouteRepository } from "./repositories/saved-route-repository";
 import { createReviewAccessRepository } from "./repositories/review-access-repository";
@@ -82,6 +83,7 @@ function buildServices(database: Database) {
     areas,
     catalog,
     coverage,
+    publicCities: createPublicCityRepository(database),
     userCities,
     conquest: createConquestService({ users, userCities, coverage, conquests }),
     strava,

@@ -13,6 +13,7 @@ import { landingCopy, type LandingLocale } from "./landing-copy";
 import { landingJsonLd } from "./landing-json-ld";
 import { LandingStage } from "./landing-stage";
 import { StreetStage } from "./street-stage";
+import { CITIES_PATH } from "@/components/city/city-copy";
 
 const LINK =
   "rounded-md text-sm text-muted-foreground transition-colors duration-150 ease-out outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
@@ -172,6 +173,11 @@ export function LandingPage({ locale, signInHref = "/login" }: { locale: Landing
           <Link href={locale === "fr" ? "/fr/run-every-street" : "/run-every-street"} className={LINK}>
             {copy.footer.guide}
           </Link>
+          {copy.footer.cities && (
+            <Link href={CITIES_PATH} className={LINK}>
+              {copy.footer.cities}
+            </Link>
+          )}
           <Link href={locale === "fr" ? "/fr/compare" : "/compare"} className={LINK}>
             {copy.footer.compare}
           </Link>

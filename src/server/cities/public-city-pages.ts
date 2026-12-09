@@ -1,0 +1,84 @@
+import "server-only";
+
+import { unstable_cache } from "next/cache";
+
+import { communityShare, isCityIndexable, runsToFinish, streetListKind } from "@/lib/cities/city-page-model";
+import { departmentOf, type Department } from "@/lib/cities/departments";
+import type {
+  PublicCity,
+  PublicStreet,
+  CityNeighbour,
+  CityStreetMap,
+} from "@/server/repositories/public-city-repository";
+import type { PublicCityBoard } from "@/server/services/conquest-service";
+import { getServices } from "@/server/services";
+
+/** City pages change when runners run: a day is fresh enough, and keeps public traffic off the database. */
+const ONE_DAY_SECONDS = 86_400;
+const CACHE = { revalidate: ONE_DAY_SECONDS, tags: ["public-cities"] };
+const STREETS_SHOWN = 10;
+const NEIGHBOURS_SHOWN = 8;
+const RANKING_SHOWN = 10;
+
+/** A city in a list (hub, département, sitemap). Dates are ISO strings: cached data goes through JSON. */
+export type CityListing = Omit<PublicCity, "updatedAt"> & {
+  updatedAt: string;
+  department: Department | null;
+  indexable: boolean;
+};
+
+export type CityPageData = {
+  city: CityListing;
+  communityShare: number | null;
+  runsToFinish: number;
+  streets: { kind: "neverRun" | "longest"; items: PublicStreet[] };
+  neighbours: CityNeighbour[];
+  board: PublicCityBoard;
+};
+
+const toListing = (city: PublicCity): CityListing => ({
+  ...city,
+  updatedAt: city.updatedAt.toISOString(),
+  department: departmentOf(city.inseeCode),
+  indexable: isCityIndexable(city),
+});
+
+/** Every city with a page. */
+export const listCityPages = unstable_cache(
+  async (): Promise<CityListing[]> => (await getServices().publicCities.listCities()).map(toListing),
+  ["city-pages"],
+  CACHE,
+);
+
+/** Everything a city page shows, or null for a slug no city holds. */
+export const loadCityPage = unstable_cache(
+  async (slug: string): Promise<CityPageData | null> => {
+    const { publicCities, conquest } = getServices();
+    const city = await publicCities.findBySlug(slug);
+    if (!city) return null;
+    const kind = streetListKind(city);
+    const [coveredMeters, streets, neighbours, board] = await Promise.all([
+      publicCities.communityCoveredMeters(city.areaId),
+      publicCities.listLongestStreets(city.areaId, { neverRun: kind === "neverRun", limit: STREETS_SHOWN }),
+      publicCities.listNeighbours(city.areaId, NEIGHBOURS_SHOWN),
+      conquest.getPublicCityBoard(city.areaId, city.streetLengthMeters, RANKING_SHOWN),
+    ]);
+    return {
+      city: toListing(city),
+      communityShare: communityShare(city, coveredMeters),
+      runsToFinish: runsToFinish(city.streetLengthMeters),
+      streets: { kind, items: streets },
+      neighbours,
+      board,
+    };
+  },
+  ["city-page"],
+  CACHE,
+);
+
+/** The city's streets as an SVG path, for its map image. */
+export const loadCityStreetMap = unstable_cache(
+  async (areaId: number): Promise<CityStreetMap | null> => getServices().publicCities.streetMap(areaId),
+  ["city-street-map"],
+  CACHE,
+);

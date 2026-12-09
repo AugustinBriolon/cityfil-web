@@ -203,6 +203,42 @@ describe("createConquestService", () => {
     });
   });
 
+  describe("getPublicCityBoard", () => {
+    it("ranks everyone, names only public profiles and leaves out runners who opted out", async () => {
+      const ada = await addUser("Ada", 3_000);
+      const grace = await addUser("Grace", 10_000);
+      const bea = await addUser("Bea", 9_000);
+      await harness.repositories.users.updateVisibility(grace.id, "public");
+      await harness.repositories.users.updateRankingPreferences(bea.id, { appearInRankings: false });
+      await harness.service.refreshForUser(grace.id);
+
+      const board = await harness.service.getPublicCityBoard(RENNES, 10_000, 10);
+
+      expect(board).toEqual({
+        total: 2,
+        entries: [
+          { rank: 1, share: 1, displayName: "Grace" },
+          { rank: 2, share: 0.3, displayName: null },
+        ],
+        founder: { displayName: "Grace" },
+        conqueror: { displayName: "Grace" },
+        keeper: null,
+      });
+      const payload = JSON.stringify(board);
+      for (const hidden of ["Ada", "Bea", ada.id, bea.id, grace.id]) expect(payload).not.toContain(hidden);
+    });
+
+    it("keeps a private title holder anonymous", async () => {
+      const ada = await addUser("Ada", 10_000);
+      await harness.service.refreshForUser(ada.id);
+
+      const board = await harness.service.getPublicCityBoard(RENNES, 10_000, 10);
+
+      expect(board.founder).toEqual({ displayName: null });
+      expect(JSON.stringify(board)).not.toContain("Ada");
+    });
+  });
+
   describe("getCityRanking", () => {
     it("ranks everyone but names only the viewer, rivals and public profiles", async () => {
       const ada = await addUser("Ada", 3_000);

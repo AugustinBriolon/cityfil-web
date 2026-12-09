@@ -13,7 +13,7 @@ const cityResponse = {
     {
       type: "relation",
       id: 91775,
-      tags: { boundary: "administrative", admin_level: "8", name: "La Garenne-Colombes" },
+      tags: { boundary: "administrative", admin_level: "8", name: "La Garenne-Colombes", "ref:INSEE": "92035" },
       members: [
         { type: "node", role: "admin_centre" },
         {
@@ -99,6 +99,8 @@ describe("createOverpassClient", () => {
           [2.26, 48.91],
         ],
       ],
+      inseeCode: "92035",
+      countryCode: "FR",
       streets: [
         {
           osmWayId: 12,

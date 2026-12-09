@@ -1,0 +1,183 @@
+import Image from "next/image";
+import Link from "next/link";
+
+import { BackLink } from "@/components/app/back-link";
+import { JsonLd } from "@/components/app/json-ld";
+import { PROSE_BODY, PROSE_LINK, PROSE_MAIN, PROSE_SECTION_TITLE } from "@/components/app/prose";
+import { AppStoreButton } from "@/components/brand/app-store-button";
+import { CityfilLogo } from "@/components/brand/cityfil-logo";
+import { formatPercent } from "@/lib/format";
+import type { CityPageData } from "@/server/cities/public-city-pages";
+import type { PublicTitleHolder } from "@/server/services/conquest-service";
+
+import { CITIES_PATH, cityCopy, cityPath, departmentPath, kilometres } from "./city-copy";
+import { cityJsonLd } from "./city-json-ld";
+
+const CARD = "rounded-2xl border border-border bg-card/40";
+
+/** A city's public page: its streets in figures, its runners, and how to start on it. Props only. */
+export function CityPage({ data, webAppHref }: { data: CityPageData; webAppHref: string }) {
+  const copy = cityCopy(data);
+  const { city, streets, neighbours, board } = data;
+
+  return (
+    <main className={PROSE_MAIN}>
+      <JsonLd data={cityJsonLd(data, copy)} />
+      <header className="flex items-center justify-between gap-4">
+        <CityfilLogo className="text-base" />
+        <BackLink href={CITIES_PATH} label={copy.allCities} />
+      </header>
+
+      <div className="flex flex-col gap-3">
+        <p className="eyebrow text-ember">{copy.eyebrow}</p>
+        <h1 className="text-4xl font-semibold tracking-tight text-balance">{copy.title}</h1>
+        <p className={PROSE_BODY}>{copy.lead}</p>
+      </div>
+
+      <table className={`${CARD} w-full border-separate border-spacing-0 overflow-hidden text-sm`}>
+        <caption className="sr-only">{copy.factsCaption}</caption>
+        <tbody>
+          {copy.facts.map(({ label, value }, index) => (
+            <tr key={label}>
+              <th
+                scope="row"
+                className={`px-4 py-3 text-left font-normal text-muted-foreground ${index ? "border-t border-border" : ""}`}
+              >
+                {label}
+              </th>
+              <td
+                className={`px-4 py-3 text-right font-semibold tabular-nums ${index ? "border-t border-border" : ""}`}
+              >
+                {value}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <section aria-labelledby="carte" className="flex flex-col gap-4">
+        <h2 id="carte" className={PROSE_SECTION_TITLE}>
+          {copy.mapTitle}
+        </h2>
+        <div className={`${CARD} relative aspect-square w-full overflow-hidden`}>
+          <Image
+            src={`${cityPath(city.slug)}/carte.svg`}
+            alt={copy.mapAlt}
+            fill
+            unoptimized
+            sizes="(min-width: 768px) 720px, 100vw"
+            className="object-contain p-4"
+          />
+        </div>
+      </section>
+
+      <section aria-labelledby="rues" className="flex flex-col gap-4">
+        <h2 id="rues" className={PROSE_SECTION_TITLE}>
+          {copy.streetsTitle[streets.kind]}
+        </h2>
+        <ol className="flex flex-col">
+          {streets.items.map((street) => (
+            <li key={street.name} className="flex justify-between gap-4 border-b border-border py-2 text-sm">
+              <span>{street.name}</span>
+              <span className="text-muted-foreground tabular-nums">{kilometres(street.lengthMeters)} km</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section aria-labelledby="classement" className="flex flex-col gap-4">
+        <h2 id="classement" className={PROSE_SECTION_TITLE}>
+          {copy.boardTitle}
+        </h2>
+        <dl className="grid grid-cols-3 gap-3">
+          {(["founder", "conqueror", "keeper"] as const).map((title) => (
+            <div key={title} className={`${CARD} flex flex-col gap-1 p-4`}>
+              <dt className="eyebrow text-ember">{copy.titles[title]}</dt>
+              <dd className="text-sm font-semibold">{titleHolder(board[title], copy)}</dd>
+            </div>
+          ))}
+        </dl>
+        {board.entries.length === 0 ? (
+          <p className={PROSE_BODY}>{copy.boardEmpty}</p>
+        ) : (
+          <table className="w-full text-sm">
+            <caption className="sr-only">{copy.rankingCaption}</caption>
+            <tbody>
+              {board.entries.map((entry) => (
+                <tr key={entry.rank} className="border-b border-border">
+                  <td className="w-10 py-2 text-muted-foreground tabular-nums">{entry.rank}</td>
+                  <td className="py-2">{entry.displayName ?? copy.anonymous}</td>
+                  <td className="py-2 text-right font-semibold tabular-nums">{formatPercent(entry.share, "fr")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+
+      <section aria-labelledby="questions" className="flex flex-col gap-6">
+        <h2 id="questions" className={PROSE_SECTION_TITLE}>
+          {copy.faqTitle}
+        </h2>
+        {copy.faq.map(({ question, answer }) => (
+          <div key={question} className="flex flex-col gap-1">
+            <h3 className="text-lg font-semibold tracking-tight">{question}</h3>
+            <p className={PROSE_BODY}>{answer}</p>
+          </div>
+        ))}
+      </section>
+
+      <section aria-labelledby="autour" className="flex flex-col gap-4">
+        <h2 id="autour" className={PROSE_SECTION_TITLE}>
+          {copy.neighboursTitle}
+        </h2>
+        {neighbours.length > 0 && (
+          <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+            {neighbours.map((neighbour) => (
+              <li key={neighbour.slug}>
+                <Link href={cityPath(neighbour.slug)} className={PROSE_LINK}>
+                  Courir à {neighbour.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+          {city.department && copy.departmentLink && (
+            <Link href={departmentPath(city.department.slug)} className={PROSE_LINK}>
+              {copy.departmentLink}
+            </Link>
+          )}
+          <Link href={CITIES_PATH} className={PROSE_LINK}>
+            {copy.allCities}
+          </Link>
+        </p>
+      </section>
+
+      <section aria-labelledby="tes-rues" className={`${CARD} flex flex-col gap-4 p-6`}>
+        <h2 id="tes-rues" className={PROSE_SECTION_TITLE}>
+          {copy.ctaTitle}
+        </h2>
+        <p className={PROSE_BODY}>{copy.ctaBody}</p>
+        <div className="flex flex-wrap items-center gap-4">
+          <AppStoreButton locale="fr" />
+          <Link href={webAppHref} className={PROSE_LINK}>
+            {copy.ctaWeb}
+          </Link>
+        </div>
+      </section>
+
+      <footer className="flex flex-col gap-2 text-xs text-muted-foreground">
+        <p>{copy.source}</p>
+        <Link href="/fr/run-every-street" className={PROSE_LINK}>
+          {copy.method}
+        </Link>
+      </footer>
+    </main>
+  );
+}
+
+function titleHolder(holder: PublicTitleHolder | null, copy: ReturnType<typeof cityCopy>): string {
+  if (!holder) return copy.vacantTitle;
+  return holder.displayName ?? copy.anonymous;
+}

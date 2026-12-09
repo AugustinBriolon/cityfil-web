@@ -1,0 +1,78 @@
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import type { CityPageData } from "@/server/cities/public-city-pages";
+
+import { cityCopy } from "./city-copy";
+import { cityJsonLd } from "./city-json-ld";
+import { CityPage } from "./city-page";
+
+const data: CityPageData = {
+  city: {
+    areaId: 91738,
+    slug: "colombes",
+    name: "Colombes",
+    inseeCode: "92025",
+    countryCode: "FR",
+    streetLengthMeters: 110_700,
+    streetCount: 402,
+    runnerCount: 6,
+    updatedAt: "2026-12-09T09:00:00.000Z",
+    department: { code: "92", name: "Hauts-de-Seine", slug: "hauts-de-seine-92" },
+    indexable: true,
+  },
+  communityShare: 0.25,
+  runsToFinish: 12,
+  streets: { kind: "neverRun", items: [{ name: "Rue Gabriel Péri", lengthMeters: 2_600 }] },
+  neighbours: [{ slug: "la-garenne-colombes", name: "La Garenne-Colombes" }],
+  board: {
+    total: 2,
+    entries: [
+      { rank: 1, share: 0.4, displayName: "Grace" },
+      { rank: 2, share: 0.1, displayName: null },
+    ],
+    founder: { displayName: null },
+    conqueror: null,
+    keeper: null,
+  },
+};
+
+describe("CityPage", () => {
+  it("answers the search first: city, kilometres, streets, share and runs", () => {
+    render(<CityPage data={data} webAppHref="/globe" />);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Courir à Colombes : 111 km de rues à découvrir",
+    );
+    expect(screen.getAllByText(/402 rues/).length).toBeGreaterThan(0);
+    const facts = screen.getByRole("table", { name: "Les rues de Colombes en chiffres" });
+    expect(facts.textContent).toMatch(/25,0\s%/);
+    expect(within(facts).getByText("≈ 12")).toBeInTheDocument();
+  });
+
+  it("names public runners only and marks vacant titles", () => {
+    render(<CityPage data={data} webAppHref="/globe" />);
+    expect(screen.getByText("Grace")).toBeInTheDocument();
+    expect(screen.getAllByText("Coureur anonyme")).toHaveLength(2);
+    expect(screen.getAllByText("À prendre")).toHaveLength(2);
+  });
+
+  it("links the neighbours and the département", () => {
+    render(<CityPage data={data} webAppHref="/globe" />);
+    expect(screen.getByRole("link", { name: "Courir à La Garenne-Colombes" })).toHaveAttribute(
+      "href",
+      "/fr/courir/la-garenne-colombes",
+    );
+    expect(screen.getByRole("link", { name: /Hauts-de-Seine/ })).toHaveAttribute(
+      "href",
+      "/fr/courir/departement/hauts-de-seine-92",
+    );
+  });
+
+  it("describes the same FAQ and breadcrumb to crawlers", () => {
+    const graph = cityJsonLd(data, cityCopy(data))["@graph"];
+    const faq = graph.find((node) => node["@type"] === "FAQPage") as { mainEntity: unknown[] };
+    expect(faq.mainEntity).toHaveLength(cityCopy(data).faq.length);
+    const crumbs = graph.find((node) => node["@type"] === "BreadcrumbList") as { itemListElement: { name: string }[] };
+    expect(crumbs.itemListElement.map(({ name }) => name)).toEqual(["Cityfil", "Courir", "Hauts-de-Seine", "Colombes"]);
+  });
+});

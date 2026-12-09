@@ -98,6 +98,18 @@ export type CoverageRepository = {
 
 export type RunPlanRequestOptions = { salt?: number; start?: LngLat; loop?: boolean };
 
+/**
+ * Every segment a run credits: the ones it matched, and their twin carriageways with the same share
+ * (ADR 0023). Every read of coverage goes through this, so percentage, map, plans and city pages agree.
+ */
+export const CREDITED_SEGMENTS_SQL = sql`(
+  SELECT activity_id, segment_id, covered_share FROM activity_street_segments
+  UNION ALL
+  SELECT matched.activity_id, twin.twin_id, matched.covered_share
+  FROM activity_street_segments AS matched
+  JOIN street_segment_twins AS twin ON twin.segment_id = matched.segment_id
+)`;
+
 export function createCoverageRepository(
   database: Database,
   rules: CoverageRules = COVERAGE_RULES,
@@ -109,17 +121,7 @@ export function createCoverageRepository(
   const mapGeoJson = (lines: ReturnType<typeof sql>) =>
     sql`ST_AsGeoJSON(ST_SimplifyPreserveTopology(ST_LineMerge(ST_Collect(${lines})), 0.00001), 5)`;
 
-  /**
-   * Every segment a run credits: the ones it matched, and their twin carriageways with the same share
-   * (ADR 0023). Every read of a runner's coverage goes through this, so percentage, map and plans agree.
-   */
-  const creditedSegments = sql`(
-    SELECT activity_id, segment_id, covered_share FROM activity_street_segments
-    UNION ALL
-    SELECT matched.activity_id, twin.twin_id, matched.covered_share
-    FROM activity_street_segments AS matched
-    JOIN street_segment_twins AS twin ON twin.segment_id = matched.segment_id
-  )`;
+  const creditedSegments = CREDITED_SEGMENTS_SQL;
 
   /** Hard-covered segment ids (touched share ≥ minCoveredShare) — map layers and strict %. */
   const segmentsHardCoveredBy = (userId: string) => sql`

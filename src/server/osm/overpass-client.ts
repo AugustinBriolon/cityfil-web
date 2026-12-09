@@ -1,3 +1,5 @@
+import { iso1A2Code } from "@rapideditor/country-coder";
+import type { Position } from "geojson";
 import { z } from "zod";
 
 import { countsForCoverage, PLAN_HIGHWAY_TYPES } from "@/server/coverage/coverage-rules";
@@ -162,19 +164,29 @@ function toCatalogBoundary(element: {
 
 type CityFetchResponse = z.infer<typeof cityFetchResponseSchema>;
 
+/** The country of a boundary, read from one of its points: a commune never straddles a border. */
+function boundaryCountry(boundaryLines: Position[][]): string | null {
+  const point = boundaryLines[0]?.[0];
+  // Offline lookup, like run countries (locate-country.ts); called directly so CLI scripts can import this file.
+  return point ? iso1A2Code([point[0]!, point[1]!]) : null;
+}
+
 function toAreaBoundary(osmRelationId: number, response: CityFetchResponse): AreaBoundary {
   const relation = response.elements.find((element) => element.type === "relation" && element.id === osmRelationId);
   if (relation?.type !== "relation" || relation.tags.boundary !== "administrative") {
     throw new Error(`OSM relation ${osmRelationId} is not an administrative boundary`);
   }
 
+  const boundaryLines = relation.members.flatMap((member) =>
+    member.type === "way" && member.geometry ? [toPositions(member.geometry)] : [],
+  );
   return {
     osmRelationId,
     name: relation.tags.name ?? String(osmRelationId),
     adminLevel: Number(relation.tags.admin_level),
-    boundaryLines: relation.members.flatMap((member) =>
-      member.type === "way" && member.geometry ? [toPositions(member.geometry)] : [],
-    ),
+    boundaryLines,
+    inseeCode: relation.tags["ref:INSEE"] ?? null,
+    countryCode: boundaryCountry(boundaryLines),
   };
 }
 

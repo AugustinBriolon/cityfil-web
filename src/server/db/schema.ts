@@ -105,6 +105,12 @@ export const areas = pgTable(
     adminLevel: smallint().notNull(),
     boundary: geometry({ type: "MultiPolygon" }).notNull(),
     streetLengthMeters: doublePrecision().notNull(),
+    /** Public address of the city page (`/fr/courir/{slug}`); set once, never changed (ADR 0037). */
+    slug: text().unique(),
+    /** OSM `ref:INSEE`, French communes only: gives the département. */
+    inseeCode: text(),
+    /** ISO 3166-1 alpha-2, from the boundary's position. */
+    countryCode: text(),
     ...timestamps,
   },
   (table) => [index().using("gist", table.boundary)],

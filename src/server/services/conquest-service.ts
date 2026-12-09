@@ -79,6 +79,18 @@ export type RankingEntry = {
   avatarUrl: string | null;
 };
 
+/** A title holder on a public page: named only with a public profile; null name means an anonymous runner. */
+export type PublicTitleHolder = { displayName: string | null };
+
+/** A city's ranking as anyone may see it, signed in or not: no ids, names only for public profiles. */
+export type PublicCityBoard = {
+  total: number;
+  entries: Array<{ rank: number; share: number; displayName: string | null }>;
+  founder: PublicTitleHolder | null;
+  conqueror: PublicTitleHolder | null;
+  keeper: PublicTitleHolder | null;
+};
+
 export type CityRanking = {
   areaId: number;
   name: string;
@@ -127,6 +139,7 @@ export type ConquestService = {
   ) => Promise<CityRanking | null>;
   getCityRanks: (viewerId: string) => Promise<CityRanks>;
   previewScore: (userId: string, areaId: number) => Promise<ScorePreview | null>;
+  getPublicCityBoard: (areaId: number, totalMeters: number, limit: number) => Promise<PublicCityBoard>;
 };
 
 type Dependencies = {
@@ -137,6 +150,22 @@ type Dependencies = {
   now?: () => Date;
   randomToken?: () => string;
 };
+
+/** An opted-out runner keeps their own conquest and season figures, but holds no title. */
+function visibleCityTitles(
+  conquestRows: readonly { userId: string; completedAt: Date; completionDistanceMeters: number }[],
+  seasonRows: readonly { userId: string; meters: number }[],
+  hidden: ReadonlySet<string>,
+) {
+  return pickCityTitles(
+    withoutHidden(conquestRows, hidden).map(({ userId, completedAt, completionDistanceMeters }) => ({
+      userId,
+      completedAt,
+      completionDistanceMeters,
+    })),
+    new Map(withoutHidden(seasonRows, hidden).map((row) => [row.userId, row.meters])),
+  );
+}
 
 export function createConquestService({
   users,
@@ -244,15 +273,7 @@ export function createConquestService({
       ]);
       if (!viewer || !city) return null;
       const seasonMeters = new Map(seasonRows.map((row) => [row.userId, row.meters]));
-      // An opted-out runner keeps their own conquest and season figures, but holds no title.
-      const titles = pickCityTitles(
-        withoutHidden(conquestRows, hidden).map((row) => ({
-          userId: row.userId,
-          completedAt: row.completedAt,
-          completionDistanceMeters: row.completionDistanceMeters,
-        })),
-        new Map(withoutHidden(seasonRows, hidden).map((row) => [row.userId, row.meters])),
-      );
+      const titles = visibleCityTitles(conquestRows, seasonRows, hidden);
 
       const relatedIds = [...new Set([viewerId, ...rivalIds, ...conquestRows.map((row) => row.userId)])];
       const profiles = new Map((await users.findByIds(relatedIds)).map((user) => [user.id, user]));
@@ -386,6 +407,39 @@ export function createConquestService({
           );
           return { areaId: city.areaId, rank: you.rank, total };
         }),
+      };
+    },
+
+    async getPublicCityBoard(areaId, totalMeters, limit) {
+      const season = keeperSeason(now());
+      const [runners, conquestRows, seasonRows, hidden] = await Promise.all([
+        coverage.listCityRankings([areaId]),
+        conquests.listConquestsForArea(areaId),
+        coverage.listSeasonCoveredMeters(areaId, season.start, season.end),
+        users.listHiddenFromRankingIds(),
+      ]);
+      const titles = visibleCityTitles(conquestRows, seasonRows, hidden);
+      const ranked = rankRunners(withoutHidden(runners, hidden), totalMeters);
+      const top = ranked.slice(0, limit);
+      const [founderId, conquerorId, keeperId] = [
+        titles.founderUserId,
+        titles.conquerorUserIds[0] ?? null,
+        titles.keeperUserId,
+      ];
+      const holderIds = [founderId, conquerorId, keeperId].filter((id): id is string => id !== null);
+      const shownIds = [...new Set([...top.map((runner) => runner.userId), ...holderIds])];
+      const profiles = new Map((await users.findByIds(shownIds)).map((user) => [user.id, user]));
+      const publicName = (userId: string) => {
+        const profile = profiles.get(userId);
+        return parseProfileVisibility(profile?.profileVisibility) === "public" ? profile!.displayName : null;
+      };
+      const holder = (userId: string | null) => (userId ? { displayName: publicName(userId) } : null);
+      return {
+        total: ranked.length,
+        entries: top.map(({ userId, rank, share }) => ({ rank, share, displayName: publicName(userId) })),
+        founder: holder(founderId),
+        conqueror: holder(conquerorId),
+        keeper: holder(keeperId),
       };
     },
 

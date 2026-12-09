@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { Position } from "geojson";
 
+import { citySlugCandidates } from "@/lib/cities/city-slug";
 import { TWIN_RULES } from "@/lib/coverage/twin-rules";
 import { COVERAGE_RULES, type CoverageRules } from "@/server/coverage/coverage-rules";
 import type { Database } from "@/server/db/client";
@@ -21,6 +22,10 @@ export type AreaBoundary = {
   adminLevel: number;
   /** Boundary member ways as [longitude, latitude] lines; rings are assembled in the database. */
   boundaryLines: Position[][];
+  /** OSM `ref:INSEE`, for French communes. */
+  inseeCode?: string | null;
+  /** ISO 3166-1 alpha-2 country of the boundary. */
+  countryCode?: string | null;
 };
 
 export type AreaImport = AreaBoundary & { streets: AreaStreet[] };
@@ -185,6 +190,35 @@ function storeStreetLengthSql(osmRelationId: number) {
   `;
 }
 
+/**
+ * Stores a city's INSEE and country codes and, the first time only, its public slug: the first candidate no other
+ * city holds (ADR 0037). Kept apart from the boundary upsert so existing cities can be filled in by a script.
+ */
+export function assignAreaIdentitySql(
+  area: Pick<AreaBoundary, "osmRelationId" | "name" | "inseeCode" | "countryCode">,
+) {
+  const candidates = sql`ARRAY[${sql.join(
+    citySlugCandidates(area).map((candidate) => sql`${candidate}`),
+    sql`, `,
+  )}]::text[]`;
+  return sql`
+    UPDATE areas
+    SET insee_code = COALESCE(${area.inseeCode ?? null}, insee_code),
+        country_code = COALESCE(${area.countryCode ?? null}, country_code),
+        slug = COALESCE(slug, (
+          SELECT candidate.slug
+          FROM unnest(${candidates}) WITH ORDINALITY AS candidate(slug, position)
+          WHERE NOT EXISTS (
+            SELECT 1 FROM areas AS other
+            WHERE other.slug = candidate.slug AND other.osm_relation_id <> ${area.osmRelationId}
+          )
+          ORDER BY candidate.position
+          LIMIT 1
+        ))
+    WHERE osm_relation_id = ${area.osmRelationId}
+  `;
+}
+
 type Totals = { segment_count: number; street_length_meters: number };
 
 export function createAreaRepository(
@@ -266,6 +300,7 @@ export function createAreaRepository(
     async replaceArea(area) {
       return database.transaction(async (transaction) => {
         await transaction.execute(upsertBoundarySql(area));
+        await transaction.execute(assignAreaIdentitySql(area));
         await transaction.execute(sql`DELETE FROM city_import_tiles WHERE osm_relation_id = ${area.osmRelationId}`);
         await transaction.execute(sql`DELETE FROM street_segments WHERE area_id = ${area.osmRelationId}`);
         await transaction.execute(
@@ -291,6 +326,7 @@ export function createAreaRepository(
       const id = boundary.osmRelationId;
       return database.transaction(async (transaction) => {
         await transaction.execute(upsertBoundarySql(boundary));
+        await transaction.execute(assignAreaIdentitySql(boundary));
         await transaction.execute(sql`UPDATE areas SET street_length_meters = 0 WHERE osm_relation_id = ${id}`);
         await transaction.execute(sql`DELETE FROM street_segments WHERE area_id = ${id}`);
         const tiles = await transaction.execute(sql`

@@ -28,6 +28,6 @@ export default function robots(): MetadataRoute.Robots {
       { userAgent: "*", allow: "/", disallow: PRIVATE_PATHS },
       { userAgent: ANSWER_ENGINE_CRAWLERS, allow: "/", disallow: PRIVATE_PATHS },
     ],
-    sitemap: `${SITE_URL}/sitemap.xml`,
+    sitemap: [`${SITE_URL}/sitemap.xml`, `${SITE_URL}/fr/courir/sitemap.xml`],
   };
 }

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 
+import { CITIES_PATH } from "@/components/city/city-copy";
 import { COMPARE_PAIR, GUIDE_PAIR, HOME_PAIR, languageAlternates, type PagePair } from "@/lib/language-alternates";
 import { SITE_URL } from "@/lib/site-url";
 
@@ -20,5 +21,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...pairEntries(COMPARE_PAIR),
     { url: `${SITE_URL}/support` },
     { url: `${SITE_URL}/privacy` },
+    { url: `${SITE_URL}${CITIES_PATH}` },
   ];
 }
