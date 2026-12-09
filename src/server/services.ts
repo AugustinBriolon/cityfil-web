@@ -32,6 +32,7 @@ import { createAccountLinkingService } from "./services/account-linking-service"
 import { createCityDetectionService } from "./services/city-detection-service";
 import { createCityImportQueueService } from "./services/city-import-queue-service";
 import { createConquestService } from "./services/conquest-service";
+import { createRunnerBoardService } from "./services/runner-board-service";
 import { createRunNotifyService } from "./services/run-notify-service";
 import { createRunSyncService } from "./services/run-sync-service";
 import { createRunUploadService } from "./services/run-upload-service";
@@ -90,6 +91,7 @@ function buildServices(database: Database) {
     publicCities: createPublicCityRepository(database),
     userCities,
     conquest: createConquestService({ users, userCities, coverage, conquests, runnerStats }),
+    runnerBoard: createRunnerBoardService({ users, conquests, coverage, runnerStats }),
     strava,
     cityDetection: createCityDetectionService({
       activities,

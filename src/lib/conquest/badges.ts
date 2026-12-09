@@ -52,3 +52,24 @@ export function earnedBadges(stats: BadgeStats): Badge[] {
     })),
   ];
 }
+
+/**
+ * What a stored badge id says on its own: the family, and the tier wherever it is in the id. A Conquest badge's tier
+ * depends on its city's size, so it comes back as its `areaId` for the caller to size. Null for an unknown id.
+ */
+export type ParsedBadgeId =
+  { family: keyof typeof BADGE_TIERS; tier: number; seasonId: string | null } | { family: "conquest"; areaId: number };
+
+export function parseBadgeId(id: string): ParsedBadgeId | null {
+  const parts = id.split(":");
+  const [family] = parts;
+  if (family === "conquest" && parts.length === 2) {
+    const areaId = Number(parts[1]);
+    return Number.isInteger(areaId) && areaId > 0 ? { family, areaId } : null;
+  }
+  if (family !== "explorer" && family !== "communes" && family !== "season") return null;
+  const seasonId = family === "season" ? (parts[1] ?? null) : null;
+  if (parts.length !== (family === "season" ? 3 : 2)) return null;
+  const tier = (BADGE_TIERS[family] as readonly number[]).indexOf(Number(parts.at(-1)));
+  return tier === -1 ? null : { family, tier, seasonId };
+}

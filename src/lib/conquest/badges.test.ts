@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { conquestSizeClass, earnedBadges, type BadgeStats } from "./badges";
+import { conquestSizeClass, earnedBadges, parseBadgeId, type BadgeStats } from "./badges";
 
 const none: BadgeStats = { uniqueMeters: 0, communesExplored: 0, season: null, completedCities: [] };
 const ids = (stats: Partial<BadgeStats>) => earnedBadges({ ...none, ...stats }).map((badge) => badge.id);
@@ -43,4 +43,29 @@ describe("conquestSizeClass", () => {
   it("splits at 25, 100 and 400 km of streets", () => {
     expect([24_999, 25_000, 99_999, 100_000, 399_999, 400_000].map(conquestSizeClass)).toEqual([0, 1, 1, 2, 2, 3]);
   });
+});
+
+describe("parseBadgeId", () => {
+  it("reads back every badge earnedBadges writes", () => {
+    const stats: BadgeStats = {
+      uniqueMeters: 2_500_000,
+      communesExplored: 100,
+      season: { id: "2026-12", meters: 30_000 },
+      completedCities: [{ areaId: 7, streetLengthMeters: 18_000 }],
+    };
+    for (const badge of earnedBadges(stats)) {
+      const parsed = parseBadgeId(badge.id);
+      if (badge.family === "conquest") expect(parsed).toEqual({ family: "conquest", areaId: 7 });
+      else expect(parsed).toMatchObject({ family: badge.family, tier: badge.tier });
+    }
+    expect(parseBadgeId("season:2026-12:15")).toEqual({ family: "season", tier: 1, seasonId: "2026-12" });
+    expect(parseBadgeId("explorer:100")).toEqual({ family: "explorer", tier: 3, seasonId: null });
+  });
+
+  it.each(["", "explorer", "explorer:11", "season:15", "conquest:x", "conquest:-1", "trophy:1", "explorer:10:1"])(
+    "rejects %j",
+    (id) => {
+      expect(parseBadgeId(id)).toBeNull();
+    },
+  );
 });

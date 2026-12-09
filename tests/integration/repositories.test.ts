@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createAccountSummaryRepository } from "@/server/repositories/account-summary-repository";
 import { createActivityRepository } from "@/server/repositories/activity-repository";
 import { newSavedRouteSchema, SAVED_ROUTE_LIMIT } from "@/lib/routes/saved-route";
+import { createConquestRepository } from "@/server/repositories/conquest-repository";
 import { createPushDeviceRepository } from "@/server/repositories/push-device-repository";
 import { createRunnerStatsRepository } from "@/server/repositories/runner-stats-repository";
 import { createSavedRouteRepository } from "@/server/repositories/saved-route-repository";
@@ -25,6 +26,7 @@ const accountSummaries = createAccountSummaryRepository(testDatabase.database);
 const pushDevices = createPushDeviceRepository(testDatabase.database);
 const savedRoutes = createSavedRouteRepository(testDatabase.database);
 const runnerStats = createRunnerStatsRepository(testDatabase.database);
+const conquests = createConquestRepository(testDatabase.database);
 const newRoute = newSavedRouteSchema.parse(savedRouteFixture);
 
 const tokens = {
@@ -142,6 +144,37 @@ describe("Postgres repositories", () => {
         { userId: ada.id, badgeId: "explorer:10", unlockedAt: first },
         { userId: ada.id, badgeId: "explorer:25", unlockedAt: later },
       ]);
+    });
+
+    it("lists every runner's row for the board", async () => {
+      const ada = await linkAthlete(67, "Ada");
+      const bob = await linkAthlete(68, "Bob");
+      await runnerStats.upsertStats({ userId: ada.id, ...figures, seasonMeters: 0 });
+      await runnerStats.upsertStats({ userId: bob.id, ...figures, seasonMeters: 1 });
+
+      expect((await runnerStats.listStats()).map((row) => row.userId).sort()).toEqual([ada.id, bob.id].sort());
+    });
+
+    it("lists a runner's rivals across cities once, and their conquests", async () => {
+      const ada = await linkAthlete(69, "Ada");
+      const bob = await linkAthlete(70, "Bob");
+      const cy = await linkAthlete(71, "Cy");
+      await conquests.insertRivalry(1, ada.id, bob.id);
+      await conquests.insertRivalry(2, bob.id, ada.id);
+      await conquests.insertRivalry(2, cy.id, ada.id);
+      await conquests.insertConquestIfAbsent({
+        userId: ada.id,
+        areaId: 1,
+        completedAt: new Date("2026-12-01T08:00:00Z"),
+        completionDistanceMeters: 9_000,
+      });
+
+      expect((await conquests.listAllRivalIds(ada.id)).sort()).toEqual([bob.id, cy.id].sort());
+      expect(await conquests.listAllRivalIds(cy.id)).toEqual([ada.id]);
+      expect(await conquests.listConquestsForUser(ada.id)).toEqual([
+        expect.objectContaining({ userId: ada.id, areaId: 1, completionDistanceMeters: 9_000 }),
+      ]);
+      expect(await conquests.listConquestsForUser(bob.id)).toEqual([]);
     });
 
     it("loses the runner's stats and badges with the runner", async () => {

@@ -20,6 +20,9 @@ export function createInMemoryConquestRepository(): ConquestRepository & {
     async listConquestsForArea(areaId) {
       return conquests.filter((row) => row.areaId === areaId);
     },
+    async listConquestsForUser(userId) {
+      return conquests.filter((row) => row.userId === userId);
+    },
     async findInvite(token) {
       return invites.find((row) => row.token === token);
     },
@@ -48,6 +51,12 @@ export function createInMemoryConquestRepository(): ConquestRepository & {
       return rivalries
         .filter((row) => row.areaId === areaId && (row.userLow === userId || row.userHigh === userId))
         .map((row) => (row.userLow === userId ? row.userHigh : row.userLow));
+    },
+    async listAllRivalIds(userId) {
+      const others = rivalries
+        .filter((row) => row.userLow === userId || row.userHigh === userId)
+        .map((row) => (row.userLow === userId ? row.userHigh : row.userLow));
+      return [...new Set(others)];
     },
   };
 }

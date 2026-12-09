@@ -12,12 +12,15 @@ export type ConquestRepository = {
     completionDistanceMeters: number;
   }) => Promise<void>;
   listConquestsForArea: (areaId: number) => Promise<CityConquest[]>;
+  listConquestsForUser: (userId: string) => Promise<CityConquest[]>;
   findInvite: (token: string) => Promise<CityInvite | undefined>;
   findReusableInvite: (inviterId: string, areaId: number, now: Date) => Promise<CityInvite | undefined>;
   insertInvite: (row: { token: string; inviterId: string; areaId: number; expiresAt: Date }) => Promise<void>;
   markInviteAccepted: (token: string, acceptedBy: string) => Promise<void>;
   insertRivalry: (areaId: number, userA: string, userB: string) => Promise<void>;
   listRivalIds: (userId: string, areaId: number) => Promise<string[]>;
+  /** Everyone the runner shares a rivalry with, on any city, each once. */
+  listAllRivalIds: (userId: string) => Promise<string[]>;
 };
 
 export function createConquestRepository(database: Database): ConquestRepository {
@@ -30,6 +33,9 @@ export function createConquestRepository(database: Database): ConquestRepository
     },
     async listConquestsForArea(areaId) {
       return database.query.cityConquests.findMany({ where: eq(cityConquests.areaId, areaId) });
+    },
+    async listConquestsForUser(userId) {
+      return database.query.cityConquests.findMany({ where: eq(cityConquests.userId, userId) });
     },
     async findInvite(token) {
       return database.query.cityInvites.findFirst({ where: eq(cityInvites.token, token) });
@@ -61,6 +67,14 @@ export function createConquestRepository(database: Database): ConquestRepository
         SELECT CASE WHEN user_low = ${userId} THEN user_high ELSE user_low END AS other_id
         FROM city_rivalries
         WHERE area_id = ${areaId} AND (user_low = ${userId} OR user_high = ${userId})
+      `);
+      return rows.map((row) => row.other_id);
+    },
+    async listAllRivalIds(userId) {
+      const rows = await database.execute<{ other_id: string }>(sql`
+        SELECT DISTINCT CASE WHEN user_low = ${userId} THEN user_high ELSE user_low END AS other_id
+        FROM city_rivalries
+        WHERE user_low = ${userId} OR user_high = ${userId}
       `);
       return rows.map((row) => row.other_id);
     },

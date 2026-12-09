@@ -8,6 +8,8 @@ export type RunnerStatsRow = Omit<RunnerStats, "createdAt" | "updatedAt">;
 export type RunnerStatsRepository = {
   upsertStats: (row: RunnerStatsRow) => Promise<void>;
   findStats: (userId: string) => Promise<RunnerStats | undefined>;
+  /** Every runner's row: the board sorts a few hundred rows in memory (ADR 0044). */
+  listStats: () => Promise<RunnerStats[]>;
   /** Badges already held keep their first `unlockedAt`: a badge is earned once (ADR 0044). */
   insertBadgesIfAbsent: (userId: string, badgeIds: readonly string[], unlockedAt: Date) => Promise<void>;
   listBadges: (userId: string) => Promise<RunnerBadge[]>;
@@ -23,6 +25,9 @@ export function createRunnerStatsRepository(database: Database): RunnerStatsRepo
     },
     async findStats(userId) {
       return database.query.runnerStats.findFirst({ where: eq(runnerStats.userId, userId) });
+    },
+    async listStats() {
+      return database.select().from(runnerStats);
     },
     async insertBadgesIfAbsent(userId, badgeIds, unlockedAt) {
       if (badgeIds.length === 0) return;
