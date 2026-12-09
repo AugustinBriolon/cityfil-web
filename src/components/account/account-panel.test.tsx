@@ -38,6 +38,15 @@ describe("AccountPanel", () => {
     expect(screen.getByAltText("Powered by Strava")).toBeInTheDocument();
   });
 
+  it("says when Strava withholds the runner's activities instead of a stale sync time", () => {
+    renderPanel({ account: buildAccountSummary({ activityAccessDenied: true, lastSyncedAt: null }) });
+
+    expect(screen.getByText("No access to your runs")).toBeInTheDocument();
+    expect(screen.getByText(/Strava isn't sharing your activities/)).toBeInTheDocument();
+    expect(screen.queryByText(/Last synced/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reconnect" })).toHaveAttribute("type", "submit");
+  });
+
   it("switches visibility optimistically and rolls back on error", async () => {
     const setVisibilityAction = vi.fn().mockResolvedValue({ status: "error", message: "Nope" });
     renderPanel({ setVisibilityAction });

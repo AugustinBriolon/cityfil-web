@@ -61,6 +61,7 @@ export function AccountPanel({
   const [deleteOpen, setDeleteOpen] = useState(false);
   const { status, sync } = useRunSync({ syncAction, syncOnMount: false });
   const syncing = status === "syncing";
+  const stravaHealthy = account.stravaConnected && !account.activityAccessDenied;
 
   function chooseVisibility(next: ProfileVisibility) {
     const previous = visibility;
@@ -170,15 +171,21 @@ export function AccountPanel({
                 <span className="flex items-center gap-2">
                   <span
                     aria-hidden="true"
-                    className={cn("size-2 rounded-full", account.stravaConnected ? "bg-ok" : "bg-destructive")}
+                    className={cn("size-2 rounded-full", stravaHealthy ? "bg-ok" : "bg-destructive")}
                   />
-                  {account.stravaConnected ? "Connected" : "Not connected"}
+                  {!account.stravaConnected
+                    ? "Not connected"
+                    : account.activityAccessDenied
+                      ? "No access to your runs"
+                      : "Connected"}
                 </span>
               }
               description={
-                account.historyImportRunning
-                  ? "Importing your run history…"
-                  : `Last synced ${formatRelativeTime(account.lastSyncedAt).toLowerCase()}`
+                account.activityAccessDenied
+                  ? "Strava isn't sharing your activities. Reconnect and keep activity access on to import your runs."
+                  : account.historyImportRunning
+                    ? "Importing your run history…"
+                    : `Last synced ${formatRelativeTime(account.lastSyncedAt).toLowerCase()}`
               }
             >
               <Button
@@ -195,7 +202,12 @@ export function AccountPanel({
             </PanelRow>
             <PanelRow label="Permissions" description="Missing runs? Grant Cityfil access to your activities again.">
               <form action={reconnectAction}>
-                <Button type="submit" variant="ghost" size="sm" className={ROW_ACTION}>
+                <Button
+                  type="submit"
+                  variant={account.activityAccessDenied ? "default" : "ghost"}
+                  size="sm"
+                  className={ROW_ACTION}
+                >
                   Reconnect
                 </Button>
               </form>
