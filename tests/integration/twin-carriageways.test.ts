@@ -126,6 +126,28 @@ describe("twin carriageways", () => {
     expect(season).toEqual([{ userId: runner.id, meters: expect.any(Number) }]);
   });
 
+  it("counts a street as new in the month it was first run, twins included, and never again", async () => {
+    const runner = await runTheSouthCarriageway(9); // the fixture run starts on 2026-09-01
+    const [city] = await coverage.listCityCoverage(runner.id);
+
+    const september = await coverage.sumNewStreetMeters(runner.id, new Date("2026-09-01"), new Date("2026-10-01"));
+    expect(september).toBeCloseTo(city!.strictCoveredMeters, 0);
+    expect(await coverage.sumNewStreetMeters(runner.id, new Date("2026-10-01"), new Date("2026-11-01"))).toBe(0);
+
+    const trace = polyline.encode([
+      [RUN_LATITUDE, 2.0005],
+      [RUN_LATITUDE, 2.0095],
+    ]);
+    const rerun = buildStravaActivity({
+      id: "90",
+      start_date: "2026-10-05T06:30:00Z",
+      map: { summary_polyline: trace },
+    });
+    await activities.upsertMany([toActivityRecord(rerun, runner.id)]);
+    await coverage.matchPendingActivities({ userId: runner.id });
+    expect(await coverage.sumNewStreetMeters(runner.id, new Date("2026-10-01"), new Date("2026-11-01"))).toBe(0);
+  });
+
   it("leaves only the other street to plan", async () => {
     const runner = await runTheSouthCarriageway(8);
     const plan = await coverage.getRunPlanStreets(runner.id, 1002, 3_000);

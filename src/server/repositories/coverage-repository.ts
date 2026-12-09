@@ -83,6 +83,11 @@ export type CoverageRepository = {
   sumActivityDistanceInArea: (userId: string, areaId: number) => Promise<number>;
   /** Unique street metres matched by each runner in the city during [from, to). */
   listSeasonCoveredMeters: (areaId: number, from: Date, to: Date) => Promise<{ userId: string; meters: number }[]>;
+  /**
+   * Street metres of the runner's cities first hard-covered during [from, to): new streets only, re-runs count for
+   * nothing (the season board of ADR 0044).
+   */
+  sumNewStreetMeters: (userId: string, from: Date, to: Date) => Promise<number>;
   /** One city of the runner's profile, without any coverage maths: its name and street length. */
   findCityOnProfile: (userId: string, areaId: number) => Promise<{ name: string; totalMeters: number } | null>;
   /** Every city of the runner's profile, likewise without coverage maths. */
@@ -637,6 +642,26 @@ export function createCoverageRepository(
         GROUP BY activities.user_id
       `);
       return rows.map((row) => ({ userId: row.user_id, meters: row.meters }));
+    },
+
+    async sumNewStreetMeters(userId, from, to) {
+      const [row] = await database.execute<{ meters: number }>(sql`
+        WITH first_run AS (
+          SELECT covered.segment_id, min(activities.start_date) AS first_at
+          FROM ${creditedSegments} AS covered
+          JOIN activities ON activities.strava_activity_id = covered.activity_id
+          WHERE activities.user_id = ${userId}
+            AND covered.covered_share >= ${rules.minCoveredShare}::float8
+          GROUP BY covered.segment_id
+        )
+        SELECT coalesce(sum(segment.length_meters), 0)::float8 AS meters
+        FROM first_run
+        JOIN street_segments AS segment ON segment.id = first_run.segment_id AND segment.counts_for_coverage
+        JOIN user_cities ON user_cities.user_id = ${userId} AND user_cities.osm_relation_id = segment.area_id
+        WHERE first_run.first_at >= ${from.toISOString()}::timestamptz
+          AND first_run.first_at < ${to.toISOString()}::timestamptz
+      `);
+      return row?.meters ?? 0;
     },
   };
 }

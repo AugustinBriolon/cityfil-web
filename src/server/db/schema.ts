@@ -268,6 +268,35 @@ export const cityConquests = pgTable(
   (table) => [primaryKey({ columns: [table.userId, table.areaId] }), index().on(table.areaId, table.completedAt)],
 );
 
+/**
+ * A runner's figures for the global board (ADR 0044), refreshed after each coverage match. `season_meters` counts
+ * streets first hard-covered during `season_id`; a row from an earlier month reads as 0 for the current season.
+ */
+export const runnerStats = pgTable("runner_stats", {
+  userId: uuid()
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  uniqueMeters: doublePrecision().notNull(),
+  communesExplored: integer().notNull(),
+  citiesCompleted: integer().notNull(),
+  seasonId: text().notNull(),
+  seasonMeters: doublePrecision().notNull(),
+  ...timestamps,
+});
+
+/** A badge earned once and never taken back (ADR 0044); ids come from `earnedBadges`. */
+export const runnerBadges = pgTable(
+  "runner_badges",
+  {
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    badgeId: text().notNull(),
+    unlockedAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.badgeId] })],
+);
+
 /** One-time link to become rivals on a city. */
 export const cityInvites = pgTable(
   "city_invites",
@@ -394,3 +423,5 @@ export type NewActivity = typeof activities.$inferInsert;
 export type UserCity = typeof userCities.$inferSelect;
 export type CityConquest = typeof cityConquests.$inferSelect;
 export type CityInvite = typeof cityInvites.$inferSelect;
+export type RunnerStats = typeof runnerStats.$inferSelect;
+export type RunnerBadge = typeof runnerBadges.$inferSelect;

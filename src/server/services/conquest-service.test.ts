@@ -7,6 +7,7 @@ import type { UserCityRepository } from "@/server/repositories/user-city-reposit
 import { createInMemoryConquestRepository } from "@tests/fakes/in-memory-conquest-repository";
 import { createInMemoryCoverageRepository } from "@tests/fakes/in-memory-coverage-repository";
 import { createInMemoryRepositories } from "@tests/fakes/in-memory-repositories";
+import { createInMemoryRunnerStatsRepository } from "@tests/fakes/in-memory-runner-stats-repository";
 
 import { CityNotOnProfileError, createConquestService } from "./conquest-service";
 
@@ -32,6 +33,7 @@ describe("createConquestService", () => {
     const coverageRows = new Map<string, CityCoverage[]>();
     const distances = new Map<string, number>();
     const season = new Map<string, number>();
+    const newStreets = new Map<string, number>();
     const { coverage: coverageBase } = createInMemoryCoverageRepository(repositories.activityRows);
     const coverage: CoverageRepository = {
       ...coverageBase,
@@ -58,6 +60,9 @@ describe("createConquestService", () => {
       async listSeasonCoveredMeters() {
         return [...season.entries()].map(([userId, meters]) => ({ userId, meters }));
       },
+      async sumNewStreetMeters(userId) {
+        return newStreets.get(userId) ?? 0;
+      },
     };
     const citiesByUser = new Map<string, { osmRelationId: number; name: string }[]>();
     const userCities: UserCityRepository = {
@@ -81,15 +86,17 @@ describe("createConquestService", () => {
       async markGeocodeCells() {},
     };
     const conquests = createInMemoryConquestRepository();
+    const runnerStats = createInMemoryRunnerStatsRepository();
     const service = createConquestService({
       users: repositories.users,
       userCities,
       coverage,
       conquests,
+      runnerStats,
       now: () => NOW,
       randomToken: () => "invite-token",
     });
-    return { repositories, coverageRows, distances, season, conquests, service };
+    return { repositories, coverageRows, distances, season, newStreets, conquests, runnerStats, service };
   };
 
   let harness: ReturnType<typeof memory>;
@@ -112,6 +119,53 @@ describe("createConquestService", () => {
     harness.distances.set(user.id, shareMeters);
     return user;
   }
+
+  describe("runner stats and badges", () => {
+    it("records unique street metres, explored communes, finished cities and this month's new streets", async () => {
+      const ada = await addUser("Ada", 10_000);
+      harness.coverageRows
+        .get(ada.id)!
+        .push(
+          city({ areaId: 8, name: "Brest", coveredMeters: 2_000, strictCoveredMeters: 1_800, totalMeters: 90_000 }),
+          city({ areaId: 9, name: "Vitré", coveredMeters: 400, strictCoveredMeters: 400, totalMeters: 30_000 }),
+        );
+      harness.newStreets.set(ada.id, 6_000);
+
+      await harness.service.refreshForUser(ada.id);
+
+      expect(harness.runnerStats.stats.get(ada.id)).toMatchObject({
+        uniqueMeters: 12_400,
+        communesExplored: 2,
+        citiesCompleted: 1,
+        seasonId: "2026-10",
+        seasonMeters: 6_000,
+      });
+    });
+
+    it("unlocks every badge reached, stamped at refresh time, once", async () => {
+      const ada = await addUser("Ada", 10_000);
+      harness.newStreets.set(ada.id, 6_000);
+
+      await harness.service.refreshForUser(ada.id);
+      await harness.service.refreshForUser(ada.id);
+
+      expect(harness.runnerStats.badges.map((badge) => badge.badgeId)).toEqual([
+        "explorer:10",
+        "season:2026-10:5",
+        `conquest:${RENNES}`,
+      ]);
+      expect(harness.runnerStats.badges.every((badge) => badge.unlockedAt === NOW)).toBe(true);
+    });
+
+    it("gives no Conquest badge to a city finished only with partial credit", async () => {
+      const ada = await addUser("Ada");
+      harness.coverageRows.set(ada.id, [city({ coveredMeters: 10_000, strictCoveredMeters: 9_000 })]);
+
+      await harness.service.refreshForUser(ada.id);
+
+      expect(harness.runnerStats.badges.map((badge) => badge.badgeId)).toEqual(["explorer:10"]);
+    });
+  });
 
   it("stamps a 100% city once and ignores later refresh", async () => {
     const ada = await addUser("Ada", 10_000);

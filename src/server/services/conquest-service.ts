@@ -1,7 +1,9 @@
 import { randomBytes } from "node:crypto";
 
+import { earnedBadges } from "@/lib/conquest/badges";
 import { isCityComplete, keeperSeason, pickCityTitles } from "@/lib/conquest/city-titles";
 import { rankingWindow, rankRunners, type RankedRunner } from "@/lib/conquest/ranking";
+import { exploredCommunes, uniqueStreetMeters } from "@/lib/conquest/runner-score";
 import { decideInvite, inviteExpiresAt } from "@/lib/conquest/invite";
 import {
   canSeeRunner,
@@ -11,9 +13,10 @@ import {
   type ProfileVisibility,
   type RankingScope,
 } from "@/lib/conquest/visibility";
-import { toCoverageShare, toStrictCoverageShare } from "@/lib/coverage/street-coverage";
+import { toCoverageShare, toStrictCoverageShare, type CityCoverage } from "@/lib/coverage/street-coverage";
 import type { ConquestRepository } from "@/server/repositories/conquest-repository";
 import type { CoverageRepository } from "@/server/repositories/coverage-repository";
+import type { RunnerStatsRepository } from "@/server/repositories/runner-stats-repository";
 import type { UserCityRepository } from "@/server/repositories/user-city-repository";
 import type { UserRepository } from "@/server/repositories/user-repository";
 
@@ -147,6 +150,7 @@ type Dependencies = {
   userCities: UserCityRepository;
   coverage: CoverageRepository;
   conquests: ConquestRepository;
+  runnerStats: RunnerStatsRepository;
   now?: () => Date;
   randomToken?: () => string;
 };
@@ -172,15 +176,51 @@ export function createConquestService({
   userCities,
   coverage,
   conquests,
+  runnerStats,
   now = () => new Date(),
   randomToken = () => randomBytes(16).toString("hex"),
 }: Dependencies): ConquestService {
+  /**
+   * Board figures and badges (ADR 0044). Badges earned by a first history import are stamped with the import's
+   * time like any other, and never taken back afterwards.
+   */
+  async function refreshRunnerStats(
+    userId: string,
+    cities: readonly CityCoverage[],
+    completed: readonly CityCoverage[],
+    at: Date,
+  ) {
+    const season = keeperSeason(at);
+    const seasonMeters = await coverage.sumNewStreetMeters(userId, season.start, season.end);
+    const uniqueMeters = uniqueStreetMeters(cities);
+    const communesExplored = exploredCommunes(cities);
+    await runnerStats.upsertStats({
+      userId,
+      uniqueMeters,
+      communesExplored,
+      citiesCompleted: completed.length,
+      seasonId: season.id,
+      seasonMeters,
+    });
+    const badges = earnedBadges({
+      uniqueMeters,
+      communesExplored,
+      season: { id: season.id, meters: seasonMeters },
+      completedCities: completed.map((city) => ({ areaId: city.areaId, streetLengthMeters: city.totalMeters })),
+    });
+    await runnerStats.insertBadgesIfAbsent(
+      userId,
+      badges.map((badge) => badge.id),
+      at,
+    );
+  }
+
   return {
     async refreshForUser(userId) {
       const cities = await coverage.listCityCoverage(userId);
       const at = now();
-      for (const city of cities) {
-        if (!isCityComplete(toStrictCoverageShare(city))) continue;
+      const completed = cities.filter((city) => isCityComplete(toStrictCoverageShare(city)));
+      for (const city of completed) {
         const distance = await coverage.sumActivityDistanceInArea(userId, city.areaId);
         await conquests.insertConquestIfAbsent({
           userId,
@@ -189,6 +229,7 @@ export function createConquestService({
           completionDistanceMeters: distance,
         });
       }
+      await refreshRunnerStats(userId, cities, completed, at);
     },
 
     async setVisibility(userId, visibility) {

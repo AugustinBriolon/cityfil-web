@@ -4,6 +4,7 @@ import { createAccountSummaryRepository } from "@/server/repositories/account-su
 import { createActivityRepository } from "@/server/repositories/activity-repository";
 import { newSavedRouteSchema, SAVED_ROUTE_LIMIT } from "@/lib/routes/saved-route";
 import { createPushDeviceRepository } from "@/server/repositories/push-device-repository";
+import { createRunnerStatsRepository } from "@/server/repositories/runner-stats-repository";
 import { createSavedRouteRepository } from "@/server/repositories/saved-route-repository";
 import { createStravaAccountRepository } from "@/server/repositories/strava-account-repository";
 import { createUserCityRepository } from "@/server/repositories/user-city-repository";
@@ -23,6 +24,7 @@ const userCities = createUserCityRepository(testDatabase.database);
 const accountSummaries = createAccountSummaryRepository(testDatabase.database);
 const pushDevices = createPushDeviceRepository(testDatabase.database);
 const savedRoutes = createSavedRouteRepository(testDatabase.database);
+const runnerStats = createRunnerStatsRepository(testDatabase.database);
 const newRoute = newSavedRouteSchema.parse(savedRouteFixture);
 
 const tokens = {
@@ -112,6 +114,45 @@ describe("Postgres repositories", () => {
 
       await pushDevices.unregister(ada.id, device.token);
       expect(await pushDevices.listForUser(ada.id)).toEqual([]);
+    });
+  });
+
+  describe("runner stats and badges", () => {
+    const figures = { uniqueMeters: 12_400, communesExplored: 2, citiesCompleted: 1, seasonId: "2026-12" };
+
+    it("keeps one stats row per runner, replaced on each refresh", async () => {
+      const ada = await linkAthlete(64, "Ada");
+
+      await runnerStats.upsertStats({ userId: ada.id, ...figures, seasonMeters: 3_000 });
+      await runnerStats.upsertStats({ userId: ada.id, ...figures, seasonMeters: 6_000 });
+
+      expect(await runnerStats.findStats(ada.id)).toMatchObject({ ...figures, seasonMeters: 6_000 });
+    });
+
+    it("keeps the first unlock date of a badge and adds only new ones", async () => {
+      const ada = await linkAthlete(65, "Ada");
+      const first = new Date("2026-12-01T08:00:00Z");
+      const later = new Date("2026-12-09T08:00:00Z");
+
+      await runnerStats.insertBadgesIfAbsent(ada.id, ["explorer:10"], first);
+      await runnerStats.insertBadgesIfAbsent(ada.id, ["explorer:10", "explorer:25"], later);
+      await runnerStats.insertBadgesIfAbsent(ada.id, [], later);
+
+      expect(await runnerStats.listBadges(ada.id)).toEqual([
+        { userId: ada.id, badgeId: "explorer:10", unlockedAt: first },
+        { userId: ada.id, badgeId: "explorer:25", unlockedAt: later },
+      ]);
+    });
+
+    it("loses the runner's stats and badges with the runner", async () => {
+      const ada = await linkAthlete(66, "Ada");
+      await runnerStats.upsertStats({ userId: ada.id, ...figures, seasonMeters: 0 });
+      await runnerStats.insertBadgesIfAbsent(ada.id, ["explorer:10"], new Date());
+
+      await users.delete(ada.id);
+
+      expect(await runnerStats.findStats(ada.id)).toBeUndefined();
+      expect(await runnerStats.listBadges(ada.id)).toEqual([]);
     });
   });
 

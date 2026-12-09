@@ -14,6 +14,7 @@ import { createCityCatalogRepository } from "./repositories/city-catalog-reposit
 import { createApnsSender } from "./push/apns";
 import { createCityImportQueueRepository } from "./repositories/city-import-queue-repository";
 import { createConquestRepository } from "./repositories/conquest-repository";
+import { createRunnerStatsRepository } from "./repositories/runner-stats-repository";
 import { createCoverageRepository } from "./repositories/coverage-repository";
 import { createPublicCityRepository } from "./repositories/public-city-repository";
 import { createPushDeviceRepository } from "./repositories/push-device-repository";
@@ -50,6 +51,7 @@ function buildServices(database: Database) {
   const catalog = createCityCatalogRepository(database);
   const coverage = createCoverageRepository(database);
   const conquests = createConquestRepository(database);
+  const runnerStats = createRunnerStatsRepository(database);
   const userCities = createUserCityRepository(database);
   const importQueue = createCityImportQueueRepository(database);
   const nominatim = createNominatimClient();
@@ -87,7 +89,7 @@ function buildServices(database: Database) {
     coverage,
     publicCities: createPublicCityRepository(database),
     userCities,
-    conquest: createConquestService({ users, userCities, coverage, conquests }),
+    conquest: createConquestService({ users, userCities, coverage, conquests, runnerStats }),
     strava,
     cityDetection: createCityDetectionService({
       activities,

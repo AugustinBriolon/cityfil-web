@@ -87,6 +87,9 @@ export function createInMemoryCoverageRepository(
     async listCityRankings() {
       return [];
     },
+    async sumNewStreetMeters() {
+      return 0;
+    },
   };
 
   return { coverage, matchCalls };
