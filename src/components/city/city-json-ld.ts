@@ -1,19 +1,37 @@
 import { SITE_URL } from "@/lib/site-url";
-import type { CityPageData } from "@/server/cities/public-city-pages";
+import type { CityListing, CityPageData } from "@/server/cities/public-city-pages";
 
 import { CITIES_PATH, cityPath, departmentPath, type CityCopy } from "./city-copy";
 
-/** The page as schema.org: the place, its street figures as a dataset, the FAQ and the breadcrumb. */
-export function cityJsonLd({ city }: CityPageData, copy: CityCopy) {
-  const url = `${SITE_URL}${cityPath(city.slug)}`;
-  const crumbs = [
+type Crumb = { name: string; url: string };
+
+/** Cityfil › Courir › département › city: the trail every city and route page starts with. */
+export function cityCrumbs(city: CityListing): Crumb[] {
+  return [
     { name: "Cityfil", url: `${SITE_URL}/fr` },
     { name: "Courir", url: `${SITE_URL}${CITIES_PATH}` },
     ...(city.department
       ? [{ name: city.department.name, url: `${SITE_URL}${departmentPath(city.department.slug)}` }]
       : []),
-    { name: city.name, url },
+    { name: city.name, url: `${SITE_URL}${cityPath(city.slug)}` },
   ];
+}
+
+export function breadcrumbJsonLd(crumbs: Crumb[]) {
+  return {
+    "@type": "BreadcrumbList",
+    itemListElement: crumbs.map(({ name, url }, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name,
+      item: url,
+    })),
+  };
+}
+
+/** The page as schema.org: the place, its street figures as a dataset, the FAQ and the breadcrumb. */
+export function cityJsonLd({ city }: CityPageData, copy: CityCopy) {
+  const url = `${SITE_URL}${cityPath(city.slug)}`;
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -56,15 +74,7 @@ export function cityJsonLd({ city }: CityPageData, copy: CityCopy) {
           acceptedAnswer: { "@type": "Answer", text: answer },
         })),
       },
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: crumbs.map(({ name, url: item }, index) => ({
-          "@type": "ListItem",
-          position: index + 1,
-          name,
-          item,
-        })),
-      },
+      breadcrumbJsonLd(cityCrumbs(city)),
     ],
   };
 }

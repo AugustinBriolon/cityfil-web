@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildRunGpx } from "./gpx";
+import { buildRouteGpx, buildRunGpx } from "./gpx";
 
 const START = Date.UTC(2026, 9, 2, 7, 0, 0);
 
@@ -28,5 +28,17 @@ describe("buildRunGpx", () => {
 
     expect(gpx).toContain("<name>Rennes &#60;run&#62; &#38; &#34;fun&#34;</name>");
     expect(gpx.match(/<trkseg>/g)).toHaveLength(1);
+  });
+});
+
+describe("buildRouteGpx", () => {
+  it("writes a timeless track a watch can follow, with the name escaped", () => {
+    const gpx = buildRouteGpx("Boucle <10 km> à Colombes", [
+      [2.25, 48.92],
+      [2.251, 48.921],
+    ]);
+    expect(gpx).toContain("<name>Boucle &#60;10 km&#62; à Colombes</name>");
+    expect(gpx).toContain('<trkpt lat="48.9200000" lon="2.2500000"/><trkpt lat="48.9210000" lon="2.2510000"/>');
+    expect(gpx).not.toContain("<time>");
   });
 });

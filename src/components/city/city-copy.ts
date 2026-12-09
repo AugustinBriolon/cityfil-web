@@ -1,18 +1,21 @@
+import { ROUTE_KILOMETRES, routeSegment } from "@/lib/cities/city-routes";
 import { formatLongDate, formatPercent } from "@/lib/format";
 import type { CityPageData } from "@/server/cities/public-city-pages";
 
 /** Root of the French city pages. */
 export const CITIES_PATH = "/fr/courir";
+/** The public loop generator. */
+export const GENERATOR_PATH = "/fr/generateur-parcours";
 
 export const cityPath = (slug: string) => `${CITIES_PATH}/${slug}`;
 export const departmentPath = (slug: string) => `${CITIES_PATH}/departement/${slug}`;
 
 const wholeNumber = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
 
-/** Kilometres in French, whole above 10 km ("1 531"), one decimal below ("7,4"). */
-export function kilometres(meters: number): string {
+/** Kilometres in French: one decimal below 10 km ("7,4") or when `precise` (a loop's length), else whole ("1 531"). */
+export function kilometres(meters: number, { precise = false } = {}): string {
   const km = meters / 1000;
-  return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: km < 10 ? 1 : 0 }).format(km);
+  return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: precise || km < 10 ? 1 : 0 }).format(km);
 }
 
 export const count = (value: number) => wholeNumber.format(value);
@@ -50,6 +53,12 @@ export function cityCopy({ city, communityShare, runsToFinish }: CityPageData) {
     ],
     factsCaption: `Les rues de ${city.name} en chiffres`,
     mapTitle: `Les rues de ${city.name}`,
+    routesTitle: `Parcours running à ${city.name}`,
+    routesBody: `Trois boucles prêtes à courir, par les rues de ${city.name}, avec leur fichier GPX pour ta montre.`,
+    routes: ROUTE_KILOMETRES.map((distance) => ({
+      label: `Boucle de ${distance} km`,
+      href: `${cityPath(city.slug)}/${routeSegment(distance)}`,
+    })),
     mapAlt: `Carte des ${streets} rues de ${city.name}, ${km} km au total`,
     streetsTitle: {
       neverRun: "Les plus longues rues que personne n'a encore courues",
@@ -69,6 +78,10 @@ export function cityCopy({ city, communityShare, runsToFinish }: CityPageData) {
       {
         question: `Où courir à ${city.name} ?`,
         answer: `Partout où il y a des rues que tu n'as jamais courues. Connecte Strava : Cityfil te montre les rues de ${city.name} que tu as déjà courues et trace une boucle de la distance que tu veux par celles qui te manquent.`,
+      },
+      {
+        question: `Quel parcours de 10 km faire à ${city.name} ?`,
+        answer: `Cityfil propose une boucle de 10 km à ${city.name}, ainsi que des boucles de 5 et 15 km, toutes par les rues de la ville et téléchargeables en GPX. Avec ton compte Strava, l'app en trace une par les rues que tu n'as pas encore courues.`,
       },
       {
         question: `Quelle appli pour suivre les rues courues à ${city.name} ?`,

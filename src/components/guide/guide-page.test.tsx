@@ -45,7 +45,11 @@ describe("GuidePage", () => {
 describe("guideJsonLd", () => {
   it("numbers the steps and points at the page's own address", () => {
     const howTo = guideJsonLd("fr");
-    expect(howTo).toMatchObject({ "@type": "HowTo", inLanguage: "fr", url: "https://cityfil.run/fr/run-every-street" });
+    expect(howTo).toMatchObject({
+      "@type": "HowTo",
+      inLanguage: "fr",
+      url: "https://cityfil.run/fr/courir-toutes-les-rues",
+    });
     expect(howTo.step.map(({ position }) => position)).toEqual([1, 2, 3, 4, 5, 6]);
   });
 });

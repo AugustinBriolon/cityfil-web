@@ -39,3 +39,14 @@ export function buildRunGpx({ name, segments }: RecordedRun): string {
     `</gpx>`
   );
 }
+
+/** GPX 1.1 track of a planned route, without times: for a watch, Strava or Komoot to follow. */
+export function buildRouteGpx(name: string, coordinates: readonly [number, number][]): string {
+  const points = coordinates.map(([lng, lat]) => `<trkpt lat="${lat.toFixed(7)}" lon="${lng.toFixed(7)}"/>`).join("");
+  return (
+    `<?xml version="1.0" encoding="UTF-8"?>` +
+    `<gpx version="1.1" creator="Cityfil" xmlns="http://www.topografix.com/GPX/1/1">` +
+    `<trk><name>${escapeXml(name)}</name><type>running</type><trkseg>${points}</trkseg></trk>` +
+    `</gpx>`
+  );
+}

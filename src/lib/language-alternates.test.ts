@@ -6,7 +6,7 @@ describe("language alternates", () => {
   it("points x-default at the English page", () => {
     expect(languageAlternates(GUIDE_PAIR)).toEqual({
       en: "/run-every-street",
-      fr: "/fr/run-every-street",
+      fr: "/fr/courir-toutes-les-rues",
       "x-default": "/run-every-street",
     });
   });

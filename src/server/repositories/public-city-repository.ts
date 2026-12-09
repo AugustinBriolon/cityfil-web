@@ -2,7 +2,14 @@ import { sql } from "drizzle-orm";
 
 import { COVERAGE_RULES, type CoverageRules } from "@/server/coverage/coverage-rules";
 import type { Database } from "@/server/db/client";
-import { CREDITED_SEGMENTS_SQL } from "@/server/repositories/coverage-repository";
+import type { Position } from "geojson";
+
+import { planOuting } from "@/lib/coverage/run-plan-route";
+import {
+  CREDITED_SEGMENTS_SQL,
+  loadPlanSegments,
+  NO_COVERED_SEGMENTS,
+} from "@/server/repositories/coverage-repository";
 
 /** A city as its public page shows it: figures only, never a runner's own streets. */
 export type PublicCity = {
@@ -24,6 +31,17 @@ export type CityNeighbour = { slug: string; name: string };
 /** The city's streets as one SVG path in Web Mercator metres, with the box that frames it. */
 export type CityStreetMap = { path: string; viewBox: string };
 
+/** Where a suggested loop starts: on the street network, as near the city's centre as it gets. */
+export type RouteStart = { lng: number; lat: number; streetName: string | null };
+
+/** A loop planned for someone who has never run the city (ADR 0038). */
+export type NewcomerLoop = {
+  coordinates: Position[];
+  pathMeters: number;
+  /** Streets in the order the loop takes them, each once. */
+  streetNames: string[];
+};
+
 /** Read-only queries behind the public city pages (ADR 0037). Nothing here takes a user id. */
 export type PublicCityRepository = {
   /** Every city with a page: imported, with a slug. */
@@ -36,6 +54,10 @@ export type PublicCityRepository = {
   /** Cities with a page whose boundary meets this one. */
   listNeighbours: (areaId: number, limit: number) => Promise<CityNeighbour[]>;
   streetMap: (areaId: number) => Promise<CityStreetMap | null>;
+  /** The point of the city's streets nearest its centre. */
+  routeStart: (areaId: number) => Promise<RouteStart | null>;
+  /** A loop of about `budgetMeters` from `start`, every street counted as new. */
+  planNewcomerLoop: (areaId: number, budgetMeters: number, start: RouteStart) => Promise<NewcomerLoop | null>;
 };
 
 type CityRow = {
@@ -137,6 +159,33 @@ export function createPublicCityRepository(
         LIMIT ${limit}
       `);
       return rows.map((row) => ({ slug: row.slug, name: row.name }));
+    },
+
+    async routeStart(areaId) {
+      const [row] = await database.execute<{ lng: number; lat: number; name: string | null }>(sql`
+        WITH centre AS (SELECT ST_PointOnSurface(boundary) AS point FROM areas WHERE osm_relation_id = ${areaId}),
+        nearest AS (
+          SELECT segment.name, ST_ClosestPoint(segment.path, centre.point) AS point
+          FROM street_segments AS segment, centre
+          WHERE segment.area_id = ${areaId} AND segment.counts_for_coverage
+          ORDER BY segment.path <-> centre.point
+          LIMIT 1
+        )
+        SELECT ST_X(point)::float8 AS lng, ST_Y(point)::float8 AS lat, name FROM nearest
+      `);
+      return row ? { lng: Number(row.lng), lat: Number(row.lat), streetName: row.name } : null;
+    },
+
+    async planNewcomerLoop(areaId, budgetMeters, start) {
+      const segments = await loadPlanSegments(database, areaId, NO_COVERED_SEGMENTS, start);
+      const { route } = planOuting(segments, { budgetMeters, start: [start.lng, start.lat], loop: true });
+      if (route.coordinates.length < 2) return null;
+      const names = [start.streetName, ...route.maneuvers.map((maneuver) => maneuver.name)];
+      return {
+        coordinates: route.coordinates,
+        pathMeters: route.pathMeters,
+        streetNames: [...new Set(names.filter((name): name is string => Boolean(name)))],
+      };
     },
 
     async streetMap(areaId) {

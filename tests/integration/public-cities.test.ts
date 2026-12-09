@@ -129,4 +129,16 @@ describe("public city pages", () => {
     expect(map?.viewBox.split(" ")).toHaveLength(4);
     expect(await publicCities.findBySlug("nowhere")).toBeNull();
   });
+
+  it("plans a loop for a newcomer from the street nearest the centre", async () => {
+    await areas.replaceArea(squareCity(2001, "Squareville", 2.0));
+
+    const start = await publicCities.routeStart(2001);
+    expect(start?.streetName).toBe("Rue Longue");
+
+    const loop = await publicCities.planNewcomerLoop(2001, 1_000, start!);
+    expect(loop?.pathMeters).toBeGreaterThan(300);
+    expect(loop?.coordinates.length).toBeGreaterThan(1);
+    expect(loop?.streetNames[0]).toBe("Rue Longue");
+  });
 });

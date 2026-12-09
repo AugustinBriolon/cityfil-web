@@ -25,12 +25,13 @@ describe("crawler files", () => {
       "https://cityfil.run",
       "https://cityfil.run/fr",
       "https://cityfil.run/run-every-street",
-      "https://cityfil.run/fr/run-every-street",
+      "https://cityfil.run/fr/courir-toutes-les-rues",
       "https://cityfil.run/compare",
       "https://cityfil.run/fr/compare",
       "https://cityfil.run/support",
       "https://cityfil.run/privacy",
       "https://cityfil.run/fr/courir",
+      "https://cityfil.run/fr/generateur-parcours",
     ]);
     expect(entries[1]?.alternates?.languages).toEqual({
       en: "https://cityfil.run",

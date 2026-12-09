@@ -18,9 +18,11 @@
 - [Home](https://cityfil.run/): what Cityfil does, with answers to common questions
 - [Accueil](https://cityfil.run/fr): the home page in French
 - [How to run every street](https://cityfil.run/run-every-street): a step-by-step method, how a street counts, how long a city takes, and other tools
-- [Courir toutes les rues](https://cityfil.run/fr/run-every-street): the same guide in French
+- [Courir toutes les rues](https://cityfil.run/fr/courir-toutes-les-rues): the same guide in French
 - [Compare](https://cityfil.run/compare): Cityfil next to CityStrides, Wandrer and Run Your City, with Cityfil's limits
 - [Comparatif](https://cityfil.run/fr/compare): the same comparison in French
+- [Courir en ville](https://cityfil.run/fr/courir): every mapped city, in French, with its street length, street count, runners, rankings and suggested 5, 10 and 15 km loops with GPX
+- [Générateur de parcours](https://cityfil.run/fr/generateur-parcours): pick a city and a distance, get a loop through its streets and its GPX file, free and without an account
 - [Support](https://cityfil.run/support): help and contact
 - [Privacy](https://cityfil.run/privacy): what data is used and what Cityfil does with a Strava account
 - [App Store](https://apps.apple.com/app/id6819734478): the iPhone app

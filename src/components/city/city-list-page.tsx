@@ -5,7 +5,7 @@ import { PROSE_BODY, PROSE_LINK, PROSE_MAIN, PROSE_SECTION_TITLE } from "@/compo
 import { CityfilLogo } from "@/components/brand/cityfil-logo";
 import type { CityListing } from "@/server/cities/public-city-pages";
 
-import { CITIES_PATH, cityPath, count, departmentPath, kilometres } from "./city-copy";
+import { CITIES_PATH, cityPath, count, departmentPath, GENERATOR_PATH, kilometres } from "./city-copy";
 
 export type CityGroup = { title: string; href?: string; cities: CityListing[] };
 
@@ -26,6 +26,11 @@ export function CityListPage(props: {
         <p className="eyebrow text-ember">Courir en ville</p>
         <h1 className="text-4xl font-semibold tracking-tight text-balance">{props.title}</h1>
         <p className={PROSE_BODY}>{props.intro}</p>
+        <p className="text-sm">
+          <Link href={GENERATOR_PATH} className={PROSE_LINK}>
+            Générer un parcours de 5, 10 ou 15 km
+          </Link>
+        </p>
       </div>
       {props.groups.map((group) => (
         <section key={group.title} className="flex flex-col gap-3">

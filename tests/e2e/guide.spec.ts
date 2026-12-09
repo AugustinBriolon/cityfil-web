@@ -17,15 +17,21 @@ test.describe("run-every-street guide", () => {
     await page.goto("/fr");
     await page.getByRole("contentinfo").getByRole("link", { name: "Courir toutes les rues" }).click();
 
-    await expect(page).toHaveURL(/\/fr\/run-every-street$/);
+    await expect(page).toHaveURL(/\/fr\/courir-toutes-les-rues$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Comment courir toutes les rues de sa ville");
     await expect(page.locator("main").locator("xpath=ancestor::*[@lang][1]")).toHaveAttribute("lang", "fr");
     await expect(page.getByRole("link", { name: "Read in English" })).toHaveAttribute("href", "/run-every-street");
   });
 
+  test("sends the old French address to the new one for good", async ({ request }) => {
+    const response = await request.get("/fr/run-every-street", { maxRedirects: 0 });
+    expect(response.status()).toBe(301);
+    expect(response.headers()["location"]).toBe("/fr/courir-toutes-les-rues");
+  });
+
   test("is listed for crawlers in both languages", async ({ request }) => {
     const sitemap = await (await request.get("/sitemap.xml")).text();
     expect(sitemap).toContain("<loc>https://cityfil.run/run-every-street</loc>");
-    expect(sitemap).toContain("<loc>https://cityfil.run/fr/run-every-street</loc>");
+    expect(sitemap).toContain("<loc>https://cityfil.run/fr/courir-toutes-les-rues</loc>");
   });
 });

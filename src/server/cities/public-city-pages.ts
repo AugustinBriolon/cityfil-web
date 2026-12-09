@@ -4,11 +4,14 @@ import { unstable_cache } from "next/cache";
 
 import { communityShare, isCityIndexable, runsToFinish, streetListKind } from "@/lib/cities/city-page-model";
 import { departmentOf, type Department } from "@/lib/cities/departments";
+import type { RouteKilometres } from "@/lib/cities/city-routes";
 import type {
-  PublicCity,
-  PublicStreet,
   CityNeighbour,
   CityStreetMap,
+  NewcomerLoop,
+  PublicCity,
+  PublicStreet,
+  RouteStart,
 } from "@/server/repositories/public-city-repository";
 import type { PublicCityBoard } from "@/server/services/conquest-service";
 import { getServices } from "@/server/services";
@@ -80,5 +83,24 @@ export const loadCityPage = unstable_cache(
 export const loadCityStreetMap = unstable_cache(
   async (areaId: number): Promise<CityStreetMap | null> => getServices().publicCities.streetMap(areaId),
   ["city-street-map"],
+  CACHE,
+);
+
+export type CityRouteData = { city: CityListing; kilometres: RouteKilometres; start: RouteStart; loop: NewcomerLoop };
+
+/**
+ * A suggested loop of the city, planned once a day for someone who has never run it (ADR 0038). Null when the
+ * city is unknown or has no street to start from.
+ */
+export const loadCityRoute = unstable_cache(
+  async (slug: string, kilometres: RouteKilometres): Promise<CityRouteData | null> => {
+    const { publicCities } = getServices();
+    const city = await publicCities.findBySlug(slug);
+    const start = city ? await publicCities.routeStart(city.areaId) : null;
+    if (!city || !start) return null;
+    const loop = await publicCities.planNewcomerLoop(city.areaId, kilometres * 1000, start);
+    return loop ? { city: toListing(city), kilometres, start, loop } : null;
+  },
+  ["city-route"],
   CACHE,
 );

@@ -45,7 +45,7 @@ describe("LandingPage", () => {
     expect(screen.getByRole("link", { name: "Comparatif" })).toHaveAttribute("href", "/fr/compare");
     expect(screen.getByRole("link", { name: "Courir toutes les rues" })).toHaveAttribute(
       "href",
-      "/fr/run-every-street",
+      "/fr/courir-toutes-les-rues",
     );
   });
 

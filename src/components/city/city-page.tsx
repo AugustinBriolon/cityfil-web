@@ -7,6 +7,7 @@ import { PROSE_BODY, PROSE_LINK, PROSE_MAIN, PROSE_SECTION_TITLE } from "@/compo
 import { AppStoreButton } from "@/components/brand/app-store-button";
 import { CityfilLogo } from "@/components/brand/cityfil-logo";
 import { formatPercent } from "@/lib/format";
+import { GUIDE_PAIR } from "@/lib/language-alternates";
 import type { CityPageData } from "@/server/cities/public-city-pages";
 import type { PublicTitleHolder } from "@/server/services/conquest-service";
 
@@ -69,6 +70,25 @@ export function CityPage({ data, webAppHref }: { data: CityPageData; webAppHref:
             className="object-contain p-4"
           />
         </div>
+      </section>
+
+      <section aria-labelledby="parcours" className="flex flex-col gap-4">
+        <h2 id="parcours" className={PROSE_SECTION_TITLE}>
+          {copy.routesTitle}
+        </h2>
+        <p className={PROSE_BODY}>{copy.routesBody}</p>
+        <ul className="grid grid-cols-3 gap-3">
+          {copy.routes.map(({ label, href }) => (
+            <li key={href}>
+              <Link
+                href={href}
+                className={`${CARD} flex h-full items-center justify-center p-4 text-center text-sm font-semibold outline-none hover:border-ember focus-visible:ring-2 focus-visible:ring-ring`}
+              >
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section aria-labelledby="rues" className="flex flex-col gap-4">
@@ -169,7 +189,7 @@ export function CityPage({ data, webAppHref }: { data: CityPageData; webAppHref:
 
       <footer className="flex flex-col gap-2 text-xs text-muted-foreground">
         <p>{copy.source}</p>
-        <Link href="/fr/run-every-street" className={PROSE_LINK}>
+        <Link href={GUIDE_PAIR.fr} className={PROSE_LINK}>
           {copy.method}
         </Link>
       </footer>

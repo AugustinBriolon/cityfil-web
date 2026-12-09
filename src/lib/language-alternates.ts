@@ -2,7 +2,7 @@
 export type PagePair = { en: string; fr: string };
 
 export const HOME_PAIR: PagePair = { en: "/", fr: "/fr" };
-export const GUIDE_PAIR: PagePair = { en: "/run-every-street", fr: "/fr/run-every-street" };
+export const GUIDE_PAIR: PagePair = { en: "/run-every-street", fr: "/fr/courir-toutes-les-rues" };
 export const COMPARE_PAIR: PagePair = { en: "/compare", fr: "/fr/compare" };
 
 /** hreflang map for a page pair, prefixed with `origin` when absolute URLs are needed (sitemap). */

@@ -1,6 +1,7 @@
 import type { LandingLocale } from "@/components/landing/landing-copy";
 import { CITY_FIGURES, cityFiguresDate } from "@/lib/city-figures";
 import { COVERAGE_RULES } from "@/server/coverage/coverage-rules";
+import { GUIDE_PAIR } from "@/lib/language-alternates";
 
 export type GuideCopy = {
   /** Where this language's page lives, and where its home and its twin in the other language are. */
@@ -36,7 +37,7 @@ export const guideCopy: Record<LandingLocale, GuideCopy> = {
   en: {
     path: "/run-every-street",
     home: { href: "/", label: "Home" },
-    other: { href: "/fr/run-every-street", hrefLang: "fr", label: "Lire en français" },
+    other: { href: GUIDE_PAIR.fr, hrefLang: "fr", label: "Lire en français" },
     metaTitle: "How to run every street in your city · Cityfil",
     metaDescription:
       "A step-by-step method for running every street of a city: set the boundary, decide what counts, start from your Strava history and plan each run through the streets left.",
@@ -94,7 +95,7 @@ export const guideCopy: Record<LandingLocale, GuideCopy> = {
     compare: { href: "/compare", label: "See Cityfil, CityStrides, Wandrer and Run Your City compared" },
   },
   fr: {
-    path: "/fr/run-every-street",
+    path: GUIDE_PAIR.fr,
     home: { href: "/fr", label: "Accueil" },
     other: { href: "/run-every-street", hrefLang: "en", label: "Read in English" },
     metaTitle: "Comment courir toutes les rues de sa ville · Cityfil",
