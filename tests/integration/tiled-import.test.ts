@@ -75,6 +75,7 @@ function fakeOverpass() {
   const boxes: TileBox[] = [];
   const overpass: OverpassClient = {
     fetchIdentities: async () => [],
+    fetchDuplicateFootwayIds: async () => [],
     fetchCommunes: async () => [],
     fetchCity: async () => ({ ...boundary, streets }),
     fetchBoundary: async () => boundary,

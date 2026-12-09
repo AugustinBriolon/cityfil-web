@@ -40,5 +40,8 @@ sidewalks changed nothing to connectivity, so both are left out.
 
 - Coverage is unchanged: connectors never counted.
 - Plans are computed faster and pages carry smaller street maps.
-- Cities imported before this keep their sidewalks until they are imported again.
+- Cities imported before this lose their sidewalks without a re-import: `pnpm osm:prune-duplicate-footways` asks
+  Overpass for the ids of the sidewalk and crossing ways in each city's box (ids only, a few kilobytes) and deletes
+  the connector segments drawn from them. A re-import would fetch every street again and leave the city pending
+  while it runs; pruning keeps it ready, and touches only segments that do not count, so no figure moves.
 - The bulk import estimate uses 8.6 kB per street km instead of 13 kB (`BYTES_PER_STREET_KM`).

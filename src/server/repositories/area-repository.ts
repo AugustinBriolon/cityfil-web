@@ -171,12 +171,19 @@ function insertSegmentsSql(
       WHERE measured.piece_count > 0
     )
     INSERT INTO street_segments (area_id, osm_way_id, name, highway, path, length_meters, counts_for_coverage)
-    SELECT ${osmRelationId}, osm_way_id, name, highway, path, ST_Length(path::geography), counts_for_coverage
+    SELECT ${osmRelationId}, osm_way_id, name, highway, path, ST_Length(path::geography),
+           -- A street reported unreachable and approved stays out of the city across re-imports.
+           counts_for_coverage AND NOT EXISTS (
+             SELECT 1 FROM street_reports AS report
+             WHERE report.area_id = ${osmRelationId} AND report.osm_way_id = pieces.osm_way_id
+               AND report.status = 'approved'
+           )
     FROM pieces
   `;
 }
 
-function storeStreetLengthSql(osmRelationId: number) {
+/** Recomputes the city total from the segments that count. `onlyWhen` narrows which city rows may be written. */
+export function storeStreetLengthSql(osmRelationId: number, onlyWhen: ReturnType<typeof sql> = sql``) {
   return sql`
     UPDATE areas
     SET street_length_meters = totals.street_length_meters
@@ -185,7 +192,7 @@ function storeStreetLengthSql(osmRelationId: number) {
              coalesce(sum(length_meters) FILTER (WHERE counts_for_coverage), 0)::float8 AS street_length_meters
       FROM street_segments WHERE area_id = ${osmRelationId}
     ) AS totals
-    WHERE osm_relation_id = ${osmRelationId}
+    WHERE osm_relation_id = ${osmRelationId} ${onlyWhen}
     RETURNING totals.segment_count, totals.street_length_meters
   `;
 }
@@ -216,6 +223,20 @@ export function assignAreaIdentitySql(
           LIMIT 1
         ))
     WHERE osm_relation_id = ${area.osmRelationId}
+  `;
+}
+
+/**
+ * Drops a city's pedestrian connectors drawn from the given OSM ways (sidewalks and crossings imported before
+ * ADR 0042). Connectors never count for coverage, so no runner's figures or the city's street length change;
+ * their run matches and twins go with them by cascade.
+ */
+export function pruneConnectorWaysSql(osmRelationId: number, osmWayIds: readonly number[]) {
+  return sql`
+    DELETE FROM street_segments
+    WHERE area_id = ${osmRelationId}
+      AND counts_for_coverage = false
+      AND osm_way_id = ANY(${`{${osmWayIds.join(",")}}`}::bigint[])
   `;
 }
 

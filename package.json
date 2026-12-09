@@ -24,6 +24,7 @@
     "coverage:rematch": "tsx --env-file=.env.local scripts/rematch-coverage.ts",
     "osm:enqueue-france-communes": "tsx --env-file=.env.local scripts/enqueue-france-communes.ts",
     "areas:backfill-identity": "tsx --env-file=.env.local scripts/backfill-area-identity.ts",
+    "osm:prune-duplicate-footways": "tsx --env-file=.env.local scripts/prune-duplicate-footways.ts",
     "osm:purge-non-communes": "tsx --env-file=.env.local scripts/purge-non-communes.ts",
     "admin:hash-password": "tsx scripts/hash-admin-password.ts",
     "strava:webhook:subscribe": "tsx --env-file=.env.local scripts/subscribe-strava-webhook.ts",

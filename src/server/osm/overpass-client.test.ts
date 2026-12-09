@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   buildAdminCitiesInDepartmentQuery,
   buildCommunesQuery,
+  buildDuplicateFootwaysQuery,
   buildIdentitiesQuery,
   parsePopulation,
   buildAdminCitiesInRegionQuery,
@@ -88,6 +89,16 @@ describe("communes", () => {
     expect(parsePopulation("29028")).toBe(29028);
     expect(parsePopulation("environ 3000")).toBeNull();
     expect(parsePopulation(undefined)).toBeNull();
+  });
+});
+
+describe("buildDuplicateFootwaysQuery", () => {
+  it("asks for the ids of sidewalk and crossing ways in the box, nothing else", () => {
+    const query = buildDuplicateFootwaysQuery({ west: 2.2, south: 48.9, east: 2.3, north: 48.95 });
+    expect(query).toContain("[bbox:48.9,2.2,48.95,2.3]");
+    expect(query).toContain('["footway"~"^(sidewalk|crossing)$"]');
+    expect(query).toContain("out ids");
+    expect(query).not.toContain("geom");
   });
 });
 

@@ -92,6 +92,8 @@ export type OverpassClient = {
   fetchCommunes: (departmentCode: string) => Promise<Commune[]>;
   /** Name, INSEE code and country of many boundary relations in one light request (tags and centre only). */
   fetchIdentities: (osmRelationIds: readonly number[]) => Promise<AreaIdentity[]>;
+  /** Ids of the sidewalk and crossing ways in a box, which imports now leave out (ADR 0042): ids only, no geometry. */
+  fetchDuplicateFootwayIds: (box: TileBox) => Promise<number[]>;
   /** Fetches admin_level=8 boundaries inside Île-de-France (no streets — catalog seed). */
   fetchAdminCitiesInRegion: (regionRelationId: number) => Promise<CatalogCityBoundary[]>;
 };
@@ -157,6 +159,12 @@ export function buildIdentitiesQuery(osmRelationIds: readonly number[]): string 
   return `[out:json][timeout:90];
 rel(id:${osmRelationIds.join(",")});
 out tags center;`;
+}
+
+export function buildDuplicateFootwaysQuery(box: TileBox): string {
+  return `[out:json][timeout:90][bbox:${box.south},${box.west},${box.north},${box.east}];
+way["highway"~"^(${PLAN_HIGHWAY_TYPES.join("|")})$"]["footway"~"^(${DUPLICATE_FOOTWAYS})$"];
+out ids;`;
 }
 
 export function buildCityQuery(osmRelationId: number): string {
@@ -362,6 +370,10 @@ export function createOverpassClient({
             ]
           : [],
       );
+    },
+    async fetchDuplicateFootwayIds(box) {
+      const response = identityResponseSchema.parse(await query(buildDuplicateFootwaysQuery(box)));
+      return response.elements.flatMap((element) => (element.type === "way" ? [element.id] : []));
     },
     async fetchStreetsInBox(box) {
       return toAreaStreets(cityFetchResponseSchema.parse(await query(buildStreetsInBoxQuery(box))));
