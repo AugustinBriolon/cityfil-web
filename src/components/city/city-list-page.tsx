@@ -16,6 +16,8 @@ export function CityListPage(props: {
   intro: string;
   groups: CityGroup[];
   back: { href: string; label: string };
+  /** Every département with a page, when the cities are too many to list on one page. */
+  departments?: DepartmentEntry[];
 }) {
   return (
     <main className={PROSE_MAIN}>
@@ -62,6 +64,25 @@ export function CityListPage(props: {
           </ul>
         </section>
       ))}
+      {props.departments && props.departments.length > 0 && (
+        <section aria-labelledby="departements" className="flex flex-col gap-3">
+          <h2 id="departements" className={PROSE_SECTION_TITLE}>
+            Par département
+          </h2>
+          <ul className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
+            {props.departments.map((department) => (
+              <li key={department.href} className="flex justify-between gap-4 border-b border-border py-2 text-sm">
+                <Link href={department.href} className={PROSE_LINK}>
+                  {department.name}
+                </Link>
+                <span className="text-muted-foreground tabular-nums">
+                  {department.cityCount} {department.cityCount > 1 ? "villes" : "ville"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </main>
   );
 }
@@ -82,6 +103,29 @@ export function groupByDepartment(cities: CityListing[]): CityGroup[] {
   return [...groups.values()].sort(
     (a, b) => (a.href ? 0 : 1) - (b.href ? 0 : 1) || a.title.localeCompare(b.title, "fr"),
   );
+}
+
+export type DepartmentEntry = { name: string; href: string; cityCount: number };
+
+/** Every département that has cities, alphabetical, with its city count. */
+export function departmentDirectory(cities: readonly CityListing[]): DepartmentEntry[] {
+  const byCode = new Map<string, DepartmentEntry>();
+  for (const { department } of cities) {
+    if (!department) continue;
+    const entry = byCode.get(department.code) ?? {
+      name: `${department.name} (${department.code})`,
+      href: departmentPath(department.slug),
+      cityCount: 0,
+    };
+    entry.cityCount += 1;
+    byCode.set(department.code, entry);
+  }
+  return [...byCode.values()].sort((a, b) => a.name.localeCompare(b.name, "fr"));
+}
+
+/** The largest street networks first, cut to `limit`. */
+export function largestCities(cities: readonly CityListing[], limit: number): CityListing[] {
+  return [...cities].sort((a, b) => b.streetLengthMeters - a.streetLengthMeters).slice(0, limit);
 }
 
 export const ALL_CITIES = { href: CITIES_PATH, label: "Toutes les villes" };
