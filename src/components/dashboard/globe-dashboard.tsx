@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 
-import { getUncoveredStreetsAction } from "@/app/globe/uncovered-streets-action";
+import { getUncoveredStreetsAction } from "@/app/(en)/globe/uncovered-streets-action";
 import { CoveredStreetsLayer } from "@/components/globe/covered-streets-layer";
 import { FlyToBounds } from "@/components/globe/fly-to-bounds";
 import { GlobeAutoRotate } from "@/components/globe/globe-auto-rotate";

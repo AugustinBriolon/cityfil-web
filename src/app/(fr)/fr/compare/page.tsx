@@ -2,18 +2,15 @@ import type { Metadata } from "next";
 
 import { ComparePage } from "@/components/compare/compare-page";
 import { comparisonCopy } from "@/components/compare/comparison";
+import { COMPARE_PAIR, pageAlternates } from "@/lib/language-alternates";
 
 export const metadata: Metadata = {
   title: comparisonCopy.fr.metaTitle,
   description: comparisonCopy.fr.metaDescription,
-  alternates: { canonical: "/fr/compare", languages: { en: "/compare", fr: "/fr/compare" } },
+  alternates: pageAlternates(COMPARE_PAIR, "fr"),
 };
 
-/** The comparison in French, marked as such for readers and crawlers: the root layout says English. */
+/** The comparison in French. */
 export default function FrenchComparePage() {
-  return (
-    <div lang="fr">
-      <ComparePage locale="fr" />
-    </div>
-  );
+  return <ComparePage locale="fr" />;
 }

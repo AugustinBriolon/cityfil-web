@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState, useTransition } from "react";
 
-import type { PlanRouteRequest, PlanRouteResult, SaveRouteResult } from "@/app/plan/actions";
+import type { PlanRouteRequest, PlanRouteResult, SaveRouteResult } from "@/app/(en)/plan/actions";
 import { BackLink } from "@/components/app/back-link";
 import { CityfilLogo } from "@/components/brand/cityfil-logo";
 import { FlyToBounds } from "@/components/globe/fly-to-bounds";

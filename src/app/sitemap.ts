@@ -1,20 +1,23 @@
 import type { MetadataRoute } from "next";
 
+import { COMPARE_PAIR, GUIDE_PAIR, HOME_PAIR, languageAlternates, type PagePair } from "@/lib/language-alternates";
 import { SITE_URL } from "@/lib/site-url";
 
-const HOME_LANGUAGES = { en: SITE_URL, fr: `${SITE_URL}/fr` };
-const GUIDE_LANGUAGES = { en: `${SITE_URL}/run-every-street`, fr: `${SITE_URL}/fr/run-every-street` };
-const COMPARE_LANGUAGES = { en: `${SITE_URL}/compare`, fr: `${SITE_URL}/fr/compare` };
+/** Both languages of a page, each listing the whole hreflang set. */
+function pairEntries(pair: PagePair): MetadataRoute.Sitemap {
+  const languages = languageAlternates(pair, SITE_URL);
+  return [
+    { url: languages.en, alternates: { languages } },
+    { url: languages.fr, alternates: { languages } },
+  ];
+}
 
 /** The public pages a visitor can land on without an account. */
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
-    { url: SITE_URL, alternates: { languages: HOME_LANGUAGES } },
-    { url: `${SITE_URL}/fr`, alternates: { languages: HOME_LANGUAGES } },
-    { url: `${SITE_URL}/run-every-street`, alternates: { languages: GUIDE_LANGUAGES } },
-    { url: `${SITE_URL}/fr/run-every-street`, alternates: { languages: GUIDE_LANGUAGES } },
-    { url: `${SITE_URL}/compare`, alternates: { languages: COMPARE_LANGUAGES } },
-    { url: `${SITE_URL}/fr/compare`, alternates: { languages: COMPARE_LANGUAGES } },
+    ...pairEntries(HOME_PAIR),
+    ...pairEntries(GUIDE_PAIR),
+    ...pairEntries(COMPARE_PAIR),
     { url: `${SITE_URL}/support` },
     { url: `${SITE_URL}/privacy` },
   ];

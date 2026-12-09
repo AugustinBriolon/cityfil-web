@@ -4,7 +4,7 @@ import { LoaderCircle, RefreshCw, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import type { AdminActionResult } from "@/app/admin/actions";
+import type { AdminActionResult } from "@/app/(en)/admin/actions";
 import { PanelRow, PanelSection, RunnerAvatar, StatGrid } from "@/components/account/panel-primitives";
 import { SegmentedControl } from "@/components/app/segmented-control";
 import { Button } from "@/components/ui/button";

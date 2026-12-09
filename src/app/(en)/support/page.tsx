@@ -9,6 +9,7 @@ import { PRIVACY_CONTACT_EMAIL } from "@/components/privacy/privacy-policy";
 export const metadata: Metadata = {
   title: "Support · Cityfil",
   description: "Answers about street coverage, runs, rivals and your account, and how to reach us.",
+  alternates: { canonical: "/support" },
 };
 
 const LINK_CLASS =

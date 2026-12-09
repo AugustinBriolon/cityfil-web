@@ -1,4 +1,4 @@
-import type { PlanRouteFailure } from "@/app/plan/actions";
+import type { PlanRouteFailure } from "@/app/(en)/plan/actions";
 
 const MESSAGES: Record<PlanRouteFailure, string> = {
   "signed-out": "Your session ended. Sign in again to plan a route.",

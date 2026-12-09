@@ -3,7 +3,7 @@
 import { LoaderCircle } from "lucide-react";
 import { useActionState } from "react";
 
-import type { AdminSignInState } from "@/app/admin/login/actions";
+import type { AdminSignInState } from "@/app/(en)/admin/login/actions";
 import { Button } from "@/components/ui/button";
 
 const INPUT_CLASS =

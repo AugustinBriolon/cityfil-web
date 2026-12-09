@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import type { SetVisibilityResult } from "@/app/account/actions";
+import type { SetVisibilityResult } from "@/app/(en)/account/actions";
 import { BackLink } from "@/components/app/back-link";
 import { SegmentedControl } from "@/components/app/segmented-control";
 import { CityfilLogo } from "@/components/brand/cityfil-logo";

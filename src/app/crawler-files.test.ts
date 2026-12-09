@@ -10,8 +10,12 @@ import sitemap from "./sitemap";
 describe("crawler files", () => {
   it("opens the public pages and keeps signed-in pages and the API out", () => {
     const { rules, sitemap: sitemapUrl } = robots();
-    expect(rules).toEqual([expect.objectContaining({ userAgent: "*", allow: "/" })]);
-    expect([rules].flat()[0]?.disallow).toEqual(expect.arrayContaining(["/api/", "/admin", "/account"]));
+    const groups = [rules].flat();
+    expect(groups.map(({ userAgent }) => userAgent)).toEqual(["*", expect.arrayContaining(["GPTBot", "ClaudeBot"])]);
+    for (const group of groups) {
+      expect(group.allow).toBe("/");
+      expect(group.disallow).toEqual(expect.arrayContaining(["/api/", "/admin", "/account", "/globe"]));
+    }
     expect(sitemapUrl).toBe("https://cityfil.run/sitemap.xml");
   });
 
@@ -27,7 +31,11 @@ describe("crawler files", () => {
       "https://cityfil.run/support",
       "https://cityfil.run/privacy",
     ]);
-    expect(entries[1]?.alternates?.languages).toEqual({ en: "https://cityfil.run", fr: "https://cityfil.run/fr" });
+    expect(entries[1]?.alternates?.languages).toEqual({
+      en: "https://cityfil.run",
+      fr: "https://cityfil.run/fr",
+      "x-default": "https://cityfil.run",
+    });
   });
 
   it("quotes the founder in llms.txt word for word", () => {

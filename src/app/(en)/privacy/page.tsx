@@ -7,6 +7,7 @@ import { PrivacyPolicy } from "@/components/privacy/privacy-policy";
 export const metadata: Metadata = {
   title: "Privacy · Cityfil",
   description: "What Cityfil stores about you, why, and how to delete it.",
+  alternates: { canonical: "/privacy" },
 };
 
 export default function PrivacyPage() {
