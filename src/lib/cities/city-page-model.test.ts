@@ -5,8 +5,9 @@ import { departmentBySlug, departmentOf } from "./departments";
 
 describe("city page model", () => {
   it("indexes only cities with enough named streets", () => {
-    expect(isCityIndexable({ streetCount: 19 })).toBe(false);
-    expect(isCityIndexable({ streetCount: 20 })).toBe(true);
+    expect(isCityIndexable({ name: "Colombes", streetCount: 19 })).toBe(false);
+    expect(isCityIndexable({ name: "Colombes", streetCount: 20 })).toBe(true);
+    expect(isCityIndexable({ name: "서교동", streetCount: 400 })).toBe(false);
   });
 
   it("counts the 10 km runs a city takes, rounded up", () => {

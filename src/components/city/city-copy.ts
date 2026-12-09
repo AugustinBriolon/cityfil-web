@@ -46,7 +46,7 @@ export function cityCopy({ city, communityShare, runsToFinish }: CityPageData) {
       { label: "Coureurs Cityfil", value: count(city.runnerCount) },
       { label: "Déjà couru par la communauté", value: share ?? "—" },
       { label: "Sorties de 10 km pour tout courir", value: `≈ ${runs}` },
-      { label: "Données au", value: date },
+      { label: "Rues mises à jour le", value: date },
     ],
     factsCaption: `Les rues de ${city.name} en chiffres`,
     mapTitle: `Les rues de ${city.name}`,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { citySlugCandidates, departmentCode, slugify } from "./city-slug";
+import { citySlugCandidates, departmentCode, isLatinName, slugify } from "./city-slug";
 
 describe("city slugs", () => {
   it("writes names as lowercase ASCII words", () => {
@@ -25,5 +25,12 @@ describe("city slugs", () => {
       "saint-denis-7",
     ]);
     expect(citySlugCandidates({ name: "Amsterdam", osmRelationId: 47811 })).toEqual(["amsterdam", "amsterdam-47811"]);
+  });
+
+  it("names a city written in another script by its OSM id", () => {
+    expect(isLatinName("L'Haÿ-les-Roses")).toBe(true);
+    expect(isLatinName("서교동")).toBe(false);
+    expect(isLatinName("123")).toBe(false);
+    expect(citySlugCandidates({ name: "서교동", osmRelationId: 4321 })).toEqual(["ville-4321"]);
   });
 });

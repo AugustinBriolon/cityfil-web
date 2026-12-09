@@ -21,8 +21,10 @@ private.
 - **A city's slug is set once and never changes.** `areas` gains `slug` (unique), `insee_code` and `country_code`
   (migration 0016, additive). The import fills them from the OSM boundary (`ref:INSEE`, country from a boundary
   point); `pnpm areas:backfill-identity` fills cities imported before. A taken name falls back to the département
-  (`saint-denis-93`), then the OSM id.
-- **Only pages with something to say are indexed**: at least 20 named streets (`MIN_STREETS_TO_INDEX`). Others
+  (`saint-denis-93`), then the OSM id. A name in another script (a Seoul neighbourhood) has no readable slug and
+  gets `ville-{osm id}`.
+- **Only pages with something to say are indexed**: at least 20 named streets (`MIN_STREETS_TO_INDEX`) and a name
+  in Latin letters, since the pages are in French. Others
   answer with `noindex, follow` and stay out of the sitemap and the hub. A département page is indexed from three
   cities.
 - **Privacy**: the page shows the community's share as one figure, never a map of run streets. Streets nobody has run
