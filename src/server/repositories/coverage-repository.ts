@@ -110,6 +110,80 @@ export const CREDITED_SEGMENTS_SQL = sql`(
   JOIN street_segment_twins AS twin ON twin.segment_id = matched.segment_id
 )`;
 
+/**
+ * Plan input for a city: the whole city's streets, unfinished ones flagged (clipping to a pocket left plans short), plus the neighbouring cities' along its boundary and around a start that stands outside
+ * it. Those count for nothing: they are how a street cut by the boundary carries on instead of ending there,
+ * and how the plan reaches the city along streets rather than as the crow flies.
+ */
+export async function loadPlanSegments(
+  database: Database,
+  areaId: number,
+  /** Ids of the segments already run: the runner's, or none for a page that plans for a newcomer. */
+  coveredSegmentIds: ReturnType<typeof sql>,
+  start?: { lng: number; lat: number },
+): Promise<PlanSegment[]> {
+  const startPoint = start ? sql`ST_SetSRID(ST_MakePoint(${start.lng}::float8, ${start.lat}::float8), 4326)` : null;
+  const aroundOutsideStart = startPoint
+    ? sql`OR (
+        segment.path && ST_Expand(${startPoint}, ${APPROACH_STREETS_DEGREES}::float8)
+        AND NOT ST_Covers(city.boundary, ${startPoint})
+      )`
+    : sql``;
+  const neighbourStreets = sql`
+    UNION ALL
+    SELECT segment.id::int, ST_AsGeoJSON(segment.path, 6), segment.length_meters::float8, true, false, segment.name
+    FROM street_segments AS segment
+    JOIN areas AS city ON city.osm_relation_id = ${areaId}
+    WHERE segment.area_id <> ${areaId}
+      AND (
+        ST_DWithin(segment.path, city.boundary, ${BORDER_STREETS_DEGREES}::float8)
+        ${aroundOutsideStart}
+      )`;
+  const rows = await database.execute<{
+    id: number;
+    geometry: string;
+    length_meters: number;
+    covered: boolean;
+    counts_for_coverage: boolean;
+    name: string | null;
+  }>(sql`
+    WITH uncovered AS (
+      SELECT segment.id
+      FROM street_segments AS segment
+      WHERE segment.area_id = ${areaId}
+        AND segment.counts_for_coverage
+        AND segment.id NOT IN (${coveredSegmentIds})
+    )
+    SELECT
+      segment.id::int AS id,
+      ST_AsGeoJSON(segment.path, 6) AS geometry,
+      segment.length_meters::float8 AS length_meters,
+      (NOT EXISTS (SELECT 1 FROM uncovered WHERE uncovered.id = segment.id)) AS covered,
+      segment.counts_for_coverage AS counts_for_coverage,
+      segment.name AS name
+    FROM street_segments AS segment
+    WHERE segment.area_id = ${areaId}
+    ${neighbourStreets}
+  `);
+  return rows.flatMap((row) => {
+    const geometry = JSON.parse(row.geometry) as { type: string; coordinates: PlanSegment["coordinates"] };
+    if (geometry.type !== "LineString" || geometry.coordinates.length < 2) return [];
+    return [
+      {
+        id: row.id,
+        coordinates: geometry.coordinates,
+        lengthMeters: row.length_meters,
+        covered: Boolean(row.covered),
+        countsForCoverage: Boolean(row.counts_for_coverage),
+        name: row.name,
+      },
+    ];
+  });
+}
+
+/** No segment run yet: plans for someone who has never run the city. */
+export const NO_COVERED_SEGMENTS = sql`SELECT NULL::bigint WHERE false`;
+
 export function createCoverageRepository(
   database: Database,
   rules: CoverageRules = COVERAGE_RULES,
@@ -150,75 +224,6 @@ export function createCoverageRepository(
            / (${rules.minCoveredShare}::float8 - ${rules.softCreditFloor}::float8)
     END
   `;
-
-  /**
-   * The whole city's streets, unfinished ones flagged (clipping to a pocket left plans short), plus the neighbouring cities' along its boundary and around a start that stands outside
-   * it. Those count for nothing: they are how a street cut by the boundary carries on instead of ending there,
-   * and how the plan reaches the city along streets rather than as the crow flies.
-   */
-  const loadPlanSegments = async (
-    userId: string,
-    areaId: number,
-    start?: { lng: number; lat: number },
-  ): Promise<PlanSegment[]> => {
-    const startPoint = start ? sql`ST_SetSRID(ST_MakePoint(${start.lng}::float8, ${start.lat}::float8), 4326)` : null;
-    const aroundOutsideStart = startPoint
-      ? sql`OR (
-          segment.path && ST_Expand(${startPoint}, ${APPROACH_STREETS_DEGREES}::float8)
-          AND NOT ST_Covers(city.boundary, ${startPoint})
-        )`
-      : sql``;
-    const neighbourStreets = sql`
-      UNION ALL
-      SELECT segment.id::int, ST_AsGeoJSON(segment.path, 6), segment.length_meters::float8, true, false, segment.name
-      FROM street_segments AS segment
-      JOIN areas AS city ON city.osm_relation_id = ${areaId}
-      WHERE segment.area_id <> ${areaId}
-        AND (
-          ST_DWithin(segment.path, city.boundary, ${BORDER_STREETS_DEGREES}::float8)
-          ${aroundOutsideStart}
-        )`;
-    const rows = await database.execute<{
-      id: number;
-      geometry: string;
-      length_meters: number;
-      covered: boolean;
-      counts_for_coverage: boolean;
-      name: string | null;
-    }>(sql`
-      WITH uncovered AS (
-        SELECT segment.id
-        FROM street_segments AS segment
-        WHERE segment.area_id = ${areaId}
-          AND segment.counts_for_coverage
-          AND segment.id NOT IN (${segmentsHardCoveredBy(userId)})
-      )
-      SELECT
-        segment.id::int AS id,
-        ST_AsGeoJSON(segment.path, 6) AS geometry,
-        segment.length_meters::float8 AS length_meters,
-        (NOT EXISTS (SELECT 1 FROM uncovered WHERE uncovered.id = segment.id)) AS covered,
-        segment.counts_for_coverage AS counts_for_coverage,
-        segment.name AS name
-      FROM street_segments AS segment
-      WHERE segment.area_id = ${areaId}
-      ${neighbourStreets}
-    `);
-    return rows.flatMap((row) => {
-      const geometry = JSON.parse(row.geometry) as { type: string; coordinates: PlanSegment["coordinates"] };
-      if (geometry.type !== "LineString" || geometry.coordinates.length < 2) return [];
-      return [
-        {
-          id: row.id,
-          coordinates: geometry.coordinates,
-          lengthMeters: row.length_meters,
-          covered: Boolean(row.covered),
-          countsForCoverage: Boolean(row.counts_for_coverage),
-          name: row.name,
-        },
-      ];
-    });
-  };
 
   return {
     async hasPendingMatch(scope) {
@@ -512,7 +517,7 @@ export function createCoverageRepository(
 
     async getRunPlanStreets(userId, areaId, budgetMeters, { salt = 0, start, loop = true } = {}) {
       const budget = Math.max(500, Math.min(budgetMeters, 40_000));
-      const segments = await loadPlanSegments(userId, areaId, start);
+      const segments = await loadPlanSegments(database, areaId, segmentsHardCoveredBy(userId), start);
       const { route, startsFromPosition } = planOuting(segments, {
         budgetMeters: budget,
         salt,
@@ -532,7 +537,7 @@ export function createCoverageRepository(
     },
 
     async getFinishMeters(userId, areaId, start, loop = true) {
-      const segments = await loadPlanSegments(userId, areaId, start);
+      const segments = await loadPlanSegments(database, areaId, segmentsHardCoveredBy(userId), start);
       // A loop by default, as the app plans: a budget that closes the loop also finishes an open run.
       return estimateFinishMeters(segments, start ? [start.lng, start.lat] : undefined, loop);
     },
