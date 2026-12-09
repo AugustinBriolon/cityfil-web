@@ -1,6 +1,7 @@
 import { ROUTE_KILOMETRES, routeSegment } from "@/lib/cities/city-routes";
 import { formatLongDate, formatPercent } from "@/lib/format";
 import type { CityPageData } from "@/server/cities/public-city-pages";
+import { typesetFrench } from "@/lib/typography/french-spacing";
 
 /** Root of the French city pages. */
 export const CITIES_PATH = "/fr/courir";
@@ -29,7 +30,10 @@ export function cityCopy({ city, communityShare, runsToFinish }: CityPageData) {
   const runs = count(runsToFinish);
   const share = communityShare === null ? null : formatPercent(communityShare, "fr");
   const date = formatLongDate(city.updatedAt, "fr");
-  const runners = `${count(city.runnerCount)} ${city.runnerCount > 1 ? "coureurs" : "coureur"}`;
+  const runners =
+    city.runnerCount === 0
+      ? "Aucun coureur"
+      : `${count(city.runnerCount)} ${city.runnerCount > 1 ? "coureurs" : "coureur"}`;
 
   const sizeAnswer = `${city.name} compte ${km} km de rues praticables à pied, réparties sur ${streets} rues (OpenStreetMap, ${date}).`;
   const timeAnswer = `À raison d'une sortie de 10 km, il faut environ ${runs} sorties pour courir toutes les rues de ${city.name}. Une sortie qui ne passe que par des rues nouvelles avance plus vite : c'est ce que Cityfil trace pour toi.`;
@@ -38,7 +42,7 @@ export function cityCopy({ city, communityShare, runsToFinish }: CityPageData) {
       ? `Aucun coureur Cityfil n'a encore couru à ${city.name} : toutes les rues sont à prendre.`
       : `${runners} Cityfil ${city.runnerCount > 1 ? "courent" : "court"} à ${city.name}. Ensemble, ils en ont déjà couru ${share} des rues.`;
 
-  return {
+  return typesetFrench({
     metaTitle: `Courir à ${city.name} : ${km} km de rues à découvrir · Cityfil`,
     metaDescription: `${city.name} : ${km} km de rues, ${streets} rues, environ ${runs} sorties de 10 km pour tout courir. Vois celles que tu as déjà courues et cours celles qui te manquent.`,
     // No preposition before a département: French says "en Gironde" but "dans les Hauts-de-Seine".
@@ -54,6 +58,17 @@ export function cityCopy({ city, communityShare, runsToFinish }: CityPageData) {
       { label: "Rues mises à jour le", value: date },
     ],
     factsCaption: `Les rues de ${city.name} en chiffres`,
+    /** The title in two parts: the city first, its size underneath. */
+    titleCity: `Courir à ${city.name}`,
+    titleTail: `${km} km de rues à découvrir`,
+    /** The four figures the page shows big; `facts` keeps the full set for crawlers. */
+    stats: [
+      { label: "km de rues", value: km },
+      { label: "rues", value: streets },
+      { label: "déjà courues par la communauté", value: share ?? "—" },
+      { label: "sorties de 10 km pour tout courir", value: `≈ ${runs}` },
+    ],
+    statsFootnote: `${runners} Cityfil · rues mises à jour le ${date}`,
     mapTitle: `Les rues de ${city.name}`,
     guideTitle: `Où courir à ${city.name}`,
     guideByline: (author: string, updated: string) => `Par ${author}, mis à jour le ${formatLongDate(updated, "fr")}`,
@@ -103,7 +118,7 @@ export function cityCopy({ city, communityShare, runsToFinish }: CityPageData) {
     ctaWeb: "Ouvrir la carte sur le web",
     source: `Rues : © contributeurs OpenStreetMap (ODbL), mises à jour le ${date}. Une rue compte quand 85 % de chaque tronçon de 50 m est à moins de 20 m d'une de tes sorties.`,
     method: "Comment courir toutes les rues de sa ville",
-  };
+  });
 }
 
 export type CityCopy = ReturnType<typeof cityCopy>;

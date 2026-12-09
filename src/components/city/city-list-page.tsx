@@ -6,6 +6,7 @@ import { CityfilLogo } from "@/components/brand/cityfil-logo";
 import type { CityListing } from "@/server/cities/public-city-pages";
 
 import { CITIES_PATH, cityPath, count, departmentPath, GENERATOR_PATH, kilometres, RANKINGS_PATH } from "./city-copy";
+import { frenchSpacing } from "@/lib/typography/french-spacing";
 
 export type CityGroup = { title: string; href?: string; cities: CityListing[] };
 
@@ -24,8 +25,8 @@ export function CityListPage(props: {
       </header>
       <div className="flex flex-col gap-3">
         <p className="eyebrow text-ember">Courir en ville</p>
-        <h1 className="text-4xl font-semibold tracking-tight text-balance">{props.title}</h1>
-        <p className={PROSE_BODY}>{props.intro}</p>
+        <h1 className="text-4xl font-semibold tracking-tight text-balance">{frenchSpacing(props.title)}</h1>
+        <p className={PROSE_BODY}>{frenchSpacing(props.intro)}</p>
         <p className="text-sm">
           <Link href={GENERATOR_PATH} className={PROSE_LINK}>
             Générer un parcours de 5, 10 ou 15 km

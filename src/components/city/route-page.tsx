@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { BackLink } from "@/components/app/back-link";
 import { JsonLd } from "@/components/app/json-ld";
-import { PROSE_BODY, PROSE_LINK, PROSE_MAIN, PROSE_SECTION_TITLE } from "@/components/app/prose";
+import { PRESSABLE, PROSE_BODY, PROSE_LINK, PROSE_MAIN, PROSE_SECTION_TITLE } from "@/components/app/prose";
 import { AppStoreButton } from "@/components/brand/app-store-button";
 import { CityfilLogo } from "@/components/brand/cityfil-logo";
 import { SITE_URL } from "@/lib/site-url";
@@ -12,6 +12,7 @@ import type { CityRouteData } from "@/server/cities/public-city-pages";
 import { cityPath } from "./city-copy";
 import { breadcrumbJsonLd, cityCrumbs } from "./city-json-ld";
 import { routeCopy, routePath } from "./route-copy";
+import { StatGrid } from "./stat-grid";
 
 const CARD = "rounded-2xl border border-border bg-card/40";
 
@@ -52,29 +53,15 @@ export function RoutePage({ data, webAppHref }: { data: CityRouteData; webAppHre
           <a
             href={`${path}/trace.gpx`}
             download
-            className="inline-flex rounded-full bg-ember px-5 py-2.5 text-sm font-semibold text-white outline-none hover:bg-ember/90 focus-visible:ring-2 focus-visible:ring-ring"
+            className={`inline-flex rounded-full bg-ember px-5 py-2.5 text-sm font-semibold text-white outline-none hover:bg-ember/90 focus-visible:ring-2 focus-visible:ring-ring ${PRESSABLE}`}
           >
             {copy.gpx}
           </a>
         </p>
+        <p className="text-sm leading-relaxed text-muted-foreground">{copy.leadDetail}</p>
       </div>
 
-      <table className={`${CARD} w-full border-separate border-spacing-0 overflow-hidden text-sm`}>
-        <caption className="sr-only">{copy.factsCaption}</caption>
-        <tbody>
-          {copy.facts.map(({ label, value }, index) => (
-            <tr key={label}>
-              <th
-                scope="row"
-                className={`px-4 py-3 text-left font-normal text-muted-foreground ${index ? "border-t border-border" : ""}`}
-              >
-                {label}
-              </th>
-              <td className={`px-4 py-3 text-right font-semibold ${index ? "border-t border-border" : ""}`}>{value}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <StatGrid stats={copy.stats} caption={copy.factsCaption} />
 
       <section aria-labelledby="trace" className="flex flex-col gap-4">
         <h2 id="trace" className={PROSE_SECTION_TITLE}>

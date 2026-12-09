@@ -6,6 +6,7 @@ import type { CityPageData } from "@/server/cities/public-city-pages";
 import { cityCopy } from "./city-copy";
 import { cityJsonLd } from "./city-json-ld";
 import { CityPage } from "./city-page";
+import { frenchSpacing } from "@/lib/typography/french-spacing";
 
 const data: CityPageData = {
   city: {
@@ -45,9 +46,10 @@ describe("CityPage", () => {
       "Courir à Colombes : 111 km de rues à découvrir",
     );
     expect(screen.getAllByText(/402 rues/).length).toBeGreaterThan(0);
-    const facts = screen.getByRole("table", { name: "Les rues de Colombes en chiffres" });
+    const facts = screen.getByRole("region", { name: "Les rues de Colombes en chiffres" });
     expect(facts.textContent).toMatch(/25,0\s%/);
     expect(within(facts).getByText("≈ 12")).toBeInTheDocument();
+    expect(within(facts).getByText(/6 coureurs Cityfil/)).toBeInTheDocument();
   });
 
   it("names public runners only and marks vacant titles", () => {
@@ -88,9 +90,25 @@ describe("CityPage", () => {
     expect(screen.getByText("Par Augustin, mis à jour le 9 décembre 2026")).toBeInTheDocument();
   });
 
+  it("folds the FAQ but keeps every answer in the page", () => {
+    const { container } = render(<CityPage data={data} webAppHref="/globe" />);
+    const folds = container.querySelectorAll("section[aria-labelledby=questions] details");
+    expect(folds.length).toBe(cityCopy(data).faq.length);
+    expect(folds[0]).not.toHaveAttribute("open");
+    expect(folds[0]!.querySelector("summary h3")).toHaveTextContent(/Combien de kilomètres de rues/);
+    expect(folds[0]!.textContent).toContain(frenchSpacing("Colombes compte 111 km de rues"));
+  });
+
+  it("keeps the whole title for crawlers while showing the city first", () => {
+    render(<CityPage data={data} webAppHref="/globe" />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      frenchSpacing("Courir à Colombes : 111 km de rues à découvrir"),
+    );
+  });
+
   it("leads to the three suggested loops", () => {
     render(<CityPage data={data} webAppHref="/globe" />);
-    expect(screen.getByRole("link", { name: "Boucle de 10 km" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: frenchSpacing("Boucle de 10 km") })).toHaveAttribute(
       "href",
       "/fr/courir/colombes/parcours-10-km",
     );

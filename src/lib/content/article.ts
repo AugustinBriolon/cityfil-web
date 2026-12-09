@@ -1,3 +1,5 @@
+import { frenchSpacing } from "@/lib/typography/french-spacing";
+
 import { bodyChunks, dateField, parseFrontMatter } from "./front-matter";
 
 export type Inline = { kind: "text"; text: string } | { kind: "link"; text: string; href: string };
@@ -32,11 +34,11 @@ export function parseInlines(text: string): Inline[] {
   for (const match of text.matchAll(LINK)) {
     const [whole, label, href] = match;
     if (!SAFE_HREF.test(href!)) throw new Error(`link to "${href}" must start with / or https://`);
-    if (match.index > last) inlines.push({ kind: "text", text: text.slice(last, match.index) });
-    inlines.push({ kind: "link", text: label!, href: href! });
+    if (match.index > last) inlines.push({ kind: "text", text: frenchSpacing(text.slice(last, match.index)) });
+    inlines.push({ kind: "link", text: frenchSpacing(label!), href: href! });
     last = match.index + whole.length;
   }
-  if (last < text.length) inlines.push({ kind: "text", text: text.slice(last) });
+  if (last < text.length) inlines.push({ kind: "text", text: frenchSpacing(text.slice(last)) });
   return inlines;
 }
 
@@ -45,12 +47,13 @@ const tableCells = (line: string) =>
     .replace(/^\|/, "")
     .replace(/\|$/, "")
     .split("|")
-    .map((cell) => cell.trim());
+    .map((cell) => frenchSpacing(cell.trim()));
 
 function toBlock(lines: string[]): ArticleBlock {
   const first = lines[0]!;
   const heading = /^(#{2,3}) (.+)$/.exec(first);
-  if (heading && lines.length === 1) return { kind: "heading", level: heading[1]!.length as 2 | 3, text: heading[2]! };
+  if (heading && lines.length === 1)
+    return { kind: "heading", level: heading[1]!.length as 2 | 3, text: frenchSpacing(heading[2]!) };
   if (lines.every((line) => line.startsWith("- "))) {
     return { kind: "list", items: lines.map((line) => parseInlines(line.slice(2).trim())) };
   }
@@ -79,8 +82,8 @@ export function parseArticle(slug: string, source: string): Article {
   if (!blocks.some((block) => block.kind === "paragraph")) throw new Error("the article has no text");
   return {
     slug,
-    title: required("titre"),
-    description: required("description"),
+    title: frenchSpacing(required("titre")),
+    description: frenchSpacing(required("description")),
     author: required("auteur"),
     published,
     updated: header.has("mis_a_jour") ? dateField(header, "mis_a_jour") : published,

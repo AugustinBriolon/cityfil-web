@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { CityRouteData } from "@/server/cities/public-city-pages";
 
 import { RoutePage } from "./route-page";
+import { frenchSpacing } from "@/lib/typography/french-spacing";
 
 const data: CityRouteData = {
   city: {
@@ -47,10 +48,10 @@ describe("RoutePage", () => {
 
   it("links the other distances and the city", () => {
     render(<RoutePage data={data} webAppHref="/plan" />);
-    expect(screen.getByRole("link", { name: "Parcours de 5 km" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: frenchSpacing("Parcours de 5 km") })).toHaveAttribute(
       "href",
       "/fr/courir/colombes/parcours-5-km",
     );
-    expect(screen.queryByRole("link", { name: "Parcours de 10 km" })).toBeNull();
+    expect(screen.queryByRole("link", { name: frenchSpacing("Parcours de 10 km") })).toBeNull();
   });
 });

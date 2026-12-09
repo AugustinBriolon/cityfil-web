@@ -1,9 +1,10 @@
+import { ChevronDown } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
 import { BackLink } from "@/components/app/back-link";
 import { JsonLd } from "@/components/app/json-ld";
-import { PROSE_BODY, PROSE_LINK, PROSE_MAIN, PROSE_SECTION_TITLE } from "@/components/app/prose";
+import { PRESSABLE, PROSE_BODY, PROSE_LINK, PROSE_MAIN, PROSE_SECTION_TITLE } from "@/components/app/prose";
 import { AppStoreButton } from "@/components/brand/app-store-button";
 import { CityfilLogo } from "@/components/brand/cityfil-logo";
 import { formatPercent } from "@/lib/format";
@@ -14,6 +15,7 @@ import type { PublicTitleHolder } from "@/server/services/conquest-service";
 
 import { CITIES_PATH, cityCopy, cityPath, departmentPath, kilometres } from "./city-copy";
 import { cityJsonLd } from "./city-json-ld";
+import { StatGrid } from "./stat-grid";
 
 const CARD = "rounded-2xl border border-border bg-card/40";
 
@@ -32,30 +34,16 @@ export function CityPage({ data, webAppHref }: { data: CityPageData; webAppHref:
 
       <div className="flex flex-col gap-3">
         <p className="eyebrow text-ember">{copy.eyebrow}</p>
-        <h1 className="text-4xl font-semibold tracking-tight text-balance">{copy.title}</h1>
+        <h1 className="flex flex-col gap-2 text-4xl font-semibold tracking-tight text-balance">
+          {copy.titleCity}
+          {/* The colon keeps the heading's text whole for crawlers and screen readers; the layout replaces it. */}
+          <span className="sr-only">{"\u00a0: "}</span>
+          <span className="text-2xl font-medium text-muted-foreground">{copy.titleTail}</span>
+        </h1>
         <p className={PROSE_BODY}>{copy.lead}</p>
       </div>
 
-      <table className={`${CARD} w-full border-separate border-spacing-0 overflow-hidden text-sm`}>
-        <caption className="sr-only">{copy.factsCaption}</caption>
-        <tbody>
-          {copy.facts.map(({ label, value }, index) => (
-            <tr key={label}>
-              <th
-                scope="row"
-                className={`px-4 py-3 text-left font-normal text-muted-foreground ${index ? "border-t border-border" : ""}`}
-              >
-                {label}
-              </th>
-              <td
-                className={`px-4 py-3 text-right font-semibold tabular-nums ${index ? "border-t border-border" : ""}`}
-              >
-                {value}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <StatGrid stats={copy.stats} caption={copy.factsCaption} footnote={copy.statsFootnote} />
 
       {data.guide && (
         <section aria-labelledby="guide" className="flex flex-col gap-4">
@@ -103,7 +91,7 @@ export function CityPage({ data, webAppHref }: { data: CityPageData; webAppHref:
             <li key={href}>
               <Link
                 href={href}
-                className={`${CARD} flex h-full items-center justify-center p-4 text-center text-sm font-semibold outline-none hover:border-ember focus-visible:ring-2 focus-visible:ring-ring`}
+                className={`${CARD} flex h-full items-center justify-center p-4 text-center text-sm font-semibold outline-none hover:border-ember focus-visible:ring-2 focus-visible:ring-ring ${PRESSABLE}`}
               >
                 {label}
               </Link>
@@ -130,9 +118,12 @@ export function CityPage({ data, webAppHref }: { data: CityPageData; webAppHref:
         <h2 id="classement" className={PROSE_SECTION_TITLE}>
           {copy.boardTitle}
         </h2>
-        <dl className="grid grid-cols-3 gap-3">
+        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {(["founder", "conqueror", "keeper"] as const).map((title) => (
-            <div key={title} className={`${CARD} flex flex-col gap-1 p-4`}>
+            <div
+              key={title}
+              className={`${CARD} flex items-center justify-between gap-3 p-4 sm:flex-col sm:items-start sm:gap-1`}
+            >
               <dt className="eyebrow text-ember">{copy.titles[title]}</dt>
               <dd className="text-sm font-semibold">{titleHolder(board[title], copy)}</dd>
             </div>
@@ -156,16 +147,25 @@ export function CityPage({ data, webAppHref }: { data: CityPageData; webAppHref:
         )}
       </section>
 
-      <section aria-labelledby="questions" className="flex flex-col gap-6">
+      <section aria-labelledby="questions" className="flex flex-col gap-4">
         <h2 id="questions" className={PROSE_SECTION_TITLE}>
           {copy.faqTitle}
         </h2>
-        {copy.faq.map(({ question, answer }) => (
-          <div key={question} className="flex flex-col gap-1">
-            <h3 className="text-lg font-semibold tracking-tight">{question}</h3>
-            <p className={PROSE_BODY}>{answer}</p>
-          </div>
-        ))}
+        <div className="flex flex-col border-t border-border">
+          {copy.faq.map(({ question, answer }) => (
+            // Answers stay in the page when closed, so crawlers and answer engines still read them.
+            <details key={question} className="group border-b border-border">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-left font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                <h3 className="text-base leading-snug">{question}</h3>
+                <ChevronDown
+                  aria-hidden="true"
+                  className="size-5 shrink-0 text-muted-foreground group-open:rotate-180 motion-safe:transition-[rotate] motion-safe:duration-150 motion-safe:ease-out"
+                />
+              </summary>
+              <p className={`${PROSE_BODY} pb-4`}>{answer}</p>
+            </details>
+          ))}
+        </div>
       </section>
 
       <section aria-labelledby="autour" className="flex flex-col gap-4">

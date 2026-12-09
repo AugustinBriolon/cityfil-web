@@ -28,7 +28,7 @@ describe("parseArticle", () => {
     const article = parseArticle("courir-paris", SOURCE);
     expect(article).toMatchObject({
       slug: "courir-paris",
-      title: "Combien de temps pour courir Paris ?",
+      title: "Combien de temps pour courir Paris\u202f?",
       author: "Augustin",
       published: "2026-12-09",
       updated: "2026-12-09",
@@ -36,7 +36,7 @@ describe("parseArticle", () => {
       query: "courir toutes les rues de paris",
     });
     expect(article.blocks.map((block) => block.kind)).toEqual(["paragraph", "heading", "table", "list"]);
-    expect(article.blocks[2]).toEqual({ kind: "table", header: ["Sortie", "Sorties"], rows: [["10 km", "154"]] });
+    expect(article.blocks[2]).toEqual({ kind: "table", header: ["Sortie", "Sorties"], rows: [["10\u00a0km", "154"]] });
   });
 
   it("names what is missing or broken", () => {

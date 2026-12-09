@@ -1,4 +1,5 @@
 import { bodyChunks, dateField, parseFrontMatter } from "@/lib/content/front-matter";
+import { frenchSpacing } from "@/lib/typography/french-spacing";
 
 /** A hand-written guide to running in one city (ADR 0039): who wrote it, when, and its text. */
 export type CityGuide = {
@@ -20,7 +21,7 @@ export function parseCityGuide(source: string): CityGuide {
   if (!author) throw new Error("auteur: is missing");
   const updated = dateField(header, "mis_a_jour");
   const blocks = bodyChunks(body).map((lines) => {
-    const text = lines.join(" ");
+    const text = frenchSpacing(lines.join(" "));
     return text.startsWith("## ")
       ? { kind: "heading" as const, text: text.slice(3).trim() }
       : { kind: "paragraph" as const, text };

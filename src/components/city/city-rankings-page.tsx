@@ -10,6 +10,7 @@ import { SITE_URL } from "@/lib/site-url";
 import type { CityListing, CityRankingsData } from "@/server/cities/public-city-pages";
 
 import { CITIES_PATH, cityPath, count, kilometres, RANKINGS_PATH } from "./city-copy";
+import { frenchSpacing } from "@/lib/typography/french-spacing";
 
 type Row = { city: CityListing; value: string };
 
@@ -97,8 +98,8 @@ export function CityRankingsPage({ data }: { data: CityRankingsData }) {
         <p className="eyebrow text-ember">Classement au {date}</p>
         <h1 className="text-4xl font-semibold tracking-tight text-balance">Les villes les plus courues</h1>
         <p className={PROSE_BODY}>
-          Quelle part de ses rues les coureurs d’une ville ont-ils déjà courue ? Le classement est recalculé chaque jour
-          à partir des sorties Strava des coureurs Cityfil et des rues d’OpenStreetMap.
+          Quelle part de ses rues les coureurs d’une ville ont-ils déjà courue&nbsp;? Le classement est recalculé chaque
+          jour à partir des sorties Strava des coureurs Cityfil et des rues d’OpenStreetMap.
         </p>
       </div>
       <RankingTable
@@ -107,7 +108,9 @@ export function CityRankingsPage({ data }: { data: CityRankingsData }) {
         caption={`Villes classées par part de leurs rues courue par leurs coureurs, au ${date}`}
         column="Rues courues"
         rows={data.mostRun.map(({ city, share }) => ({ city, value: formatPercent(share, "fr") }))}
-        empty={`Aucune ville ne compte encore ${MIN_RUNNERS_FOR_COMMUNITY_DETAIL} coureurs : ce classement s’ouvre à partir de là.`}
+        empty={frenchSpacing(
+          `Aucune ville ne compte encore ${MIN_RUNNERS_FOR_COMMUNITY_DETAIL} coureurs : ce classement s’ouvre à partir de là.`,
+        )}
       />
       <RankingTable
         id="plus-grandes"

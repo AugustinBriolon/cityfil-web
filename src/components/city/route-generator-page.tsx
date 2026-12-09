@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { BackLink } from "@/components/app/back-link";
 import { JsonLd } from "@/components/app/json-ld";
-import { PROSE_BODY, PROSE_LINK, PROSE_MAIN, PROSE_SECTION_TITLE } from "@/components/app/prose";
+import { PRESSABLE, PROSE_BODY, PROSE_LINK, PROSE_MAIN, PROSE_SECTION_TITLE } from "@/components/app/prose";
 import { AppStoreButton } from "@/components/brand/app-store-button";
 import { CityfilLogo } from "@/components/brand/cityfil-logo";
 import { ROUTE_KILOMETRES } from "@/lib/cities/city-routes";
@@ -38,8 +38,8 @@ export function RouteGeneratorPage({ cities }: { cities: { slug: string; name: s
         <p className="eyebrow text-ember">Gratuit, sans compte</p>
         <h1 className="text-4xl font-semibold tracking-tight text-balance">Générateur de parcours running</h1>
         <p className={PROSE_BODY}>
-          Choisis ta ville et une distance : tu obtiens une boucle par les rues de la ville, qui revient à son point de
-          départ, avec son fichier GPX pour ta montre, Strava ou Komoot.
+          Choisis ta ville et une distance&nbsp;: tu obtiens une boucle par les rues de la ville, qui revient à son
+          point de départ, avec son fichier GPX pour ta montre, Strava ou Komoot.
         </p>
       </div>
 
@@ -65,9 +65,15 @@ export function RouteGeneratorPage({ cities }: { cities: { slug: string; name: s
             {ROUTE_KILOMETRES.map((distance) => (
               <label
                 key={distance}
-                className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-border bg-card/40 px-4 py-3 text-sm has-checked:border-ember"
+                className="flex cursor-pointer items-center justify-center rounded-xl border border-border bg-card/40 px-4 py-3 text-sm font-semibold text-muted-foreground has-checked:border-ember has-checked:bg-ember/10 has-checked:text-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring"
               >
-                <input type="radio" name="distance" value={distance} defaultChecked={distance === 10} />
+                <input
+                  type="radio"
+                  name="distance"
+                  value={distance}
+                  defaultChecked={distance === 10}
+                  className="sr-only"
+                />
                 {distance} km
               </label>
             ))}
@@ -75,7 +81,7 @@ export function RouteGeneratorPage({ cities }: { cities: { slug: string; name: s
         </fieldset>
         <button
           type="submit"
-          className="self-start rounded-full bg-ember px-6 py-3 text-sm font-semibold text-white outline-none hover:bg-ember/90 focus-visible:ring-2 focus-visible:ring-ring"
+          className={`self-start rounded-full bg-ember px-6 py-3 text-sm font-semibold text-white outline-none hover:bg-ember/90 focus-visible:ring-2 focus-visible:ring-ring ${PRESSABLE}`}
         >
           Voir le parcours
         </button>
@@ -88,8 +94,8 @@ export function RouteGeneratorPage({ cities }: { cities: { slug: string; name: s
         <p className={PROSE_BODY}>
           La boucle part du centre de la ville et suit les rues d’OpenStreetMap, jamais en ligne droite à travers les
           bâtiments. Elle passe par un maximum de rues différentes plutôt que de tourner autour d’un pâté de maisons. Le
-          parcours est le même pour tout le monde ; avec ton compte Strava, l’app Cityfil en trace un par les rues que
-          toi, tu n’as jamais courues.
+          parcours est le même pour tout le monde&nbsp;; avec ton compte Strava, l’app Cityfil en trace un par les rues
+          que toi, tu n’as jamais courues.
         </p>
         <p className="flex flex-wrap items-center gap-4">
           <AppStoreButton locale="fr" />
