@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { FOUNDER_QUOTE } from "@/components/brand/founder-quote";
 
 import robots from "./robots";
+import { GET } from "./sitemap-index.xml/route";
 import sitemap from "./sitemap";
 
 describe("crawler files", () => {
@@ -16,7 +17,7 @@ describe("crawler files", () => {
       expect(group.allow).toBe("/");
       expect(group.disallow).toEqual(expect.arrayContaining(["/api/", "/admin", "/account", "/globe"]));
     }
-    expect(sitemapUrl).toEqual(["https://cityfil.run/sitemap.xml", "https://cityfil.run/fr/courir/sitemap.xml"]);
+    expect(sitemapUrl).toBe("https://cityfil.run/sitemap-index.xml");
   });
 
   it("lists the public pages, both languages of the home page linked to each other", async () => {
@@ -42,6 +43,13 @@ describe("crawler files", () => {
       fr: "https://cityfil.run/fr",
       "x-default": "https://cityfil.run",
     });
+  });
+
+  it("indexes every sitemap from one address", async () => {
+    const xml = await GET().text();
+    expect(xml).toContain("<sitemapindex");
+    expect(xml).toContain("<loc>https://cityfil.run/sitemap.xml</loc>");
+    expect(xml).toContain("<loc>https://cityfil.run/fr/courir/sitemap.xml</loc>");
   });
 
   it("quotes the founder in llms.txt word for word", () => {
