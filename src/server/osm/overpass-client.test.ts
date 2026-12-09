@@ -72,9 +72,14 @@ describe("buildCityQuery", () => {
 describe("communes", () => {
   it("asks a département's communes for their tags only", () => {
     const query = buildCommunesQuery("92");
-    expect(query).toContain('area["ref:INSEE"~"^92"]["admin_level"="6"]');
+    expect(query).toContain('area["ref:INSEE"="92"]["admin_level"="6"];');
+    expect(query).not.toContain("~");
     expect(query).toContain('["admin_level"="8"]');
     expect(query).toContain("out tags;");
+  });
+
+  it("asks for both halves of the Rhône", () => {
+    expect(buildCommunesQuery("69")).toContain('area["ref:INSEE"="69D"]["admin_level"="6"];area["ref:INSEE"="69M"]');
   });
 
   it("reads populations written with or without spaces", () => {

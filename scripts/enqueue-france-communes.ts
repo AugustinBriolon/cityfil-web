@@ -1,3 +1,7 @@
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { sql } from "drizzle-orm";
 
 import {
@@ -14,6 +18,15 @@ import { createCityImportQueueRepository } from "../src/server/repositories/city
 const GB = 1024 ** 3;
 /** Public Overpass instances shed load for minutes at a time: wait longer each time before giving up. */
 const DEPARTMENT_RETRY_WAITS_MS = [30_000, 60_000, 120_000, 240_000];
+
+/** Départements already read, kept between runs: a failure halfway no longer means starting over. `--refresh` ignores it. */
+const CACHE_FILE = join(tmpdir(), "cityfil-communes-cache.json");
+
+function loadCache(): Record<string, Commune[]> {
+  return process.argv.includes("--refresh") || !existsSync(CACHE_FILE)
+    ? {}
+    : (JSON.parse(readFileSync(CACHE_FILE, "utf8")) as Record<string, Commune[]>);
+}
 
 const wait = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
@@ -43,7 +56,7 @@ function option(name: string, fallback: number): number {
  * Prints the count and the storage it should add first; refuses when the database would pass --max-db-gb.
  * Runners' cities always import first, and the queue takes at most BULK_IMPORTS_PER_DAY of these a day.
  *
- * Usage: pnpm osm:enqueue-france-communes --min-population 20000 [--max-db-gb 2] [--dry-run] [--only 51,69,92]
+ * Usage: pnpm osm:enqueue-france-communes --min-population 20000 [--max-db-gb 2] [--dry-run] [--only 51,69,92] [--refresh]
  * (`--only` reads just those départements, to check a few; its counts are partial: never queue with it).
  */
 async function main() {
@@ -56,7 +69,13 @@ async function main() {
   const overpass = createOverpassClient();
   const communes: Commune[] = [];
   const only = process.argv.includes("--only") ? process.argv[process.argv.indexOf("--only") + 1]!.split(",") : null;
+  const cache = loadCache();
   for (const code of only ?? DEPARTMENT_CODES) {
+    if (cache[code]) {
+      communes.push(...cache[code]);
+      console.log(`${code}: ${cache[code].length} communes (from the cache)`);
+      continue;
+    }
     const found = await fetchWithPatience(async () => {
       const communes = await overpass.fetchCommunes(code);
       // Every département has communes: an empty answer is a busy instance or a wrong code, never a result.
@@ -64,6 +83,8 @@ async function main() {
       return communes;
     }, code);
     communes.push(...found);
+    cache[code] = found;
+    writeFileSync(CACHE_FILE, JSON.stringify(cache));
     console.log(`${code}: ${found.length} communes`);
     // Polite to the public Overpass instances between départements.
     await wait(2_000);

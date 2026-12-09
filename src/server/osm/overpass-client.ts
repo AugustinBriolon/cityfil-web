@@ -107,10 +107,18 @@ const STREET_FILTER = `["highway"~"^(${PLAN_HIGHWAY_TYPES.join("|")})$"]["area"!
 /** A French commune as OSM tags it; `population` is null when the tag is missing or unreadable. */
 export type Commune = { osmRelationId: number; name: string; inseeCode: string | null; population: number | null };
 
+/** The `ref:INSEE` values OSM gives a département: the Rhône is "69D", with the Métropole de Lyon as "69M". */
+export function departmentRefs(departmentCode: string): string[] {
+  return departmentCode === "69" ? ["69D", "69M"] : [departmentCode];
+}
+
+/** Exact matches only: a prefix match on `ref:INSEE` makes Overpass scan every area and fail under load. */
 export function buildCommunesQuery(departmentCode: string): string {
-  // A prefix, not an equality: the Rhône is split into "69D" and the Métropole de Lyon "69M".
+  const areas = departmentRefs(departmentCode)
+    .map((ref) => `area["ref:INSEE"="${ref}"]["admin_level"="6"];`)
+    .join("");
   return `[out:json][timeout:120];
-area["ref:INSEE"~"^${departmentCode}"]["admin_level"="6"]->.dep;
+(${areas})->.dep;
 rel(area.dep)["boundary"="administrative"]["admin_level"="8"];
 out tags;`;
 }
