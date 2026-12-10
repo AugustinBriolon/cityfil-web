@@ -210,7 +210,8 @@ describe("createConquestService", () => {
     const stranger = await addUser("Stranger", 0);
     harness.coverageRows.set(stranger.id, [city({ coveredMeters: 0, strictCoveredMeters: 0 })]);
     const strangerBoard = await harness.service.getCityBoard(stranger.id, RENNES);
-    expect(strangerBoard?.hall.founder?.displayName).toBe("Hidden runner");
+    expect(strangerBoard?.hall.founder).toEqual({ userId: "", displayName: "Hidden runner", avatarUrl: null });
+    expect(JSON.stringify(strangerBoard)).not.toContain(grace.id);
     expect(strangerBoard?.hall.conquerors).toEqual([]);
   });
 

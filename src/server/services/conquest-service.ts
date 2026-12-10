@@ -45,6 +45,12 @@ export class CityNotOnProfileError extends Error {
   }
 }
 
+/**
+ * Stands for the id of a title holder the viewer may not see: with the real one, a private runner's public share
+ * page could be opened (ADR 0044: "no id"). A string, not null: the released iOS app decodes `userId` as required.
+ */
+export const HIDDEN_RUNNER_ID = "";
+
 export type NamedRunner = {
   userId: string;
   displayName: string;
@@ -338,7 +344,7 @@ export function createConquestService({
         if (canSeeRunner({ viewerId, targetId: userId, rivalIds: rivalSet, visibility })) {
           return { userId, displayName: profile?.displayName ?? "Runner", avatarUrl: profile?.avatarUrl ?? null };
         }
-        return asTitle ? { userId, displayName: "Hidden runner", avatarUrl: null } : null;
+        return asTitle ? { userId: HIDDEN_RUNNER_ID, displayName: "Hidden runner", avatarUrl: null } : null;
       };
 
       const toRival = (userId: string, coverageRow: Covered | undefined): RivalOnBoard => {
