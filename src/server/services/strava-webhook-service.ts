@@ -27,6 +27,14 @@ type Dependencies = {
 };
 
 /**
+ * Whether an event names our push subscription. The id is the only part of an unsigned payload a stranger does
+ * not know; without one configured, every event is taken.
+ */
+export function isFromSubscription(event: Pick<StravaWebhookEvent, "subscription_id">, subscriptionId?: number) {
+  return subscriptionId === undefined || event.subscription_id === subscriptionId;
+}
+
+/**
  * Strava webhook payloads are not signed, so they are treated as hints only:
  * the actual state is always re-read from the Strava API before changing data.
  */

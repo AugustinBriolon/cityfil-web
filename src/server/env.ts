@@ -16,6 +16,12 @@ const serverEnvSchema = z.object({
   }),
   STRAVA_WEBHOOK_VERIFY_TOKEN: z.string().min(16),
   /**
+   * Id of our Strava push subscription (`pnpm strava:webhook:subscribe --show`). Webhook payloads are unsigned:
+   * with it set, events naming another subscription are dropped before they cost a Strava API call. Absent or
+   * not a positive integer → every well-formed event is processed: a mistyped id must not take every route down.
+   */
+  STRAVA_WEBHOOK_SUBSCRIPTION_ID: z.coerce.number().int().positive().optional().catch(undefined),
+  /**
    * App Review sign-in (iOS): both or neither. The code is what the reviewer types; the user is the demo account.
    * Spaces around a value are dropped, and a value still invalid turns review access off rather than every route
    * of the app: one mistyped review setting must not sign everyone out.

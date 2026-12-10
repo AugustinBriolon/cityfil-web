@@ -18,6 +18,18 @@ describe("parseServerEnv", () => {
     expect(parseServerEnv(validEnv)).toMatchObject({ STRAVA_CLIENT_ID: "12345" });
   });
 
+  it("reads the webhook subscription id as a number", () => {
+    expect(
+      parseServerEnv({ ...validEnv, STRAVA_WEBHOOK_SUBSCRIPTION_ID: "281734" }).STRAVA_WEBHOOK_SUBSCRIPTION_ID,
+    ).toBe(281_734);
+  });
+
+  it.each(["", "abc", "-4"])("leaves the webhook open rather than failing on subscription id %j", (value) => {
+    expect(parseServerEnv({ ...validEnv, STRAVA_WEBHOOK_SUBSCRIPTION_ID: value }).STRAVA_WEBHOOK_SUBSCRIPTION_ID).toBe(
+      undefined,
+    );
+  });
+
   it("rejects an empty encryption key", () => {
     expect(() => parseServerEnv({ ...validEnv, TOKEN_ENCRYPTION_KEY: "" })).toThrow(/TOKEN_ENCRYPTION_KEY/);
   });

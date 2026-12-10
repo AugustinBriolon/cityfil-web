@@ -1,23 +1,30 @@
+const SUBSCRIPTIONS_URL = "https://www.strava.com/api/v3/push_subscriptions";
+
 /**
- * Registers the Strava push subscription. Strava allows a single subscription per application.
+ * Registers the Strava push subscription, or shows the current one. Strava allows a single subscription per
+ * application; its `id` is the value of `STRAVA_WEBHOOK_SUBSCRIPTION_ID`.
  * Usage: pnpm strava:webhook:subscribe https://<public-host>/api/webhooks/strava
+ *        pnpm strava:webhook:subscribe --show
  */
 async function main() {
-  const callbackUrl = process.argv[2];
+  const target = process.argv[2];
   const { STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET, STRAVA_WEBHOOK_VERIFY_TOKEN } = process.env;
-  if (!callbackUrl || !STRAVA_CLIENT_ID || !STRAVA_CLIENT_SECRET || !STRAVA_WEBHOOK_VERIFY_TOKEN) {
-    throw new Error("Usage: pnpm strava:webhook:subscribe <callback-url> (with Strava env vars set)");
+  if (!target || !STRAVA_CLIENT_ID || !STRAVA_CLIENT_SECRET || !STRAVA_WEBHOOK_VERIFY_TOKEN) {
+    throw new Error("Usage: pnpm strava:webhook:subscribe <callback-url> | --show (with Strava env vars set)");
   }
 
-  const response = await fetch("https://www.strava.com/api/v3/push_subscriptions", {
-    method: "POST",
-    body: new URLSearchParams({
-      client_id: STRAVA_CLIENT_ID,
-      client_secret: STRAVA_CLIENT_SECRET,
-      callback_url: callbackUrl,
-      verify_token: STRAVA_WEBHOOK_VERIFY_TOKEN,
-    }),
-  });
+  const credentials = { client_id: STRAVA_CLIENT_ID, client_secret: STRAVA_CLIENT_SECRET };
+  const response =
+    target === "--show"
+      ? await fetch(`${SUBSCRIPTIONS_URL}?${new URLSearchParams(credentials)}`)
+      : await fetch(SUBSCRIPTIONS_URL, {
+          method: "POST",
+          body: new URLSearchParams({
+            ...credentials,
+            callback_url: target,
+            verify_token: STRAVA_WEBHOOK_VERIFY_TOKEN,
+          }),
+        });
   console.log(response.status, await response.text());
 }
 

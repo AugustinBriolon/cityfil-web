@@ -172,20 +172,21 @@ pnpm dev                     # http://localhost:3000
 
 Defined in [`.env.example`](.env.example), loaded from `.env.local`.
 
-| Variable                      | Description                                                     | Example / how to get it                             |
-| ----------------------------- | --------------------------------------------------------------- | --------------------------------------------------- |
-| `DATABASE_URL`                | Postgres connection string                                      | `postgres://cityfil:cityfil@localhost:5433/cityfil` |
-| `AUTH_SECRET`                 | Signs and encrypts the Auth.js session cookie                   | `openssl rand -base64 33`                           |
-| `AUTH_URL`                    | Public origin of the app, production only                       | `https://cityfil.run`                               |
-| `STRAVA_CLIENT_ID`            | Strava API application client ID                                | From the Strava API settings page                   |
-| `STRAVA_CLIENT_SECRET`        | Strava API application client secret                            | From the Strava API settings page                   |
-| `TOKEN_ENCRYPTION_KEY`        | 32-byte base64 key encrypting Strava tokens at rest             | `openssl rand -base64 32`                           |
-| `STRAVA_WEBHOOK_VERIFY_TOKEN` | Shared secret echoed by Strava when validating the subscription | `openssl rand -hex 24`                              |
-| `ADMIN_PASSWORD_HASH`         | Optional; enables `/admin` (username `admin`). Hash only        | `printf %s 'password' \| pnpm admin:hash-password`  |
-| `CRON_SECRET`                 | Optional; lets Vercel's per-minute cron restart stalled imports | `openssl rand -hex 24`                              |
-| `APNS_KEY_ID`                 | Optional, with the two below; enables native push (APNs)        | Apple Developer → Keys → APNs key, 10 characters    |
-| `APNS_TEAM_ID`                | Apple developer team id                                         | Apple Developer → Membership, 10 characters         |
-| `APNS_PRIVATE_KEY`            | The APNs key's `.p8` file, whole (PEM text)                     | Downloaded once when the key is created             |
+| Variable                         | Description                                                     | Example / how to get it                             |
+| -------------------------------- | --------------------------------------------------------------- | --------------------------------------------------- |
+| `DATABASE_URL`                   | Postgres connection string                                      | `postgres://cityfil:cityfil@localhost:5433/cityfil` |
+| `AUTH_SECRET`                    | Signs and encrypts the Auth.js session cookie                   | `openssl rand -base64 33`                           |
+| `AUTH_URL`                       | Public origin of the app, production only                       | `https://cityfil.run`                               |
+| `STRAVA_CLIENT_ID`               | Strava API application client ID                                | From the Strava API settings page                   |
+| `STRAVA_CLIENT_SECRET`           | Strava API application client secret                            | From the Strava API settings page                   |
+| `TOKEN_ENCRYPTION_KEY`           | 32-byte base64 key encrypting Strava tokens at rest             | `openssl rand -base64 32`                           |
+| `STRAVA_WEBHOOK_VERIFY_TOKEN`    | Shared secret echoed by Strava when validating the subscription | `openssl rand -hex 24`                              |
+| `STRAVA_WEBHOOK_SUBSCRIPTION_ID` | Optional; drops webhook events of any other subscription        | `pnpm strava:webhook:subscribe --show`              |
+| `ADMIN_PASSWORD_HASH`            | Optional; enables `/admin` (username `admin`). Hash only        | `printf %s 'password' \| pnpm admin:hash-password`  |
+| `CRON_SECRET`                    | Optional; lets Vercel's per-minute cron restart stalled imports | `openssl rand -hex 24`                              |
+| `APNS_KEY_ID`                    | Optional, with the two below; enables native push (APNs)        | Apple Developer → Keys → APNs key, 10 characters    |
+| `APNS_TEAM_ID`                   | Apple developer team id                                         | Apple Developer → Membership, 10 characters         |
+| `APNS_PRIVATE_KEY`               | The APNs key's `.p8` file, whole (PEM text)                     | Downloaded once when the key is created             |
 
 ### Strava webhooks (optional locally)
 
@@ -195,6 +196,10 @@ http://localhost:3000`), then register the subscription once:
 ```bash
 pnpm strava:webhook:subscribe https://<public-host>/api/webhooks/strava
 ```
+
+Webhook payloads are unsigned, so anyone can post to the callback. Set `STRAVA_WEBHOOK_SUBSCRIPTION_ID` to the `id`
+printed by `pnpm strava:webhook:subscribe --show`: events naming another subscription are then acknowledged and
+dropped before they cost a Strava API call (ADR 0045).
 
 ### Street coverage
 
