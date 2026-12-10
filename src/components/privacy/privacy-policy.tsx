@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export const PRIVACY_LAST_UPDATED = "November 12, 2026";
+export const PRIVACY_LAST_UPDATED = "December 10, 2026";
 export const PRIVACY_CONTACT_EMAIL = "contact@cityfil.run";
 
 const INLINE_LINK_CLASS =
@@ -75,10 +75,19 @@ export function PrivacyPolicy({ compact = false }: { compact?: boolean }) {
 
       <PolicySection title="How it is used" compact={compact}>
         <p>
-          Your data is used to show your runs and street coverage, and to rank everyone running the same city by the
-          share of its streets they covered. On those rankings you appear as an anonymous runner, without name or photo,
+          Your data is used to show your runs and street coverage, and to rank runners: everyone running the same city
+          by the share of its streets they covered, and all runners together by the kilometres of distinct streets they
+          have run, this month and in total. On those rankings you appear as an anonymous runner, without name or photo,
           unless you set your profile to public; rivals you invited always see your name. Data is not sold, not used for
           advertising and not used to train AI models.
+        </p>
+        <p>
+          From those figures Cityfil also awards badges and keeps a profile: your distance of distinct streets, the
+          number of communes you have run in, the cities you finished, your ranks, your titles and your badges. They are
+          computed from your runs, stored with your account and deleted with it. Signed-in runners can open your profile
+          only if you set it to public, or if you invited them as a rival; it shows the names of cities you finished or
+          hold a title in, never your runs or the streets you ran. You can leave every ranking in the app&apos;s privacy
+          settings: your profile is then hidden from everyone but you.
         </p>
       </PolicySection>
 
