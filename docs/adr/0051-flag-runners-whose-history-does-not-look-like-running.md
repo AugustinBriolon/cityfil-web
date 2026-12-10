@@ -20,7 +20,7 @@ labelled positive.
 | Signal                                                  | What honest runners showed                                                                      | Verdict |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------- |
 | Median distance from trace points to the nearest street | 3.4 to 6.0 m per runner; none of 1,334 runs under 1 m; the synthetic account's 11 runs at 0.2 m | kept    |
-| New street kilometres in a week                         | at most 44.5 km over 533 runner-weeks                                                           | kept    |
+| New street kilometres in a week                         | at most 41.3 km for a real runner (44.5 km for the synthetic account)                           | kept    |
 | Speed of the trip between two consecutive runs          | at most 135 km/h over 1,487 trips                                                               | kept    |
 | Share of never-run street in a run                      | 44 honest runs above 85 %                                                                       | dropped |
 | New street kilometres in one run                        | an honest run reached 40.5 km                                                                   | dropped |

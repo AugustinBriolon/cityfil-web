@@ -2,7 +2,7 @@
  * Where a runner's history stops looking like running (ADR 0051). Each limit sits well clear of what 1,495 real
  * activities showed on 2026-12-10, so none of them fires on an honest runner of that set:
  * - watches drift 3 to 6 m from the street on a runner's typical run, and no run of theirs was under 1 m;
- * - the most new street any runner covered in a week was 44.5 km;
+ * - the most new street a real runner covered in a week was 41.3 km;
  * - the fastest trip between two runs was 135 km/h, and an airliner flies about 900.
  */
 export const CHEAT_SIGNAL_LIMITS = { tightTraceMeters: 1, weeklyNewKm: 75, teleportKmh: 1000 } as const;

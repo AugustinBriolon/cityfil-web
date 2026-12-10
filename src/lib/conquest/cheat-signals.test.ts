@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { CHEAT_SIGNAL_LIMITS, describeCheatSignals } from "./cheat-signals";
 
-const honest = { userId: "runner", tightTraceRuns: 0, maxWeeklyNewKm: 44.5, teleports: 0 };
+const honest = { userId: "runner", tightTraceRuns: 0, maxWeeklyNewKm: 41.3, teleports: 0 };
 
 describe("describeCheatSignals", () => {
   it("says nothing of the most a real runner did", () => {
