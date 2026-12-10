@@ -22,6 +22,7 @@
     "osm:enqueue-priority-cities": "tsx --env-file=.env.local scripts/enqueue-priority-cities.ts",
     "osm:import-queue": "tsx --env-file=.env.local scripts/drain-city-import-queue.ts",
     "coverage:rematch": "tsx --env-file=.env.local scripts/rematch-coverage.ts",
+    "coverage:backfill-street-offsets": "tsx --env-file=.env.local scripts/backfill-street-offsets.ts",
     "osm:enqueue-france-communes": "tsx --env-file=.env.local scripts/enqueue-france-communes.ts",
     "areas:backfill-identity": "tsx --env-file=.env.local scripts/backfill-area-identity.ts",
     "stats:backfill": "tsx --env-file=.env.local scripts/backfill-runner-stats.ts",

@@ -17,6 +17,9 @@ export function createInMemoryCoverageRepository(
       }
       return false;
     },
+    async backfillStreetOffsets() {
+      return null;
+    },
     async matchPendingActivities(scope) {
       matchCalls.push(scope);
       let matched = 0;

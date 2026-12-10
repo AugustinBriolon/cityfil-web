@@ -111,6 +111,12 @@ export const activities = pgTable(
     deviceName: text(),
     /** Null until the run has been matched against street segments; reset whenever the run changes. */
     coverageMatchedAt: timestamp({ withTimezone: true }),
+    /**
+     * Median distance from the trace's points to the nearest street, measured when the run is matched (ADR 0051).
+     * A watch drifts a few metres; a trace drawn on a map sits on the street's centre line. Null when too few
+     * points lie near a known street to say.
+     */
+    streetOffsetMeters: doublePrecision(),
     ...timestamps,
   },
   (table) => [index().on(table.userId, table.startDate)],

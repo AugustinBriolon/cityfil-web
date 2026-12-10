@@ -47,6 +47,7 @@ function buildActivity(id: number, lat: number, lon: number): Activity {
     uploadId: null,
     deviceName: null,
     coverageMatchedAt: null,
+    streetOffsetMeters: null,
     createdAt: now,
     updatedAt: now,
   };

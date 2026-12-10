@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { sql, type SQL } from "drizzle-orm";
 
 import { APPROACH_STREETS_DEGREES, BORDER_STREETS_DEGREES, type LngLat } from "@/lib/coverage/plan-start";
 import type { CityCoverage, CoveredStreets } from "@/lib/coverage/street-coverage";
@@ -9,7 +9,7 @@ import {
   runPlanRouteToGeoJson,
   type PlanSegment,
 } from "@/lib/coverage/run-plan-route";
-import { COVERAGE_RULES, PLAUSIBLE_RUN, type CoverageRules } from "@/server/coverage/coverage-rules";
+import { COVERAGE_RULES, PLAUSIBLE_RUN, STREET_OFFSET, type CoverageRules } from "@/server/coverage/coverage-rules";
 import type { Database } from "@/server/db/client";
 import type { TileBox } from "@/server/repositories/area-repository";
 
@@ -25,6 +25,11 @@ export type CoverageRepository = {
    * against street segments; returns how many were matched in this batch.
    */
   matchPendingActivities: (scope?: { userId: string }) => Promise<number>;
+  /**
+   * Measures the street offset of up to `limit` activities after `afterActivityId`, for runs matched before the
+   * measure existed. Returns the last id seen, null once there is none left.
+   */
+  backfillStreetOffsets: (afterActivityId: string, limit: number) => Promise<string | null>;
   /** True when at least one run still needs coverage matching (optionally for one user). */
   hasPendingMatch: (scope?: { userId: string }) => Promise<boolean>;
   /** Forces every run to be matched again, e.g. after a global rules change. */
@@ -203,6 +208,32 @@ export async function loadPlanSegments(
 /** No segment run yet: plans for someone who has never run the city. */
 export const NO_COVERED_SEGMENTS = sql`SELECT NULL::bigint WHERE false`;
 
+/** Writes each activity's median distance from its trace points to the nearest street; null when it cannot be told. */
+async function measureStreetOffsets(executor: Pick<Database, "execute">, activityIds: SQL): Promise<void> {
+  await executor.execute(sql`
+    UPDATE activities SET street_offset_meters = measured.median
+    FROM (
+      SELECT point.activity_id,
+             CASE WHEN count(*) FILTER (WHERE nearest.meters < ${STREET_OFFSET.nearMeters}) >= ${STREET_OFFSET.minPoints}
+               THEN percentile_cont(0.5) WITHIN GROUP (ORDER BY nearest.meters)
+                      FILTER (WHERE nearest.meters < ${STREET_OFFSET.nearMeters})
+             END AS median
+      FROM (
+        SELECT strava_activity_id AS activity_id,
+               (ST_DumpPoints(ST_LineFromEncodedPolyline(summary_polyline))).geom AS position
+        FROM activities WHERE strava_activity_id IN (${activityIds}) AND summary_polyline <> ''
+      ) AS point
+      -- The index finds the nearest street in degrees; the distance kept is in metres.
+      LEFT JOIN LATERAL (
+        SELECT ST_Distance(point.position::geography, street.path::geography) AS meters
+        FROM street_segments AS street ORDER BY street.path <-> point.position LIMIT 1
+      ) AS nearest ON true
+      GROUP BY point.activity_id
+    ) AS measured
+    WHERE activities.strava_activity_id = measured.activity_id
+  `);
+}
+
 export function createCoverageRepository(
   database: Database,
   rules: CoverageRules = COVERAGE_RULES,
@@ -306,11 +337,28 @@ export function createCoverageRepository(
             AND ST_Length(ST_Intersection(segment.path, corridor.area)::geography)
                 >= ${rules.softCreditFloor} * segment.length_meters
         `);
+        await measureStreetOffsets(transaction, activityIds);
         await transaction.execute(
           sql`UPDATE activities SET coverage_matched_at = now() WHERE strava_activity_id IN (${activityIds})`,
         );
         return pending.length;
       });
+    },
+
+    async backfillStreetOffsets(afterActivityId, limit) {
+      const batch = await database.execute<{ id: string }>(sql`
+        SELECT strava_activity_id AS id FROM activities
+        WHERE strava_activity_id > ${afterActivityId}::bigint ORDER BY strava_activity_id LIMIT ${limit}
+      `);
+      if (batch.length === 0) return null;
+      await measureStreetOffsets(
+        database,
+        sql.join(
+          batch.map(({ id }) => sql`${id}::bigint`),
+          sql`, `,
+        ),
+      );
+      return String(batch.at(-1)!.id);
     },
 
     async markAllActivitiesPending() {

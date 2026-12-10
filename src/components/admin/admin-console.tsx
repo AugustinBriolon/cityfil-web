@@ -17,6 +17,8 @@ import { StreetReportsPanel, type StreetReportsPanelProps } from "./street-repor
 
 export type AdminConsoleProps = AdminAccountActions & {
   accounts: readonly AccountSummary[];
+  /** What looks unlike running in an account's history, by account id; absent or empty when nothing does. */
+  signalsByAccount: Readonly<Record<string, readonly string[]>>;
   launchMetrics: LaunchMetrics;
   streetReports: StreetReportsPanelProps["reports"];
   reviewStreetReportAction: StreetReportsPanelProps["reviewAction"];
@@ -26,6 +28,7 @@ export type AdminConsoleProps = AdminAccountActions & {
 /** Admin overview of every runner account; selecting a row opens its actions. */
 export function AdminConsole({
   accounts,
+  signalsByAccount,
   launchMetrics,
   streetReports,
   reviewStreetReportAction,
@@ -121,7 +124,11 @@ export function AdminConsole({
               <ul className="divide-y divide-border">
                 {visible.map((account) => (
                   <li key={account.id}>
-                    <AccountRow account={account} onOpen={() => setSelectedId(account.id)} />
+                    <AccountRow
+                      account={account}
+                      signalCount={signalsByAccount[account.id]?.length ?? 0}
+                      onOpen={() => setSelectedId(account.id)}
+                    />
                   </li>
                 ))}
               </ul>
@@ -133,13 +140,26 @@ export function AdminConsole({
         </section>
       </main>
 
-      <AccountDetailDialog account={selected} onOpenChange={(open) => !open && setSelectedId(null)} {...actions} />
+      <AccountDetailDialog
+        account={selected}
+        signals={selected ? (signalsByAccount[selected.id] ?? []) : []}
+        onOpenChange={(open) => !open && setSelectedId(null)}
+        {...actions}
+      />
     </div>
   );
 }
 
 /** Row hover is instant (high-frequency); only the press scales, for feedback. */
-function AccountRow({ account, onOpen }: { account: AccountSummary; onOpen: () => void }) {
+function AccountRow({
+  account,
+  signalCount,
+  onOpen,
+}: {
+  account: AccountSummary;
+  signalCount: number;
+  onOpen: () => void;
+}) {
   return (
     <button
       type="button"
@@ -154,6 +174,12 @@ function AccountRow({ account, onOpen }: { account: AccountSummary; onOpen: () =
             {account.visibility === "public" ? "Public" : "Private"} · joined{" "}
             {formatRelativeTime(account.joinedAt).toLowerCase()}
             {account.rankingStatus !== "ranked" && ` · ${account.rankingStatus} out of rankings`}
+            {signalCount > 0 && (
+              <span className="text-destructive">
+                {" "}
+                · {signalCount} signal{signalCount === 1 ? "" : "s"}
+              </span>
+            )}
           </span>
           {/* The table's columns don't fit a phone: health and totals ride under the name instead. */}
           <span className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.8rem] text-muted-foreground tabular-nums md:hidden">

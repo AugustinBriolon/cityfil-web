@@ -28,6 +28,8 @@ export type AdminAccountActions = {
 
 type Props = AdminAccountActions & {
   account: AccountSummary | null;
+  /** What looks unlike running in this account's history; the admin decides what to do about it. */
+  signals: readonly string[];
   onOpenChange: (open: boolean) => void;
 };
 
@@ -43,13 +45,19 @@ const RANKING_STATUS_OPTIONS = [
 ] as const;
 
 /** One account in detail, with every admin action on it. */
-export function AccountDetailDialog({ account, onOpenChange, ...actions }: Props) {
+export function AccountDetailDialog({ account, signals, onOpenChange, ...actions }: Props) {
   return (
     <Dialog open={account !== null} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] gap-6 overflow-y-auto overscroll-contain p-5 sm:max-w-xl">
         {/* Keyed so a different account never inherits the previous one's delete confirmation. */}
         {account && (
-          <AccountDetail key={account.id} account={account} onDone={() => onOpenChange(false)} {...actions} />
+          <AccountDetail
+            key={account.id}
+            account={account}
+            signals={signals}
+            onDone={() => onOpenChange(false)}
+            {...actions}
+          />
         )}
       </DialogContent>
     </Dialog>
@@ -60,13 +68,14 @@ type AccountAction = "visibility" | "ranking" | "sessions" | "sync" | "delete";
 
 function AccountDetail({
   account,
+  signals,
   onDone,
   setVisibilityAction,
   setRankingStatusAction,
   revokeSessionsAction,
   syncAction,
   deleteAction,
-}: AdminAccountActions & { account: AccountSummary; onDone: () => void }) {
+}: AdminAccountActions & { account: AccountSummary; signals: readonly string[]; onDone: () => void }) {
   const [pending, startTransition] = useTransition();
   const [pendingAction, setPendingAction] = useState<AccountAction | null>(null);
   const [confirmation, setConfirmation] = useState("");
@@ -105,6 +114,20 @@ function AccountDetail({
           { label: "Joined", value: formatRelativeTime(account.joinedAt) },
         ]}
       />
+
+      {signals.length > 0 && (
+        <PanelSection
+          title="Signals"
+          tone="danger"
+          description="This history does not look like running. Nothing was done about it: holding the runner is your call."
+        >
+          <ul className="flex flex-col gap-2 p-4 text-sm">
+            {signals.map((signal) => (
+              <li key={signal}>{signal}</li>
+            ))}
+          </ul>
+        </PanelSection>
+      )}
 
       <PanelSection title="Manage">
         <PanelRow label="Profile visibility" description="Controls hall-of-fame appearance">

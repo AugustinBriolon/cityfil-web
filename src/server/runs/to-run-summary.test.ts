@@ -22,6 +22,7 @@ describe("toRunSummary", () => {
       uploadId: null,
       deviceName: null,
       coverageMatchedAt: null,
+      streetOffsetMeters: null,
       createdAt: new Date(),
       updatedAt: new Date(),
     };

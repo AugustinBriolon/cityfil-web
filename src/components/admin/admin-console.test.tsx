@@ -22,6 +22,7 @@ const bob = buildAccountSummary({
 function renderConsole(overrides: Partial<AdminConsoleProps> = {}) {
   const props: AdminConsoleProps = {
     accounts: [ada, bob],
+    signalsByAccount: {},
     launchMetrics: launchMetrics([], new Date("2026-11-12T12:00:00Z")),
     streetReports: [],
     reviewStreetReportAction: vi.fn().mockResolvedValue({ status: "success", message: "ok" }),
@@ -98,6 +99,17 @@ describe("AdminConsole", () => {
 
     expect(screen.getByRole("button", { name: /^Ada/ })).toHaveTextContent("held out of rankings");
     expect(screen.getByRole("button", { name: /^Bob/ })).not.toHaveTextContent("out of rankings");
+  });
+
+  it("marks the runner whose history does not look like running, and says why once opened", async () => {
+    renderConsole({ signalsByAccount: { [ada.id]: ["11 runs traced within 1 m of the street centre line"] } });
+
+    expect(screen.getByRole("button", { name: /^Ada/ })).toHaveTextContent("1 signal");
+    expect(screen.getByRole("button", { name: /^Bob/ })).not.toHaveTextContent("signal");
+
+    await userEvent.click(screen.getByRole("button", { name: /^Ada/ }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("11 runs traced within 1 m of the street centre line")).toBeInTheDocument();
   });
 
   it("opens an account and acts on it", async () => {

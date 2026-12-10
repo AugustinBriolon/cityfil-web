@@ -21,6 +21,7 @@ import { createPushDeviceRepository } from "./repositories/push-device-repositor
 import { createSavedRouteRepository } from "./repositories/saved-route-repository";
 import { createUsageLimiter } from "./usage/usage-limiter";
 import { createReviewAccessRepository } from "./repositories/review-access-repository";
+import { createRunnerSignalRepository } from "./repositories/runner-signal-repository";
 import { createUsageRepository } from "./repositories/usage-repository";
 import { createStravaAccountRepository } from "./repositories/strava-account-repository";
 import { createStreetReportRepository } from "./repositories/street-report-repository";
@@ -85,6 +86,7 @@ function buildServices(database: Database) {
     users,
     accounts,
     accountSummaries: createAccountSummaryRepository(database),
+    runnerSignals: createRunnerSignalRepository(database),
     reviewAccess: createReviewAccessRepository(database),
     consumeUsage: createUsageLimiter({ usage: createUsageRepository(database), now }),
     activities,

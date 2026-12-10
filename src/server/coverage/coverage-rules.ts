@@ -34,6 +34,12 @@ export const COVERAGE_RULES: CoverageRules = {
 export const PLAUSIBLE_RUN = { maxSpeedMps: 7, maxMeters: 200_000 } as const;
 
 /**
+ * How a trace's distance to the streets is measured (ADR 0051): only points within `nearMeters` of a street count,
+ * so a stretch through a park does not blur the figure, and fewer than `minPoints` of them say nothing.
+ */
+export const STREET_OFFSET = { nearMeters: 30, minPoints: 20 } as const;
+
+/**
  * Soft credit for a touched share of a segment, in [0, 1].
  * Linear between `softCreditFloor` and `minCoveredShare`, then clamped at 1.
  */

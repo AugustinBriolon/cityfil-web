@@ -5,6 +5,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createActivityRepository } from "@/server/repositories/activity-repository";
 import { createAreaRepository, type AreaImport } from "@/server/repositories/area-repository";
 import { createCoverageRepository } from "@/server/repositories/coverage-repository";
+import { createRunnerSignalRepository } from "@/server/repositories/runner-signal-repository";
 import { createStravaAccountRepository } from "@/server/repositories/strava-account-repository";
 import { toActivityRecord } from "@/server/strava/run-activity";
 
@@ -17,6 +18,7 @@ const accounts = createStravaAccountRepository(testDatabase.database);
 const activities = createActivityRepository(testDatabase.database);
 const areas = createAreaRepository(testDatabase.database);
 const coverage = createCoverageRepository(testDatabase.database);
+const runnerSignals = createRunnerSignalRepository(testDatabase.database);
 
 // A 0.01° square city (~745 m × 1,112 m) whose boundary is split across two ways, like OSM relations.
 const MAIN_STREET_LATITUDE = 48.005;
@@ -407,6 +409,88 @@ describe("street coverage in PostGIS", () => {
       expect(await recordWith(user.id, 3, { distance: 10_000, moving_time: 1_000 })).toBe(0);
 
       expect(await recordWith(user.id, 3, { distance: 10_000, moving_time: 3_000 })).toBeGreaterThan(600);
+    });
+  });
+
+  describe("cheat signals (ADR 0051)", () => {
+    const POINTS = 25;
+    /** Main Street end to end; `driftDegrees` moves every other point off the centre line, like a watch does. */
+    function mainStreetTrace(driftDegrees: number) {
+      return polyline.encode(
+        Array.from({ length: POINTS }, (_, index) => [
+          MAIN_STREET_LATITUDE + (index % 2 === 0 ? driftDegrees : -driftDegrees),
+          2.0005 + (index * 0.009) / (POINTS - 1),
+        ]),
+      );
+    }
+
+    async function streetOffset(activityId: number) {
+      const [row] = await testDatabase.database.execute<{ meters: number | null }>(
+        sql`SELECT street_offset_meters AS meters FROM activities WHERE strava_activity_id = ${activityId}`,
+      );
+      return row!.meters;
+    }
+
+    beforeEach(async () => {
+      await areas.replaceArea(squareCity);
+    });
+
+    it("measures a drawn trace on the centre line and a recorded one a few metres off", async () => {
+      const runner = await linkRunner(1);
+      await recordRun(runner.id, 1, mainStreetTrace(0));
+      // 0.00004 degrees of latitude is about 4.5 m: what a watch drifts.
+      await recordRun(runner.id, 2, mainStreetTrace(0.00004));
+      await recordRun(runner.id, 3, encodeRoute(MAIN_STREET_LATITUDE, 2.001, 2.009));
+
+      await coverage.matchPendingActivities({ userId: runner.id });
+
+      expect(await streetOffset(1)).toBeLessThan(1);
+      expect(await streetOffset(2)).toBeGreaterThan(3);
+      expect(await streetOffset(2)).toBeLessThan(6);
+      // Three points say nothing about how a trace was made.
+      expect(await streetOffset(3)).toBeNull();
+    });
+
+    it("measures again the runs matched before the measure existed, one batch at a time", async () => {
+      const runner = await linkRunner(1);
+      await recordRun(runner.id, 1, mainStreetTrace(0));
+      await recordRun(runner.id, 2, mainStreetTrace(0.00004));
+      await coverage.matchPendingActivities({ userId: runner.id });
+      await testDatabase.database.execute(sql`UPDATE activities SET street_offset_meters = NULL`);
+
+      expect(await coverage.backfillStreetOffsets("0", 1)).toBe("1");
+      expect(await coverage.backfillStreetOffsets("1", 1)).toBe("2");
+      expect(await coverage.backfillStreetOffsets("2", 1)).toBeNull();
+
+      expect(await streetOffset(1)).toBeLessThan(1);
+      expect(await streetOffset(2)).toBeGreaterThan(3);
+    });
+
+    it("counts drawn traces and impossible trips per runner, and nothing for a runner who ran", async () => {
+      const cheat = await linkRunner(1);
+      const honest = await linkRunner(2);
+      const record = async (userId: string, id: number, trace: string, startDate: string) => {
+        const activity = buildStravaActivity({
+          id: String(id),
+          map: { summary_polyline: trace },
+          start_date: startDate,
+        });
+        await activities.upsertMany([toActivityRecord(activity, userId)]);
+      };
+      await record(cheat.id, 1, mainStreetTrace(0), "2026-12-01T08:00:00Z");
+      // Two hours later and 3,000 km away: no plane does that.
+      await record(cheat.id, 2, encodeRoute(20, 30, 30.01), "2026-12-01T10:00:00Z");
+      await record(honest.id, 3, mainStreetTrace(0.00004), "2026-12-01T08:00:00Z");
+      // The next day in a town 80 km away: a train ride.
+      await record(honest.id, 4, encodeRoute(48.005, 3.1, 3.11), "2026-12-02T08:00:00Z");
+      while ((await coverage.matchPendingActivities()) > 0);
+
+      const signals = new Map((await runnerSignals.list()).map((counts) => [counts.userId, counts]));
+
+      expect(signals.get(cheat.id)).toMatchObject({ tightTraceRuns: 1, teleports: 1 });
+      expect(signals.get(honest.id)).toMatchObject({ tightTraceRuns: 0, teleports: 0 });
+      // Main Street is 745 m: both covered it for the first time that week.
+      expect(signals.get(honest.id)!.maxWeeklyNewKm).toBeCloseTo(MAIN_STREET_METERS / 1000, 1);
     });
   });
 });
