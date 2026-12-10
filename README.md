@@ -296,6 +296,9 @@ The maintainer's `.env.local` points at the production Neon database (see
 [ADR 0007](docs/adr/0007-host-on-vercel-with-a-managed-postgres-database.md)): `pnpm dev` and `pnpm db:migrate` then
 act on real data, and `TOKEN_ENCRYPTION_KEY` must match the Vercel value. Automated tests never use it.
 
+To put the database back as it was earlier (the last 24 hours only), follow
+[docs/runbooks/restore-the-database.md](docs/runbooks/restore-the-database.md), drilled on a copy in December 2026.
+
 First-time setup of an environment:
 
 1. Create a PostgreSQL database with PostGIS support (Neon) and use its pooled (`-pooler`) connection string as
