@@ -25,7 +25,8 @@ runs; this package is the web globe plus the mobile API.
   visibility, Strava sync and reconnect, sign out, and account deletion.
 - Gives one operator an admin console at `/admin` (password sign-in, separate from Strava): every account with
   sync health, search, force sync, visibility change, a reversible hold out of every ranking
-  ([ADR 0047](docs/adr/0047-activity-provenance-and-an-admin-hold-on-rankings.md)) and deletion, plus launch metrics (weekly sign-ups and active
+  ([ADR 0047](docs/adr/0047-activity-provenance-and-an-admin-hold-on-rankings.md)), signing a runner out of the app on every device
+  ([ADR 0050](docs/adr/0050-revoke-mobile-sessions-with-a-valid-from-date.md)) and deletion, plus launch metrics (weekly sign-ups and active
   runners, share of runners who ran in week 1 and week 5 after joining). See
   [ADR 0016](docs/adr/0016-admin-console-with-a-separate-password-identity.md).
 - Lets runners permanently delete their data, which also revokes Strava access, and publishes a privacy policy at
@@ -99,6 +100,10 @@ scripts/seed-review-account.ts --confirm`: runs planned on real streets in two c
   uploads and 5 added cities a day, 5 manual syncs and 5 admin sign-ins per 15 minutes; past a cap the API answers
   429 with `Retry-After`. Position lookups, route plans and street reads are counted and reported, not refused yet
   ([ADR 0049](docs/adr/0049-cap-costly-actions-per-runner-in-the-database.md)).
+- Sends security headers with every answer (`next.config.ts`): `X-Content-Type-Options`, `Referrer-Policy`,
+  `X-Frame-Options: DENY` and `Permissions-Policy`. The content security policy is sent as
+  `Content-Security-Policy-Report-Only`: it refuses nothing yet, because the admin console still evaluates a string
+  as script, which the policy would block.
 - Sends runs **recorded in the app** to Strava: `POST /api/mobile/runs/upload` turns the GPS segments into a GPX
   file and uploads it (idempotent per `clientRunId`), `GET /api/mobile/runs/upload/:uploadId` polls processing and
   imports the activity as soon as Strava created it, so coverage updates without waiting for the webhook. The mobile
