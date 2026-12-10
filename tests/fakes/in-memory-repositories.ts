@@ -151,7 +151,10 @@ export function createInMemoryRepositories() {
       for (const record of records) {
         const existing = activityRows.get(record.stravaActivityId);
         if (existing && existing.userId !== record.userId) continue;
-        const traceUnchanged = existing?.summaryPolyline === record.summaryPolyline;
+        const traceUnchanged =
+          existing?.summaryPolyline === record.summaryPolyline &&
+          existing.distanceMeters === record.distanceMeters &&
+          existing.movingTimeSeconds === record.movingTimeSeconds;
         activityRows.set(record.stravaActivityId, {
           createdAt: now,
           updatedAt: now,

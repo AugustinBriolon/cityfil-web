@@ -27,6 +27,13 @@ export const COVERAGE_RULES: CoverageRules = {
 };
 
 /**
+ * What a person can run in one activity. Faster on average than any runner over a whole outing (the marathon record
+ * is about 5.9 m/s) or longer than an ultra is not a run: it opens no city (ADR 0030) and earns no street (ADR 0048).
+ * Replayed on 1,495 real activities on 2026-12-10: the fastest is 5.29 m/s, the longest 43 km.
+ */
+export const PLAUSIBLE_RUN = { maxSpeedMps: 7, maxMeters: 200_000 } as const;
+
+/**
  * Soft credit for a touched share of a segment, in [0, 1].
  * Linear between `softCreditFloor` and `minCoveredShare`, then clamped at 1.
  */

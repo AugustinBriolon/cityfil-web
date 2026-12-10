@@ -1,6 +1,7 @@
 import polyline from "@mapbox/polyline";
 
 import { clusterPointsByGrid, countPointsByGrid, gridCellKey } from "@/lib/geo/cluster-points";
+import { PLAUSIBLE_RUN } from "@/server/coverage/coverage-rules";
 import type { NominatimClient } from "@/server/osm/nominatim-client";
 import type { ActivityRepository } from "@/server/repositories/activity-repository";
 import type { AreaRepository } from "@/server/repositories/area-repository";
@@ -19,14 +20,10 @@ export const MAX_NOMINATIM_LOOKUPS_PER_CHUNK = 8;
  */
 export const MAX_QUEUED_IMPORTS_PER_RUNNER = 3;
 
-/** Faster than any runner over a whole activity (marathon record ≈ 5.9 m/s) or longer than an ultra: not a run. */
-const MAX_RUN_SPEED_MPS = 7;
-const MAX_RUN_METERS = 200_000;
-
 /** Only runs a person could have run may open new cities: GPX drawn on a website or a bike ride are left out. */
 export function isPlausibleRun(run: { distanceMeters: number; movingTimeSeconds: number }): boolean {
-  if (run.movingTimeSeconds <= 0 || run.distanceMeters > MAX_RUN_METERS) return false;
-  return run.distanceMeters / run.movingTimeSeconds <= MAX_RUN_SPEED_MPS;
+  if (run.movingTimeSeconds <= 0 || run.distanceMeters > PLAUSIBLE_RUN.maxMeters) return false;
+  return run.distanceMeters / run.movingTimeSeconds <= PLAUSIBLE_RUN.maxSpeedMps;
 }
 
 export type CityDiscoveryResult = {

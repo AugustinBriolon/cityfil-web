@@ -9,7 +9,7 @@ import {
   runPlanRouteToGeoJson,
   type PlanSegment,
 } from "@/lib/coverage/run-plan-route";
-import { COVERAGE_RULES, type CoverageRules } from "@/server/coverage/coverage-rules";
+import { COVERAGE_RULES, PLAUSIBLE_RUN, type CoverageRules } from "@/server/coverage/coverage-rules";
 import type { Database } from "@/server/db/client";
 import type { TileBox } from "@/server/repositories/area-repository";
 
@@ -275,12 +275,23 @@ export function createCoverageRepository(
         // Soft floor stores near-miss contact; hard map filter still uses minCoveredShare (ADR 0013).
         await transaction.execute(sql`
           WITH route AS MATERIALIZED (
-            SELECT strava_activity_id AS activity_id, ST_LineFromEncodedPolyline(summary_polyline) AS path
+            SELECT strava_activity_id AS activity_id, ST_LineFromEncodedPolyline(summary_polyline) AS path,
+                   distance_meters, moving_time_seconds
             FROM activities WHERE strava_activity_id IN (${activityIds})
           ),
+          -- The longer of what was declared and what was drawn: a short declared distance cannot excuse a long trace.
+          measured AS MATERIALIZED (
+            SELECT activity_id, path, moving_time_seconds,
+                   greatest(distance_meters, ST_Length(path::geography)) AS meters
+            FROM route WHERE ST_NPoints(path) >= 2
+          ),
+          -- Only a run a person could have run earns streets (ADR 0048); any other is marked matched with none.
           corridor AS MATERIALIZED (
             SELECT activity_id, ST_Buffer(path::geography, ${rules.matchDistanceMeters})::geometry AS area
-            FROM route WHERE ST_NPoints(path) >= 2
+            FROM measured
+            WHERE moving_time_seconds > 0
+              AND meters <= ${PLAUSIBLE_RUN.maxMeters}::float8
+              AND meters / moving_time_seconds <= ${PLAUSIBLE_RUN.maxSpeedMps}::float8
           )
           INSERT INTO activity_street_segments (activity_id, segment_id, covered_share)
           SELECT corridor.activity_id, segment.id,

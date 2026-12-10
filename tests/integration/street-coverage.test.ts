@@ -365,4 +365,48 @@ describe("street coverage in PostGIS", () => {
       ]);
     });
   });
+
+  describe("plausible runs only (ADR 0048)", () => {
+    const alongMainStreet = encodeRoute(MAIN_STREET_LATITUDE, 2.0005, 2.0095);
+
+    async function recordWith(userId: string, id: number, figures: { distance: number; moving_time: number }) {
+      const activity = buildStravaActivity({ id: String(id), map: { summary_polyline: alongMainStreet }, ...figures });
+      await activities.upsertMany([toActivityRecord(activity, userId)]);
+      await coverage.matchPendingActivities({ userId });
+      const [city] = await coverage.listCityCoverage(userId);
+      return city!.coveredMeters;
+    }
+
+    beforeEach(async () => {
+      await areas.replaceArea(squareCity);
+    });
+
+    it("credits a run at a human pace, the fastest real one on record included", async () => {
+      const user = await linkRunner(1);
+      await linkCity(user.id, squareCity.osmRelationId, squareCity.name);
+
+      // 5.29 m/s over 10 km is the fastest activity among 1,495 real ones (2026-12-10).
+      expect(await recordWith(user.id, 1, { distance: 10_000, moving_time: 1_890 })).toBeGreaterThan(600);
+    });
+
+    it.each([
+      ["faster than 7 m/s", { distance: 10_000, moving_time: 1_000 }],
+      ["longer than 200 km", { distance: 250_000, moving_time: 90_000 }],
+      ["without a moving time", { distance: 5_000, moving_time: 0 }],
+    ])("credits nothing for an activity %s, and does not leave it pending", async (_label, figures) => {
+      const user = await linkRunner(2);
+      await linkCity(user.id, squareCity.osmRelationId, squareCity.name);
+
+      expect(await recordWith(user.id, 2, figures)).toBe(0);
+      expect(await coverage.hasPendingMatch({ userId: user.id })).toBe(false);
+    });
+
+    it("credits the run again once its figures are corrected on Strava", async () => {
+      const user = await linkRunner(3);
+      await linkCity(user.id, squareCity.osmRelationId, squareCity.name);
+      expect(await recordWith(user.id, 3, { distance: 10_000, moving_time: 1_000 })).toBe(0);
+
+      expect(await recordWith(user.id, 3, { distance: 10_000, moving_time: 3_000 })).toBeGreaterThan(600);
+    });
+  });
 });

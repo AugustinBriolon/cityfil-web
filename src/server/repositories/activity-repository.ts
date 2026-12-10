@@ -43,8 +43,9 @@ export function createActivityRepository(database: Database): ActivityRepository
             externalId: sql`coalesce(excluded.external_id, ${activities.externalId})`,
             uploadId: sql`coalesce(excluded.upload_id, ${activities.uploadId})`,
             deviceName: sql`coalesce(excluded.device_name, ${activities.deviceName})`,
-            // A changed trace (e.g. a cropped activity) must be matched against streets again.
-            coverageMatchedAt: sql`CASE WHEN ${activities.summaryPolyline} = excluded.summary_polyline THEN ${activities.coverageMatchedAt} END`,
+            // A changed trace (e.g. a cropped activity) must be matched against streets again; so must changed
+            // figures, which decide whether the run earns streets at all (ADR 0048).
+            coverageMatchedAt: sql`CASE WHEN ${activities.summaryPolyline} = excluded.summary_polyline AND ${activities.distanceMeters} = excluded.distance_meters AND ${activities.movingTimeSeconds} = excluded.moving_time_seconds THEN ${activities.coverageMatchedAt} END`,
             updatedAt: new Date(),
           },
           // Never let a payload move an activity to another user.
