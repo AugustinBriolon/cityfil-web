@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { isNextResponse, requireMobileUser } from "@/server/mobile/request-auth";
+import { refuseOverUse } from "@/server/mobile/usage-gate";
 import { getServices } from "@/server/services";
 
 /**
@@ -20,6 +21,9 @@ export async function GET(request: Request) {
   if (kind !== "covered" && area == null) {
     return NextResponse.json({ error: "areaId_required_for_uncovered" }, { status: 400 });
   }
+
+  const refusal = await refuseOverUse(userOrError.id, "streets");
+  if (refusal) return refusal;
 
   // Only the layers asked for, filtered in SQL, side by side.
   const coverage = getServices().coverage;

@@ -20,6 +20,19 @@ export const runUploadPointSchema = z.object({
   ),
 });
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * A run cannot end tomorrow nor last two days. Kept this loose on purpose: the app drops a run the server
+ * answers 400 to, so only times no phone clock would produce are refused.
+ */
+function hasBelievableTimes(segments: { time: number }[][], nowMs = Date.now()): boolean {
+  const times = segments.flat().map((point) => point.time);
+  const first = times.reduce((earliest, time) => Math.min(earliest, time), Infinity);
+  const last = times.reduce((latest, time) => Math.max(latest, time), -Infinity);
+  return last <= nowMs + DAY_MS && last - first <= 2 * DAY_MS;
+}
+
 export const runUploadBodySchema = z
   .object({
     clientRunId: z.string().regex(/^[A-Za-z0-9-]{8,64}$/),
@@ -29,6 +42,7 @@ export const runUploadBodySchema = z
   .refine(({ segments }) => {
     const count = segments.reduce((total, segment) => total + segment.length, 0);
     return count >= 2 && count <= MAX_UPLOAD_POINTS;
-  }, "segments must hold between 2 and 40000 points");
+  }, "segments must hold between 2 and 40000 points")
+  .refine(({ segments }) => hasBelievableTimes(segments), "times must not be in the future nor span days");
 
 export type RunUploadBody = z.infer<typeof runUploadBodySchema>;

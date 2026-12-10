@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { planCityRun } from "@/server/coverage/city-run-plan";
 import { isNextResponse, requireMobileUser } from "@/server/mobile/request-auth";
+import { refuseOverUse } from "@/server/mobile/usage-gate";
 import { loopQuery } from "@/server/mobile/route-shape";
 import { getServices } from "@/server/services";
 
@@ -40,6 +41,9 @@ export async function GET(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: "invalid_query" }, { status: 400 });
   }
+
+  const refusal = await refuseOverUse(userOrError.id, "cityPlan");
+  if (refusal) return refusal;
 
   const services = getServices();
   const { startLat, startLng } = parsed.data;

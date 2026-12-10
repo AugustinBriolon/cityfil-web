@@ -373,6 +373,21 @@ export const reviewAccessAttempts = pgTable(
   (table) => [index().on(table.attemptedAt), index().on(table.clientKey, table.attemptedAt)],
 );
 
+/**
+ * One row per use of a capped action (ADR 0049). `subjectKey` is a user id, or `ip:` plus a keyed hash of an
+ * address for signed-out actions: never an address itself.
+ */
+export const usageEvents = pgTable(
+  "usage_events",
+  {
+    id: bigserial({ mode: "number" }).primaryKey(),
+    subjectKey: text().notNull(),
+    action: text().notNull(),
+    occurredAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [index().on(table.occurredAt), index().on(table.subjectKey, table.action, table.occurredAt)],
+);
+
 /** Devices that accepted notifications, one row per APNs token. */
 export const pushDevices = pgTable(
   "push_devices",

@@ -19,7 +19,9 @@ import { createCoverageRepository } from "./repositories/coverage-repository";
 import { createPublicCityRepository } from "./repositories/public-city-repository";
 import { createPushDeviceRepository } from "./repositories/push-device-repository";
 import { createSavedRouteRepository } from "./repositories/saved-route-repository";
+import { createUsageLimiter } from "./usage/usage-limiter";
 import { createReviewAccessRepository } from "./repositories/review-access-repository";
+import { createUsageRepository } from "./repositories/usage-repository";
 import { createStravaAccountRepository } from "./repositories/strava-account-repository";
 import { createStreetReportRepository } from "./repositories/street-report-repository";
 import { createUserCityRepository } from "./repositories/user-city-repository";
@@ -84,6 +86,7 @@ function buildServices(database: Database) {
     accounts,
     accountSummaries: createAccountSummaryRepository(database),
     reviewAccess: createReviewAccessRepository(database),
+    consumeUsage: createUsageLimiter({ usage: createUsageRepository(database), now }),
     activities,
     areas,
     catalog,

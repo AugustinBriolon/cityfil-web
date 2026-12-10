@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { toCoverageShare } from "@/lib/coverage/street-coverage";
 import { isNextResponse, requireMobileUser } from "@/server/mobile/request-auth";
+import { refuseOverUse } from "@/server/mobile/usage-gate";
 import { getServices } from "@/server/services";
 import { scheduleCityPipeline } from "@/server/services/city-pipeline";
 
@@ -28,6 +29,9 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "invalid_query" }, { status: 400 });
   }
 
+  const refusal = await refuseOverUse(userOrError.id, "cityLookup");
+  if (refusal) return refusal;
+
   const city = await getServices().findCityAt(parsed.data);
   if (city.kind === "none") return NextResponse.json({ error: "no_city" }, { status: 404 });
   if (city.kind === "retry") return NextResponse.json({ error: "try_again" }, { status: 503 });
@@ -49,6 +53,9 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: "invalid_body" }, { status: 400 });
   }
+
+  const refusal = await refuseOverUse(userOrError.id, "cityLink");
+  if (refusal) return refusal;
 
   const services = getServices();
   const outcome = await services.linkCityHere(userOrError.id, parsed.data);

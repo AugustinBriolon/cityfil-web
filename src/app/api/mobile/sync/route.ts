@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { isNextResponse, requireMobileUser } from "@/server/mobile/request-auth";
-import { MANUAL_SYNC_MAX_ATTEMPTS, tryConsumeManualSync } from "@/server/runs/manual-sync-rate-limit";
+import { manualSyncLimitMessage } from "@/server/runs/manual-sync-rate-limit";
 import { toSyncFailure } from "@/server/runs/to-sync-failure";
 import { scheduleCityPipeline, scheduleHistoryThenCities } from "@/server/services/city-pipeline";
 import { getServices } from "@/server/services";
@@ -16,16 +16,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ status: "success", syncedRuns: 0, continues: false });
   }
 
-  const slot = tryConsumeManualSync(userOrError.id);
+  const slot = await getServices().consumeUsage(userOrError.id, "manualSync");
   if (!slot.ok) {
-    const retryMinutes = Math.max(1, Math.ceil(slot.retryAfterMs / 60_000));
     return NextResponse.json(
-      {
-        status: "error",
-        reason: "rate-limited",
-        message: `Sync limit reached (${MANUAL_SYNC_MAX_ATTEMPTS} per 15 minutes). Try again in about ${retryMinutes} minute${retryMinutes === 1 ? "" : "s"}.`,
-      },
-      { status: 429 },
+      { status: "error", reason: "rate-limited", message: manualSyncLimitMessage(slot.retryAfterSeconds) },
+      { status: 429, headers: { "Retry-After": String(slot.retryAfterSeconds) } },
     );
   }
 

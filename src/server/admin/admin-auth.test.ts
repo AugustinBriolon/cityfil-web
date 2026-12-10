@@ -1,14 +1,8 @@
 import { randomUUID } from "node:crypto";
 
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
-import {
-  ADMIN_SESSION_MAX_AGE_MS,
-  ADMIN_USERNAME,
-  authenticateAdmin,
-  isAdminSessionFresh,
-  resetAdminLoginAttemptsForTests,
-} from "./admin-auth";
+import { ADMIN_SESSION_MAX_AGE_MS, ADMIN_USERNAME, authenticateAdmin, isAdminSessionFresh } from "./admin-auth";
 import { hashAdminPassword, isAdminPasswordHash, verifyAdminPassword } from "./admin-password";
 
 describe("admin password hashing", () => {
@@ -34,6 +28,8 @@ describe("admin password hashing", () => {
   });
 });
 
+const allowed = async () => true;
+
 describe("authenticateAdmin", () => {
   let hash: string;
   let password: string;
@@ -44,33 +40,33 @@ describe("authenticateAdmin", () => {
     hash = await hashAdminPassword(password);
   });
 
-  beforeEach(() => {
-    resetAdminLoginAttemptsForTests();
-  });
-
   it("accepts the admin username with the right password", async () => {
-    await expect(authenticateAdmin({ username: ADMIN_USERNAME, password }, hash)).resolves.toBe(true);
+    await expect(authenticateAdmin({ username: ADMIN_USERNAME, password }, hash, allowed)).resolves.toBe(true);
   });
 
   it("rejects a wrong username, a wrong password and non-string input", async () => {
-    await expect(authenticateAdmin({ username: "root", password }, hash)).resolves.toBe(false);
-    await expect(authenticateAdmin({ username: ADMIN_USERNAME, password: "nope" }, hash)).resolves.toBe(false);
-    await expect(authenticateAdmin({ username: [ADMIN_USERNAME], password }, hash)).resolves.toBe(false);
+    await expect(authenticateAdmin({ username: "root", password }, hash, allowed)).resolves.toBe(false);
+    await expect(authenticateAdmin({ username: ADMIN_USERNAME, password: "nope" }, hash, allowed)).resolves.toBe(false);
+    await expect(authenticateAdmin({ username: [ADMIN_USERNAME], password }, hash, allowed)).resolves.toBe(false);
   });
 
   it("is disabled when no hash is configured", async () => {
-    await expect(authenticateAdmin({ username: ADMIN_USERNAME, password }, undefined)).resolves.toBe(false);
+    await expect(authenticateAdmin({ username: ADMIN_USERNAME, password }, undefined, allowed)).resolves.toBe(false);
   });
 
-  it("locks out after 10 attempts in 15 minutes, even with the right password", async () => {
-    const now = new Date("2026-11-12T10:00:00Z");
-    for (let attempt = 0; attempt < 10; attempt++) {
-      await authenticateAdmin({ username: ADMIN_USERNAME, password: "guess" }, hash, now);
-    }
+  it("refuses a caller past its cap without comparing the password", async () => {
+    const refused = vi.fn().mockResolvedValue(false);
 
-    await expect(authenticateAdmin({ username: ADMIN_USERNAME, password }, hash, now)).resolves.toBe(false);
-    const later = new Date(now.getTime() + 15 * 60 * 1000 + 1);
-    await expect(authenticateAdmin({ username: ADMIN_USERNAME, password }, hash, later)).resolves.toBe(true);
+    await expect(authenticateAdmin({ username: ADMIN_USERNAME, password }, hash, refused)).resolves.toBe(false);
+    expect(refused).toHaveBeenCalledOnce();
+  });
+
+  it("does not spend an attempt on input that cannot be a password", async () => {
+    const mayAttempt = vi.fn().mockResolvedValue(true);
+
+    await authenticateAdmin({ username: ADMIN_USERNAME, password: "" }, hash, mayAttempt);
+
+    expect(mayAttempt).not.toHaveBeenCalled();
   });
 });
 

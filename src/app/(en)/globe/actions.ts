@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 import { signIn, signOut } from "@/auth";
 import type { RunSyncActionResult } from "@/lib/runs/run-sync-result";
-import { MANUAL_SYNC_MAX_ATTEMPTS, tryConsumeManualSync } from "@/server/runs/manual-sync-rate-limit";
+import { manualSyncLimitMessage } from "@/server/runs/manual-sync-rate-limit";
 import { syncRunsNow } from "@/server/runs/sync-runs-now";
 import { SESSION_EXPIRED_FAILURE } from "@/server/runs/to-sync-failure";
 import { getServices } from "@/server/services";
@@ -15,14 +15,9 @@ export async function syncRuns(): Promise<RunSyncActionResult> {
   const user = await getCurrentUser();
   if (!user) return { status: "error", ...SESSION_EXPIRED_FAILURE };
 
-  const slot = tryConsumeManualSync(user.id);
+  const slot = await getServices().consumeUsage(user.id, "manualSync");
   if (!slot.ok) {
-    const retryMinutes = Math.max(1, Math.ceil(slot.retryAfterMs / 60_000));
-    return {
-      status: "error",
-      reason: "rate-limited",
-      message: `Sync limit reached (${MANUAL_SYNC_MAX_ATTEMPTS} per 15 minutes). Try again in about ${retryMinutes} minute${retryMinutes === 1 ? "" : "s"}.`,
-    };
+    return { status: "error", reason: "rate-limited", message: manualSyncLimitMessage(slot.retryAfterSeconds) };
   }
 
   const result = await syncRunsNow(user.id);

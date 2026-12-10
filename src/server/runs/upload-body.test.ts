@@ -49,4 +49,25 @@ describe("runUploadBodySchema", () => {
     });
     expect(parsed.success).toBe(false);
   });
+
+  it("refuses a run dated in the future or lasting days, which no phone records", () => {
+    const body = (first: number, last: number) => ({
+      clientRunId: "run-abcd-12",
+      name: "Cityfil",
+      segments: [
+        [
+          { ...validPoint, time: first },
+          { ...validPoint, lat: 48.901, time: last },
+        ],
+      ],
+    });
+    const now = Date.now();
+    const day = 24 * 60 * 60 * 1000;
+
+    expect(runUploadBodySchema.safeParse(body(now - 3_600_000, now)).success).toBe(true);
+    // A phone clock a few hours ahead must not cost the runner their run.
+    expect(runUploadBodySchema.safeParse(body(now + 2 * 3_600_000, now + 3 * 3_600_000)).success).toBe(true);
+    expect(runUploadBodySchema.safeParse(body(now + 2 * day, now + 2 * day + 3_600_000)).success).toBe(false);
+    expect(runUploadBodySchema.safeParse(body(now - 3 * day, now)).success).toBe(false);
+  });
 });

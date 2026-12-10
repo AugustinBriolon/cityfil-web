@@ -4,6 +4,7 @@ import Strava from "next-auth/providers/strava";
 
 import { ADMIN_USERNAME, authenticateAdmin, isAdminSessionFresh } from "@/server/admin/admin-auth";
 import { getServerEnv } from "@/server/env";
+import { clientAddress, reviewClientKey } from "@/server/mobile/review-access";
 import { getServices } from "@/server/services";
 import { toAthleteIdentity } from "@/server/strava/strava-profile";
 
@@ -33,10 +34,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     Credentials({
       id: ADMIN_PROVIDER_ID,
       credentials: { username: {}, password: {} },
-      async authorize(credentials) {
+      async authorize(credentials, request) {
+        const env = getServerEnv();
+        // Capped per caller and stored in the database: a counter in memory is one per serverless instance.
+        const caller = `ip:${reviewClientKey(clientAddress(request), env.AUTH_SECRET)}`;
         const isAdmin = await authenticateAdmin(
           { username: credentials.username, password: credentials.password },
-          getServerEnv().ADMIN_PASSWORD_HASH,
+          env.ADMIN_PASSWORD_HASH,
+          async () => (await getServices().consumeUsage(caller, "adminSignIn")).ok,
         );
         return isAdmin ? { id: ADMIN_USERNAME } : null;
       },
