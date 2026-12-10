@@ -205,6 +205,12 @@ export async function loadPlanSegments(
   });
 }
 
+/**
+ * The trace a run is matched against streets with: the full one once its details were read, which keeps the ends
+ * Strava hides around the runner's home, else the summary (ADR 0052).
+ */
+const MATCH_TRACE_SQL = sql`coalesce(nullif(full_polyline, ''), summary_polyline)`;
+
 /** No segment run yet: plans for someone who has never run the city. */
 export const NO_COVERED_SEGMENTS = sql`SELECT NULL::bigint WHERE false`;
 
@@ -306,19 +312,23 @@ export function createCoverageRepository(
         // Soft floor stores near-miss contact; hard map filter still uses minCoveredShare (ADR 0013).
         await transaction.execute(sql`
           WITH route AS MATERIALIZED (
-            SELECT strava_activity_id AS activity_id, ST_LineFromEncodedPolyline(summary_polyline) AS path,
+            SELECT strava_activity_id AS activity_id, ST_LineFromEncodedPolyline(${MATCH_TRACE_SQL}) AS path,
+                   ST_LineFromEncodedPolyline(summary_polyline) AS summary_path,
                    distance_meters, moving_time_seconds
             FROM activities WHERE strava_activity_id IN (${activityIds})
           ),
           -- The longer of what was declared and what was drawn: a short declared distance cannot excuse a long trace.
           measured AS MATERIALIZED (
-            SELECT activity_id, path, moving_time_seconds,
+            SELECT activity_id, path, summary_path, moving_time_seconds,
                    greatest(distance_meters, ST_Length(path::geography)) AS meters
             FROM route WHERE ST_NPoints(path) >= 2
           ),
           -- Only a run a person could have run earns streets (ADR 0048); any other is marked matched with none.
           corridor AS MATERIALIZED (
-            SELECT activity_id, ST_Buffer(path::geography, ${rules.matchDistanceMeters})::geometry AS area
+            -- Both traces together (ADR 0052): the full one adds the hidden ends, and the streets the summary
+            -- already earned stay, where the two differ by a few metres.
+            SELECT activity_id,
+                   ST_Buffer(ST_Collect(path, summary_path)::geography, ${rules.matchDistanceMeters})::geometry AS area
             FROM measured
             WHERE moving_time_seconds > 0
               AND meters <= ${PLAUSIBLE_RUN.maxMeters}::float8
@@ -387,7 +397,7 @@ export function createCoverageRepository(
           AND user_id IN (SELECT user_id FROM user_cities WHERE osm_relation_id = ${areaId})
           AND length(summary_polyline) > 0
           AND ST_Intersects(
-            ST_LineFromEncodedPolyline(summary_polyline),
+            ST_LineFromEncodedPolyline(${MATCH_TRACE_SQL}),
             ST_Expand(
               ST_MakeEnvelope(${box.west}::float8, ${box.south}::float8, ${box.east}::float8, ${box.north}::float8, 4326),
               0.0005

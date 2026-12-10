@@ -176,6 +176,13 @@
       "when": 1797400000000,
       "tag": "0024_activity_street_offset",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797500000000,
+      "tag": "0025_activity_full_polyline",
+      "breakpoints": true
     }
   ]
 }

@@ -30,6 +30,7 @@ describe("toActivityRecord", () => {
       movingTimeSeconds: 3_000,
       elevationGainMeters: 85,
       summaryPolyline: SAMPLE_POLYLINE,
+      fullPolyline: null,
       manual: null,
       flagged: null,
       externalId: null,

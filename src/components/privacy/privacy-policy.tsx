@@ -37,7 +37,8 @@ export function PrivacyPolicy({ compact = false }: { compact?: boolean }) {
           <li>Your Strava athlete ID, first and last name, and profile photo link.</li>
           <li>
             For your outdoor runs and trail runs only: name, start date, distance, moving time, elevation gain and the
-            simplified route Strava provides.
+            route Strava provides, the parts inside your Strava privacy zones included. Those parts only count your own
+            streets and are never shown to anyone else.
           </li>
           <li>The access tokens Strava issues to Cityfil, encrypted with AES-256-GCM.</li>
           <li>Routes you save in the iOS app to run later: the streets of the route, its city, name and length.</li>

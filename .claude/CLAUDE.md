@@ -90,9 +90,10 @@ slower at pilot scale; see the ADR). Import or refresh a city with `pnpm osm:imp
 which replaces its segments and re-matches every runner against them. Cities discovered from a runner's
 runs are imported by the queue one grid cell at a time (ADR 0024): `city_import_tiles`, runners' cells first, the
 city staying "pending" (`street_length_meters = 0`) until the last cell; each background step is its own invocation
-via `/api/internal/pipeline`. Full GPS streams are never fetched: the
-summary polyline is precise enough for street-level matching (see the ADR), so streets inside a runner's Strava
-privacy zone are never credited.
+via `/api/internal/pipeline`. A run is matched on its summary polyline together with
+its full one (`activities.full_polyline`, ADR 0052), which keeps the ends Strava hides around the runner's home: the
+webhook stores it from the activity details, `pnpm coverage:backfill-full-traces` fetches it for runs imported from
+the list (one Strava request each). The full trace is only ever matched for its own runner, never drawn or served.
 
 **Globe UI:** `src/components/ui/map.tsx` is mapcn, vendored from the shadcn registry and excluded from ESLint.
 Do not edit it; refresh it with `pnpm dlx shadcn@latest add @mapcn/map --overwrite`. mapcn points MapLibre's

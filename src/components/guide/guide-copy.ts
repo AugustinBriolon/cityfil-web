@@ -53,7 +53,7 @@ export const guideCopy: Record<LandingLocale, GuideCopy> = {
       },
       {
         name: "Decide what counts as a street",
-        text: `Agree on the rules before you start. In Cityfil, streets are cut into pieces of ${maxSegmentMeters} m at most, and a piece counts once ${covered}% of it lies within ${matchDistanceMeters} m of your run, the far pavement included. From ${partial}% you get partial credit. Streets inside a Strava privacy zone are never counted.`,
+        text: `Agree on the rules before you start. In Cityfil, streets are cut into pieces of ${maxSegmentMeters} m at most, and a piece counts once ${covered}% of it lies within ${matchDistanceMeters} m of your run, the far pavement included. From ${partial}% you get partial credit. Streets inside your Strava privacy zone count too, and are never shown to anyone else.`,
       },
       {
         name: "Start from what you have already run",

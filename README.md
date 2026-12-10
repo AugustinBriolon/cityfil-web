@@ -254,6 +254,15 @@ pnpm osm:purge-non-communes
 
 See [ADR 0008](docs/adr/0008-street-coverage-from-osm-with-postgis.md) for matching rules.
 
+Runs imported from Strava's activity list only carry a summary trace, cut around the runner's home. Fetch their full
+trace and match them again ([ADR 0052](docs/adr/0052-match-runs-on-their-full-trace.md)); it stops at Strava's rate
+limit, so run it again a quarter of an hour later until it says every run has its full trace:
+
+```bash
+pnpm coverage:backfill-full-traces                    # every runner
+pnpm coverage:backfill-full-traces --user-id=<uuid>   # one runner
+```
+
 ## Tests
 
 | Type        | Command                 | Notes                                                                                                  |

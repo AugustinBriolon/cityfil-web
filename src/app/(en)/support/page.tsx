@@ -55,8 +55,7 @@ export default function SupportPage() {
       <Question title="A run is missing or didn't count">
         <p>
           Cityfil imports outdoor runs and trail runs from Strava. New runs arrive within a few minutes; pull down on
-          the city list to sync now. Streets inside a Strava privacy zone are never sent to Cityfil, so they can&apos;t
-          be counted.
+          the city list to sync now. Streets inside your Strava privacy zone count too, and nobody else ever sees them.
         </p>
       </Question>
 
