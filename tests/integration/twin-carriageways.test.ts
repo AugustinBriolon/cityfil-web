@@ -133,8 +133,9 @@ describe("twin carriageways", () => {
     const september = await coverage.sumNewStreetMeters(runner.id, new Date("2026-09-01"), new Date("2026-10-01"));
     expect(september).toBeCloseTo(city!.strictCoveredMeters, 0);
     // Freezing a month asks for every runner at once: the same figure, and nobody listed for an empty month.
+    // Close, not equal: the two queries add the same lengths in an order Postgres is free to choose.
     expect(await coverage.listNewStreetMeters(new Date("2026-09-01"), new Date("2026-10-01"))).toEqual([
-      { userId: runner.id, meters: september },
+      { userId: runner.id, meters: expect.closeTo(september, 6) },
     ]);
     expect(await coverage.listNewStreetMeters(new Date("2026-10-01"), new Date("2026-11-01"))).toEqual([]);
     expect(await coverage.sumNewStreetMeters(runner.id, new Date("2026-10-01"), new Date("2026-11-01"))).toBe(0);
