@@ -1,19 +1,28 @@
 import type { NextConfig } from "next";
 
-// Report-only until the globe, city pages and admin show no violation in the browser: MapLibre needs blob
-// workers and remote tiles, Next inlines scripts, Strava serves the avatars.
+/**
+ * Built from what the pages were seen to load, not from a guess: everything comes from this site except the
+ * CARTO basemap (style, tiles, glyphs), and avatars, which Strava serves from hosts it does not list.
+ *
+ * `script-src` keeps 'unsafe-inline' because every page carries inline scripts from Next, and a nonce would force
+ * every page to be rendered on demand, the city pages and guides included. So this policy does not stop an injected
+ * inline script: what it stops is that script loading code from elsewhere or sending data anywhere but here.
+ *
+ * Report-only until `/api/csp-report` has stayed quiet on the signed-in globe.
+ */
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  "connect-src 'self' https:",
+  "connect-src 'self' https://basemaps.cartocdn.com https://*.basemaps.cartocdn.com",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self' https://www.strava.com",
   "frame-ancestors 'none'",
+  "report-uri /api/csp-report",
 ].join("; ");
 
 const SECURITY_HEADERS = [
