@@ -95,6 +95,10 @@ scripts/seed-review-account.ts --confirm`: runs planned on real streets in two c
   ([ADR 0030](docs/adr/0030-city-import-budget-and-plausible-runs.md)). The same limits decide street credit,
   measured on the longer of the declared distance and the trace
   ([ADR 0048](docs/adr/0048-plausible-runs-only-earn-street-credit.md)).
+- Caps what one account can repeat, counted in the database so the caps hold across serverless instances: 30 run
+  uploads and 5 added cities a day, 5 manual syncs and 5 admin sign-ins per 15 minutes; past a cap the API answers
+  429 with `Retry-After`. Position lookups, route plans and street reads are counted and reported, not refused yet
+  ([ADR 0049](docs/adr/0049-cap-costly-actions-per-runner-in-the-database.md)).
 - Sends runs **recorded in the app** to Strava: `POST /api/mobile/runs/upload` turns the GPS segments into a GPX
   file and uploads it (idempotent per `clientRunId`), `GET /api/mobile/runs/upload/:uploadId` polls processing and
   imports the activity as soon as Strava created it, so coverage updates without waiting for the webhook. The mobile
