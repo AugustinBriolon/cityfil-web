@@ -8,7 +8,8 @@ import type { NextConfig } from "next";
  * every page to be rendered on demand, the city pages and guides included. So this policy does not stop an injected
  * inline script: what it stops is that script loading code from elsewhere or sending data anywhere but here.
  *
- * Report-only until `/api/csp-report` has stayed quiet on the signed-in globe.
+ * Browsers post what it refuses to `/api/csp-report`. To stop refusing without losing the reports, rename the
+ * header below to `Content-Security-Policy-Report-Only`.
  */
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
@@ -30,7 +31,7 @@ const SECURITY_HEADERS = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Permissions-Policy", value: "geolocation=(self), camera=(), microphone=()" },
-  { key: "Content-Security-Policy-Report-Only", value: CONTENT_SECURITY_POLICY },
+  { key: "Content-Security-Policy", value: CONTENT_SECURITY_POLICY },
 ];
 
 const nextConfig: NextConfig = {

@@ -101,11 +101,11 @@ scripts/seed-review-account.ts --confirm`: runs planned on real streets in two c
   429 with `Retry-After`. Position lookups, route plans and street reads are counted and reported, not refused yet
   ([ADR 0049](docs/adr/0049-cap-costly-actions-per-runner-in-the-database.md)).
 - Sends security headers with every answer (`next.config.ts`): `X-Content-Type-Options`, `Referrer-Policy`,
-  `X-Frame-Options: DENY` and `Permissions-Policy`. The content security policy is sent as
-  `Content-Security-Policy-Report-Only` and refuses nothing yet: browsers post what it would refuse to
-  `/api/csp-report`, which logs one line per violation (`{"csp": …}` in the platform logs). It allows this site, the
-  CARTO basemap and avatar images only. Inline scripts stay allowed, because a nonce would force every page to be
-  rendered on demand: the policy limits what an injected script can load or send, it does not stop it from running.
+  `X-Frame-Options: DENY`, `Permissions-Policy` and a `Content-Security-Policy` that allows this site, the CARTO
+  basemap and avatar images only. Browsers post what it refuses to `/api/csp-report`, which logs one line per
+  violation (`{"csp": …}` in the platform logs). Inline scripts stay allowed, because a nonce would force every page
+  to be rendered on demand: the policy limits what an injected script can load or send, it does not stop it from
+  running.
 - Sends runs **recorded in the app** to Strava: `POST /api/mobile/runs/upload` turns the GPS segments into a GPX
   file and uploads it (idempotent per `clientRunId`), `GET /api/mobile/runs/upload/:uploadId` polls processing and
   imports the activity as soon as Strava created it, so coverage updates without waiting for the webhook. The mobile
