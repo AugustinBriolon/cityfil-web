@@ -6,6 +6,7 @@ export function buildAccountSummary(overrides: Partial<AccountSummary> = {}): Ac
     displayName: "Ada",
     avatarUrl: null,
     visibility: "private",
+    rankingStatus: "ranked",
     joinedAt: new Date("2026-09-01T00:00:00Z"),
     stravaConnected: true,
     lastSyncedAt: new Date("2026-11-11T12:00:00Z"),

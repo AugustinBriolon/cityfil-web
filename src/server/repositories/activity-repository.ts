@@ -37,6 +37,12 @@ export function createActivityRepository(database: Database): ActivityRepository
             movingTimeSeconds: sql`excluded.moving_time_seconds`,
             elevationGainMeters: sql`excluded.elevation_gain_meters`,
             summaryPolyline: sql`excluded.summary_polyline`,
+            // The list has no device name: a later page of history must not erase what the details gave.
+            manual: sql`coalesce(excluded.manual, ${activities.manual})`,
+            flagged: sql`coalesce(excluded.flagged, ${activities.flagged})`,
+            externalId: sql`coalesce(excluded.external_id, ${activities.externalId})`,
+            uploadId: sql`coalesce(excluded.upload_id, ${activities.uploadId})`,
+            deviceName: sql`coalesce(excluded.device_name, ${activities.deviceName})`,
             // A changed trace (e.g. a cropped activity) must be matched against streets again.
             coverageMatchedAt: sql`CASE WHEN ${activities.summaryPolyline} = excluded.summary_polyline THEN ${activities.coverageMatchedAt} END`,
             updatedAt: new Date(),

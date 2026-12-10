@@ -30,6 +30,29 @@ describe("toActivityRecord", () => {
       movingTimeSeconds: 3_000,
       elevationGainMeters: 85,
       summaryPolyline: SAMPLE_POLYLINE,
+      manual: null,
+      flagged: null,
+      externalId: null,
+      uploadId: null,
+      deviceName: null,
+    });
+  });
+
+  it("keeps what Strava says about where the activity came from", () => {
+    const uploaded = buildStravaActivity({
+      manual: false,
+      flagged: true,
+      external_id: "drawn-route.gpx",
+      upload_id: "9007199254740993",
+      device_name: "Strava GPX",
+    });
+
+    expect(toActivityRecord(uploaded, "user-1")).toMatchObject({
+      manual: false,
+      flagged: true,
+      externalId: "drawn-route.gpx",
+      uploadId: "9007199254740993",
+      deviceName: "Strava GPX",
     });
   });
 });

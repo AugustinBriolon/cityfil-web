@@ -1,6 +1,7 @@
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, ne, or } from "drizzle-orm";
 
 import type { Database } from "@/server/db/client";
+import type { RankingStatus } from "@/lib/conquest/ranking-status";
 import { users, type User } from "@/server/db/schema";
 
 export type UserRepository = {
@@ -12,8 +13,12 @@ export type UserRepository = {
     userId: string,
     preferences: Partial<Pick<User, "appearInRankings" | "rankingScope">>,
   ) => Promise<void>;
-  /** Runners who opted out of rankings: few, so every ranking reads them in one small query. */
+  /**
+   * Runners left out of rankings: those who opted out and those an admin holds or excluded (ADR 0047). Few, so every
+   * ranking reads them in one small query.
+   */
   listHiddenFromRankingIds: () => Promise<Set<string>>;
+  updateRankingStatus: (userId: string, rankingStatus: RankingStatus, changedAt: Date) => Promise<void>;
   updatePushToken: (userId: string, expoPushToken: string | null) => Promise<void>;
   setAnalysisNotifyPending: (userId: string, pending: boolean) => Promise<void>;
   /** Runners whose first analysis has not been announced yet. */
@@ -42,8 +47,17 @@ export function createUserRepository(database: Database): UserRepository {
       await database.update(users).set(preferences).where(eq(users.id, userId));
     },
     async listHiddenFromRankingIds() {
-      const rows = await database.select({ id: users.id }).from(users).where(eq(users.appearInRankings, false));
+      const rows = await database
+        .select({ id: users.id })
+        .from(users)
+        .where(or(eq(users.appearInRankings, false), ne(users.rankingStatus, "ranked")));
       return new Set(rows.map((row) => row.id));
+    },
+    async updateRankingStatus(userId, rankingStatus, changedAt) {
+      await database
+        .update(users)
+        .set({ rankingStatus, rankingStatusChangedAt: changedAt })
+        .where(eq(users.id, userId));
     },
     async updatePushToken(userId, expoPushToken) {
       await database.update(users).set({ expoPushToken }).where(eq(users.id, userId));

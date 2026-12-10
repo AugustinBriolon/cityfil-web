@@ -28,6 +28,8 @@ function user(overrides: Partial<User> = {}): User {
     profileVisibility: "private",
     appearInRankings: true,
     rankingScope: "everyone",
+    rankingStatus: "ranked",
+    rankingStatusChangedAt: null,
     expoPushToken: null,
     analysisNotifyPending: false,
     createdAt: now,

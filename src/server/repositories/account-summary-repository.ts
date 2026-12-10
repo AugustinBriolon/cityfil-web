@@ -2,6 +2,7 @@ import { desc, eq, sql } from "drizzle-orm";
 
 import type { AccountSummary } from "@/lib/account/account-summary";
 import type { LaunchCohortEntry } from "@/lib/account/launch-metrics";
+import { DEFAULT_RANKING_STATUS, parseRankingStatus } from "@/lib/conquest/ranking-status";
 import { DEFAULT_PROFILE_VISIBILITY, parseProfileVisibility } from "@/lib/conquest/visibility";
 import type { Database } from "@/server/db/client";
 import { stravaAccounts, users } from "@/server/db/schema";
@@ -22,6 +23,7 @@ export function createAccountSummaryRepository(database: Database): AccountSumma
         displayName: users.displayName,
         avatarUrl: users.avatarUrl,
         profileVisibility: users.profileVisibility,
+        rankingStatus: users.rankingStatus,
         joinedAt: users.createdAt,
         athleteId: stravaAccounts.athleteId,
         lastSyncedAt: stravaAccounts.lastSyncedAt,
@@ -44,6 +46,7 @@ export function createAccountSummaryRepository(database: Database): AccountSumma
       displayName: row.displayName,
       avatarUrl: row.avatarUrl,
       visibility: parseProfileVisibility(row.profileVisibility) ?? DEFAULT_PROFILE_VISIBILITY,
+      rankingStatus: parseRankingStatus(row.rankingStatus) ?? DEFAULT_RANKING_STATUS,
       joinedAt: row.joinedAt,
       stravaConnected: row.athleteId !== null,
       lastSyncedAt: row.lastSyncedAt,

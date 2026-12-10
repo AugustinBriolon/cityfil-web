@@ -45,6 +45,13 @@ export const stravaActivitySchema = z.object({
   map: z.object({
     summary_polyline: z.string().nullish(),
   }),
+  // Provenance (ADR 0047). All optional: a payload without them must import exactly as before.
+  manual: z.boolean().nullish(),
+  flagged: z.boolean().nullish(),
+  external_id: z.string().nullish(),
+  upload_id: stravaIdSchema.nullish(),
+  /** On activity details only, never in the list. */
+  device_name: z.string().nullish(),
 });
 
 export type StravaActivity = z.infer<typeof stravaActivitySchema>;

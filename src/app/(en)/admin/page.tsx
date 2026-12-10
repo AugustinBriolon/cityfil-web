@@ -8,6 +8,7 @@ import { requireAdmin } from "@/server/session";
 import {
   adminDeleteAccount,
   adminReviewStreetReport,
+  adminSetRankingStatus,
   adminSetVisibility,
   adminSignOut,
   adminSyncRuns,
@@ -34,6 +35,7 @@ export default async function AdminRoute() {
       streetReports={pendingStreetReports}
       reviewStreetReportAction={adminReviewStreetReport}
       setVisibilityAction={adminSetVisibility}
+      setRankingStatusAction={adminSetRankingStatus}
       syncAction={adminSyncRuns}
       deleteAction={adminDeleteAccount}
       signOutAction={adminSignOut}

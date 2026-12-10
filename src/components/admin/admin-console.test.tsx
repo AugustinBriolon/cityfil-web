@@ -26,6 +26,7 @@ function renderConsole(overrides: Partial<AdminConsoleProps> = {}) {
     streetReports: [],
     reviewStreetReportAction: vi.fn().mockResolvedValue({ status: "success", message: "ok" }),
     setVisibilityAction: vi.fn().mockResolvedValue({ status: "success", message: "ok" }),
+    setRankingStatusAction: vi.fn().mockResolvedValue({ status: "success", message: "ok" }),
     syncAction: vi.fn().mockResolvedValue({ status: "success", syncedRuns: 0 }),
     deleteAction: vi.fn().mockResolvedValue({ status: "success", message: "Account deleted" }),
     signOutAction: vi.fn(),
@@ -91,6 +92,13 @@ describe("AdminConsole", () => {
     expect(screen.getByText("1 of 2 accounts")).toBeInTheDocument();
   });
 
+  it("says in the list which runner is out of rankings", () => {
+    renderConsole({ accounts: [buildAccountSummary({ ...ada, rankingStatus: "held" }), bob] });
+
+    expect(screen.getByRole("button", { name: /^Ada/ })).toHaveTextContent("held out of rankings");
+    expect(screen.getByRole("button", { name: /^Bob/ })).not.toHaveTextContent("out of rankings");
+  });
+
   it("opens an account and acts on it", async () => {
     const props = renderConsole();
     await userEvent.click(screen.getByRole("button", { name: /^Ada/ }));
@@ -98,6 +106,9 @@ describe("AdminConsole", () => {
 
     await userEvent.click(within(dialog).getByRole("radio", { name: "Public" }));
     expect(props.setVisibilityAction).toHaveBeenCalledWith(ada.id, "public");
+
+    await userEvent.click(within(dialog).getByRole("radio", { name: "Held" }));
+    await waitFor(() => expect(props.setRankingStatusAction).toHaveBeenCalledWith(ada.id, "held"));
 
     await userEvent.click(within(dialog).getByRole("button", { name: "Force sync" }));
     await waitFor(() => expect(props.syncAction).toHaveBeenCalledWith(ada.id));

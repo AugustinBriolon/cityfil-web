@@ -119,6 +119,31 @@ describe("createRunnerBoardService", () => {
       expect(hers.entries.map((entry) => entry.meters)).toEqual([60_000]);
     });
 
+    it.each(["held", "excluded"] as const)(
+      "keeps a runner an admin %s off everyone's board, their figures untouched",
+      async (status) => {
+        const ada = await world.runner("Ada", 60);
+        const cheat = await world.runner("Cheat", 4_800, { public: true });
+        await world.repositories.users.updateRankingStatus(cheat.id, status, new Date());
+
+        const board = await world.service.getBoard(ada.id, "alltime", "everyone", 50);
+
+        expect(board.entries.map((entry) => [entry.isYou, entry.rank])).toEqual([[true, 1]]);
+        expect(world.runnerStats.stats.get(cheat.id)?.uniqueMeters).toBe(4_800_000);
+      },
+    );
+
+    it("puts a released runner back on the board", async () => {
+      const ada = await world.runner("Ada", 60);
+      const grace = await world.runner("Grace", 480, { public: true });
+      await world.repositories.users.updateRankingStatus(grace.id, "held", new Date());
+      await world.repositories.users.updateRankingStatus(grace.id, "ranked", new Date());
+
+      const board = await world.service.getBoard(ada.id, "alltime", "everyone", 50);
+
+      expect(board.entries.map((entry) => entry.meters)).toEqual([480_000, 60_000]);
+    });
+
     it("ranks only the viewer and their rivals, from any city, with scope rivals", async () => {
       const ada = await world.runner("Ada", 60);
       const rival = await world.runner("Rival", 200);

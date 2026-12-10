@@ -24,7 +24,8 @@ runs; this package is the web globe plus the mobile API.
 - Gives runners an account panel at `/account` (`/settings` redirects there): runs / km / cities overview, profile
   visibility, Strava sync and reconnect, sign out, and account deletion.
 - Gives one operator an admin console at `/admin` (password sign-in, separate from Strava): every account with
-  sync health, search, force sync, visibility change and deletion, plus launch metrics (weekly sign-ups and active
+  sync health, search, force sync, visibility change, a reversible hold out of every ranking
+  ([ADR 0047](docs/adr/0047-activity-provenance-and-an-admin-hold-on-rankings.md)) and deletion, plus launch metrics (weekly sign-ups and active
   runners, share of runners who ran in week 1 and week 5 after joining). See
   [ADR 0016](docs/adr/0016-admin-console-with-a-separate-password-identity.md).
 - Lets runners permanently delete their data, which also revokes Strava access, and publishes a privacy policy at

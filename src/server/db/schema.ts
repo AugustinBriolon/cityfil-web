@@ -50,6 +50,12 @@ export const users = pgTable("users", {
   appearInRankings: boolean().notNull().default(true),
   /** Which ranking a city opens on: "everyone" or "rivals" (only the runner's invited crew on that city). */
   rankingScope: text().notNull().default("everyone"),
+  /**
+   * "ranked", "held" or "excluded" (`RankingStatus`): anything but "ranked" leaves every board and title, like
+   * `appearInRankings` off, but is set by an admin and not shown to the runner as their own choice (ADR 0047).
+   */
+  rankingStatus: text().notNull().default("ranked"),
+  rankingStatusChangedAt: timestamp({ withTimezone: true }),
   /** Expo push token for "your streets are ready" when the first import finishes in the background. */
   expoPushToken: text(),
   /** Set while the first history + city analysis is in flight; cleared after the completion push. */
@@ -92,6 +98,15 @@ export const activities = pgTable(
     movingTimeSeconds: integer().notNull(),
     elevationGainMeters: doublePrecision().notNull(),
     summaryPolyline: text().notNull(),
+    /**
+     * Where Strava says the activity came from, kept to tell a watch recording from a hand-made file later
+     * (ADR 0047). Null: imported before these were kept, or not in the payload (`deviceName` is on details only).
+     */
+    manual: boolean(),
+    flagged: boolean(),
+    externalId: text(),
+    uploadId: stravaId(),
+    deviceName: text(),
     /** Null until the run has been matched against street segments; reset whenever the run changes. */
     coverageMatchedAt: timestamp({ withTimezone: true }),
     ...timestamps,

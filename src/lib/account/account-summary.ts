@@ -1,3 +1,4 @@
+import type { RankingStatus } from "@/lib/conquest/ranking-status";
 import type { ProfileVisibility } from "@/lib/conquest/visibility";
 
 /** Client-safe snapshot of one runner's account, shared by the runner's own panel and the admin console. */
@@ -6,6 +7,8 @@ export type AccountSummary = {
   displayName: string;
   avatarUrl: string | null;
   visibility: ProfileVisibility;
+  /** Anything but "ranked": an admin took the runner off boards and titles (ADR 0047). */
+  rankingStatus: RankingStatus;
   joinedAt: Date;
   stravaConnected: boolean;
   lastSyncedAt: Date | null;

@@ -35,7 +35,15 @@ export function createInMemoryRepositories() {
       if (user) userRows.set(userId, { ...user, ...preferences });
     },
     async listHiddenFromRankingIds() {
-      return new Set([...userRows.values()].filter((user) => !user.appearInRankings).map((user) => user.id));
+      return new Set(
+        [...userRows.values()]
+          .filter((user) => !user.appearInRankings || user.rankingStatus !== "ranked")
+          .map((user) => user.id),
+      );
+    },
+    async updateRankingStatus(userId, rankingStatus, changedAt) {
+      const user = userRows.get(userId);
+      if (user) userRows.set(userId, { ...user, rankingStatus, rankingStatusChangedAt: changedAt });
     },
     async updatePushToken(userId, expoPushToken) {
       const user = userRows.get(userId);
@@ -73,6 +81,8 @@ export function createInMemoryRepositories() {
         profileVisibility: "private",
         appearInRankings: true,
         rankingScope: "everyone",
+        rankingStatus: "ranked",
+        rankingStatusChangedAt: null,
         expoPushToken: null,
         analysisNotifyPending: false,
         createdAt: now,
@@ -147,6 +157,12 @@ export function createInMemoryRepositories() {
           updatedAt: now,
           ...existing,
           ...record,
+          // Like the SQL upsert: a payload without provenance keeps what an earlier one gave.
+          manual: record.manual ?? existing?.manual ?? null,
+          flagged: record.flagged ?? existing?.flagged ?? null,
+          externalId: record.externalId ?? existing?.externalId ?? null,
+          uploadId: record.uploadId ?? existing?.uploadId ?? null,
+          deviceName: record.deviceName ?? existing?.deviceName ?? null,
           coverageMatchedAt: traceUnchanged ? existing.coverageMatchedAt : null,
         } as Activity);
       }

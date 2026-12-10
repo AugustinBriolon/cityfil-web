@@ -10,6 +10,7 @@ import { SegmentedControl } from "@/components/app/segmented-control";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { accountHealth, type AccountSummary } from "@/lib/account/account-summary";
+import type { RankingStatus } from "@/lib/conquest/ranking-status";
 import type { ProfileVisibility } from "@/lib/conquest/visibility";
 import { formatKilometers, formatRelativeTime, formatWholeNumber } from "@/lib/format";
 import type { RunSyncActionResult } from "@/lib/runs/run-sync-result";
@@ -19,6 +20,7 @@ import { AccountHealthBadge } from "./account-health-badge";
 
 export type AdminAccountActions = {
   setVisibilityAction: (userId: string, visibility: ProfileVisibility) => Promise<AdminActionResult>;
+  setRankingStatusAction: (userId: string, rankingStatus: RankingStatus) => Promise<AdminActionResult>;
   syncAction: (userId: string) => Promise<RunSyncActionResult>;
   deleteAction: (userId: string) => Promise<AdminActionResult>;
 };
@@ -31,6 +33,12 @@ type Props = AdminAccountActions & {
 const VISIBILITY_OPTIONS = [
   { value: "private", label: "Private" },
   { value: "public", label: "Public" },
+] as const;
+
+const RANKING_STATUS_OPTIONS = [
+  { value: "ranked", label: "Ranked" },
+  { value: "held", label: "Held" },
+  { value: "excluded", label: "Excluded" },
 ] as const;
 
 /** One account in detail, with every admin action on it. */
@@ -51,15 +59,19 @@ function AccountDetail({
   account,
   onDone,
   setVisibilityAction,
+  setRankingStatusAction,
   syncAction,
   deleteAction,
 }: AdminAccountActions & { account: AccountSummary; onDone: () => void }) {
   const [pending, startTransition] = useTransition();
-  const [pendingAction, setPendingAction] = useState<"visibility" | "sync" | "delete" | null>(null);
+  const [pendingAction, setPendingAction] = useState<"visibility" | "ranking" | "sync" | "delete" | null>(null);
   const [confirmation, setConfirmation] = useState("");
   const canDelete = confirmation.trim() === account.displayName.trim();
 
-  function run(action: "visibility" | "sync" | "delete", task: () => Promise<AdminActionResult | RunSyncActionResult>) {
+  function run(
+    action: "visibility" | "ranking" | "sync" | "delete",
+    task: () => Promise<AdminActionResult | RunSyncActionResult>,
+  ) {
     setPendingAction(action);
     startTransition(async () => {
       const result = await task();
@@ -101,6 +113,15 @@ function AccountDetail({
             options={VISIBILITY_OPTIONS}
             disabled={pending}
             onChange={(next) => run("visibility", () => setVisibilityAction(account.id, next))}
+          />
+        </PanelRow>
+        <PanelRow label="Rankings" description="Held or excluded: off every board and title, runs and badges kept">
+          <SegmentedControl
+            label="Rankings"
+            value={account.rankingStatus}
+            options={RANKING_STATUS_OPTIONS}
+            disabled={pending}
+            onChange={(next) => run("ranking", () => setRankingStatusAction(account.id, next))}
           />
         </PanelRow>
         <PanelRow

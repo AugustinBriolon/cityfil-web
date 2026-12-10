@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 
 import { signOut } from "@/auth";
+import { parseRankingStatus, type RankingStatus } from "@/lib/conquest/ranking-status";
 import { parseProfileVisibility } from "@/lib/conquest/visibility";
 import type { RunSyncActionResult } from "@/lib/runs/run-sync-result";
 import { syncRunsNow } from "@/server/runs/sync-runs-now";
@@ -33,6 +34,22 @@ export async function adminSetVisibility(userId: string, visibility: string): Pr
   await getServices().users.updateVisibility(id, parsed);
   refresh();
   return { status: "success", message: parsed === "public" ? "Profile is now public" : "Profile is now private" };
+}
+
+const RANKING_STATUS_MESSAGE: Record<RankingStatus, string> = {
+  ranked: "Back in rankings",
+  held: "Held out of rankings",
+  excluded: "Excluded from rankings",
+};
+
+/** Takes a runner off every board and title, or puts them back. Their runs, coverage and badges are untouched. */
+export async function adminSetRankingStatus(userId: string, rankingStatus: string): Promise<AdminActionResult> {
+  const id = await authorize("set-ranking-status", userId);
+  const parsed = parseRankingStatus(rankingStatus);
+  if (!id || !parsed) return INVALID_ACCOUNT;
+  await getServices().users.updateRankingStatus(id, parsed, new Date());
+  refresh();
+  return { status: "success", message: RANKING_STATUS_MESSAGE[parsed] };
 }
 
 export async function adminSyncRuns(userId: string): Promise<RunSyncActionResult> {

@@ -221,6 +221,23 @@ describe("Postgres repositories", () => {
       expect(await users.findById(bob.id)).toMatchObject({ appearInRankings: true, rankingScope: "rivals" });
       expect(await users.listHiddenFromRankingIds()).toEqual(new Set([ada.id]));
     });
+
+    it("leaves out a runner an admin holds or excludes, and takes them back once released", async () => {
+      const ada = await linkAthlete(64, "Ada");
+      const bob = await linkAthlete(65, "Bob");
+      const changedAt = new Date("2026-12-10T12:00:00Z");
+
+      expect(await users.findById(ada.id)).toMatchObject({ rankingStatus: "ranked", rankingStatusChangedAt: null });
+      await users.updateRankingStatus(ada.id, "held", changedAt);
+      await users.updateRankingStatus(bob.id, "excluded", changedAt);
+
+      expect(await users.listHiddenFromRankingIds()).toEqual(new Set([ada.id, bob.id]));
+      expect(await users.findById(ada.id)).toMatchObject({ rankingStatus: "held", rankingStatusChangedAt: changedAt });
+      expect(await accountSummaries.find(bob.id)).toMatchObject({ rankingStatus: "excluded" });
+
+      await users.updateRankingStatus(ada.id, "ranked", changedAt);
+      expect(await users.listHiddenFromRankingIds()).toEqual(new Set([bob.id]));
+    });
   });
 
   describe("strava account ↔ user binding", () => {
@@ -334,6 +351,30 @@ describe("Postgres repositories", () => {
       expect(await activities.listByUser(intruder.id)).toEqual([]);
       expect((await activities.listByUser(owner.id))[0]).toMatchObject({ name: "Morning Run" });
       expect([await activities.countForUser(owner.id), await activities.countForUser(intruder.id)]).toEqual([1, 0]);
+    });
+
+    it("stores an activity's provenance and keeps it when a later payload has none", async () => {
+      const owner = await linkAthlete(42);
+      const detailed = buildStravaActivity({
+        id: "1",
+        manual: false,
+        external_id: "garmin_ping_1.fit",
+        upload_id: "9007199254740993",
+        device_name: "Garmin Forerunner 255",
+      });
+
+      await activities.upsertMany([toActivityRecord(detailed, owner.id)]);
+      // The activity list carries no device name: a later sync must not blank it.
+      await activities.upsertMany([toActivityRecord(buildStravaActivity({ id: "1", name: "Renamed" }), owner.id)]);
+
+      expect((await activities.listByUser(owner.id))[0]).toMatchObject({
+        name: "Renamed",
+        manual: false,
+        flagged: null,
+        externalId: "garmin_ping_1.fit",
+        uploadId: "9007199254740993",
+        deviceName: "Garmin Forerunner 255",
+      });
     });
 
     it("only deletes activities belonging to the given user", async () => {
