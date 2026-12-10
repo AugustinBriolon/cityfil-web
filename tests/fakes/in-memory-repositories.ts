@@ -45,6 +45,10 @@ export function createInMemoryRepositories() {
       const user = userRows.get(userId);
       if (user) userRows.set(userId, { ...user, rankingStatus, rankingStatusChangedAt: changedAt });
     },
+    async revokeSessions(userId, at) {
+      const user = userRows.get(userId);
+      if (user) userRows.set(userId, { ...user, sessionsValidFrom: at });
+    },
     async updatePushToken(userId, expoPushToken) {
       const user = userRows.get(userId);
       if (user) userRows.set(userId, { ...user, expoPushToken });
@@ -83,6 +87,7 @@ export function createInMemoryRepositories() {
         rankingScope: "everyone",
         rankingStatus: "ranked",
         rankingStatusChangedAt: null,
+        sessionsValidFrom: null,
         expoPushToken: null,
         analysisNotifyPending: false,
         createdAt: now,

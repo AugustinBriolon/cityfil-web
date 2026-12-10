@@ -3,7 +3,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 
 import { getServerEnv } from "@/server/env";
-import { verifyMobileSessionToken } from "@/server/mobile/session-token";
+import { isSessionRevoked, verifyMobileSessionToken } from "@/server/mobile/session-token";
 import { publicApiOrigin } from "@/server/mobile/public-api-origin";
 import type { User } from "@/server/db/schema";
 import { getServices } from "@/server/services";
@@ -31,6 +31,9 @@ export async function requireMobileUser(request: Request): Promise<User | NextRe
   const user = await getServices().users.findById(claims.sub);
   if (!user) {
     return NextResponse.json({ error: "user_not_found" }, { status: 401 });
+  }
+  if (isSessionRevoked(claims.issuedAt, user.sessionsValidFrom)) {
+    return NextResponse.json({ error: "invalid_token" }, { status: 401 });
   }
   return user;
 }

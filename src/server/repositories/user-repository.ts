@@ -19,6 +19,8 @@ export type UserRepository = {
    */
   listHiddenFromRankingIds: () => Promise<Set<string>>;
   updateRankingStatus: (userId: string, rankingStatus: RankingStatus, changedAt: Date) => Promise<void>;
+  /** Ends every mobile session issued before `at`; the runner signs in again to get a new one. */
+  revokeSessions: (userId: string, at: Date) => Promise<void>;
   updatePushToken: (userId: string, expoPushToken: string | null) => Promise<void>;
   setAnalysisNotifyPending: (userId: string, pending: boolean) => Promise<void>;
   /** Runners whose first analysis has not been announced yet. */
@@ -58,6 +60,9 @@ export function createUserRepository(database: Database): UserRepository {
         .update(users)
         .set({ rankingStatus, rankingStatusChangedAt: changedAt })
         .where(eq(users.id, userId));
+    },
+    async revokeSessions(userId, at) {
+      await database.update(users).set({ sessionsValidFrom: at }).where(eq(users.id, userId));
     },
     async updatePushToken(userId, expoPushToken) {
       await database.update(users).set({ expoPushToken }).where(eq(users.id, userId));

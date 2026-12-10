@@ -27,6 +27,7 @@ function renderConsole(overrides: Partial<AdminConsoleProps> = {}) {
     reviewStreetReportAction: vi.fn().mockResolvedValue({ status: "success", message: "ok" }),
     setVisibilityAction: vi.fn().mockResolvedValue({ status: "success", message: "ok" }),
     setRankingStatusAction: vi.fn().mockResolvedValue({ status: "success", message: "ok" }),
+    revokeSessionsAction: vi.fn().mockResolvedValue({ status: "success", message: "ok" }),
     syncAction: vi.fn().mockResolvedValue({ status: "success", syncedRuns: 0 }),
     deleteAction: vi.fn().mockResolvedValue({ status: "success", message: "Account deleted" }),
     signOutAction: vi.fn(),
@@ -112,6 +113,9 @@ describe("AdminConsole", () => {
 
     await userEvent.click(within(dialog).getByRole("button", { name: "Force sync" }));
     await waitFor(() => expect(props.syncAction).toHaveBeenCalledWith(ada.id));
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Sign out everywhere" }));
+    await waitFor(() => expect(props.revokeSessionsAction).toHaveBeenCalledWith(ada.id));
   });
 
   it("cannot sync an account without Strava", async () => {

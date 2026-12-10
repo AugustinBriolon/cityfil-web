@@ -1,6 +1,6 @@
 "use client";
 
-import { LoaderCircle, RefreshCw, Trash2 } from "lucide-react";
+import { LoaderCircle, LogOut, RefreshCw, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
@@ -21,6 +21,7 @@ import { AccountHealthBadge } from "./account-health-badge";
 export type AdminAccountActions = {
   setVisibilityAction: (userId: string, visibility: ProfileVisibility) => Promise<AdminActionResult>;
   setRankingStatusAction: (userId: string, rankingStatus: RankingStatus) => Promise<AdminActionResult>;
+  revokeSessionsAction: (userId: string) => Promise<AdminActionResult>;
   syncAction: (userId: string) => Promise<RunSyncActionResult>;
   deleteAction: (userId: string) => Promise<AdminActionResult>;
 };
@@ -55,23 +56,23 @@ export function AccountDetailDialog({ account, onOpenChange, ...actions }: Props
   );
 }
 
+type AccountAction = "visibility" | "ranking" | "sessions" | "sync" | "delete";
+
 function AccountDetail({
   account,
   onDone,
   setVisibilityAction,
   setRankingStatusAction,
+  revokeSessionsAction,
   syncAction,
   deleteAction,
 }: AdminAccountActions & { account: AccountSummary; onDone: () => void }) {
   const [pending, startTransition] = useTransition();
-  const [pendingAction, setPendingAction] = useState<"visibility" | "ranking" | "sync" | "delete" | null>(null);
+  const [pendingAction, setPendingAction] = useState<AccountAction | null>(null);
   const [confirmation, setConfirmation] = useState("");
   const canDelete = confirmation.trim() === account.displayName.trim();
 
-  function run(
-    action: "visibility" | "ranking" | "sync" | "delete",
-    task: () => Promise<AdminActionResult | RunSyncActionResult>,
-  ) {
+  function run(action: AccountAction, task: () => Promise<AdminActionResult | RunSyncActionResult>) {
     setPendingAction(action);
     startTransition(async () => {
       const result = await task();
@@ -141,6 +142,18 @@ function AccountDetail({
           >
             <RefreshCw className={cn(pendingAction === "sync" && "animate-spin")} aria-hidden="true" />
             {pendingAction === "sync" ? "Syncing…" : "Force sync"}
+          </Button>
+        </PanelRow>
+        <PanelRow label="App sessions" description="For a lost phone: the runner signs in with Strava again">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={pending}
+            aria-busy={pendingAction === "sessions"}
+            onClick={() => run("sessions", () => revokeSessionsAction(account.id))}
+          >
+            <LogOut aria-hidden="true" />
+            Sign out everywhere
           </Button>
         </PanelRow>
       </PanelSection>

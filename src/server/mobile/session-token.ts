@@ -10,7 +10,13 @@ const HANDOFF_TYP = "cityfil-mobile-handoff";
 export type MobileSessionClaims = {
   /** Internal Cityfil user id. */
   sub: string;
+  issuedAt: Date;
 };
+
+/** True for a session issued before the runner was signed out everywhere (ADR 0050). */
+export function isSessionRevoked(issuedAt: Date, sessionsValidFrom: Date | null): boolean {
+  return sessionsValidFrom != null && issuedAt < sessionsValidFrom;
+}
 
 function secretKey(authSecret: string): Uint8Array {
   return new TextEncoder().encode(authSecret);
@@ -31,7 +37,8 @@ export async function verifyMobileSessionToken(token: string, authSecret: string
     if (payload.typ !== MOBILE_TOKEN_TYP || typeof payload.sub !== "string" || payload.sub.length === 0) {
       return null;
     }
-    return { sub: payload.sub };
+    if (typeof payload.iat !== "number") return null;
+    return { sub: payload.sub, issuedAt: new Date(payload.iat * 1000) };
   } catch {
     return null;
   }

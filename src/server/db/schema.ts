@@ -56,6 +56,8 @@ export const users = pgTable("users", {
    */
   rankingStatus: text().notNull().default("ranked"),
   rankingStatusChangedAt: timestamp({ withTimezone: true }),
+  /** Mobile sessions issued before this are refused (ADR 0050); null until an admin signs the runner out. */
+  sessionsValidFrom: timestamp({ withTimezone: true }),
   /** Expo push token for "your streets are ready" when the first import finishes in the background. */
   expoPushToken: text(),
   /** Set while the first history + city analysis is in flight; cleared after the completion push. */

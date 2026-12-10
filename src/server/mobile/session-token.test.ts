@@ -8,6 +8,7 @@ import {
   signMobileOAuthState,
   signMobileSessionToken,
   verifyMobileOAuthState,
+  isSessionRevoked,
   verifyMobileSessionToken,
 } from "./session-token";
 
@@ -16,7 +17,23 @@ const SECRET = "test-auth-secret-at-least-thirty-two-chars!!";
 describe("mobile session token", () => {
   it("round-trips a signed session", async () => {
     const token = await signMobileSessionToken("user-42", SECRET);
-    await expect(verifyMobileSessionToken(token, SECRET)).resolves.toEqual({ sub: "user-42" });
+    await expect(verifyMobileSessionToken(token, SECRET)).resolves.toMatchObject({ sub: "user-42" });
+  });
+
+  it("tells when a session was issued, to the second", async () => {
+    const before = Date.now();
+    const claims = await verifyMobileSessionToken(await signMobileSessionToken("user-42", SECRET), SECRET);
+
+    expect(claims!.issuedAt.getTime()).toBeGreaterThan(before - 1000);
+    expect(claims!.issuedAt.getTime()).toBeLessThanOrEqual(Date.now());
+  });
+
+  it("revokes only sessions issued before the runner was signed out everywhere", () => {
+    const signedOutAt = new Date("2026-12-10T12:00:00Z");
+
+    expect(isSessionRevoked(new Date("2026-12-10T11:59:59Z"), signedOutAt)).toBe(true);
+    expect(isSessionRevoked(new Date("2026-12-10T12:00:01Z"), signedOutAt)).toBe(false);
+    expect(isSessionRevoked(new Date("2026-12-10T11:59:59Z"), null)).toBe(false);
   });
 
   it("rejects a token signed with another secret", async () => {

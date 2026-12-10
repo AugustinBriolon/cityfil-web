@@ -238,6 +238,17 @@ describe("Postgres repositories", () => {
       await users.updateRankingStatus(ada.id, "ranked", changedAt);
       expect(await users.listHiddenFromRankingIds()).toEqual(new Set([bob.id]));
     });
+
+    it("dates the sign-out of one runner without touching another", async () => {
+      const ada = await linkAthlete(66, "Ada");
+      const bob = await linkAthlete(67, "Bob");
+      const signedOutAt = new Date("2026-12-10T12:00:00Z");
+
+      await users.revokeSessions(ada.id, signedOutAt);
+
+      expect(await users.findById(ada.id)).toMatchObject({ sessionsValidFrom: signedOutAt });
+      expect(await users.findById(bob.id)).toMatchObject({ sessionsValidFrom: null });
+    });
   });
 
   describe("strava account ↔ user binding", () => {
