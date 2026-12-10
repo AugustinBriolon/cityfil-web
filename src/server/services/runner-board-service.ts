@@ -267,13 +267,16 @@ export function createRunnerBoardService({
         ranks: hidden.has(profileId) ? null : { season: rankOn(season.field), alltime: rankOn(alltime.field) },
         titles,
         badges,
-        nextBadges: stats
-          ? nextBadges({
-              uniqueMeters: stats.uniqueMeters,
-              communesExplored: stats.communesExplored,
-              season: { id: seasonId, meters: metersOn("season", stats, seasonId) },
-            })
-          : [],
+        // A runner with no stats yet still sees the first tier of each family: what there is to earn.
+        nextBadges: nextBadges(
+          stats
+            ? {
+                uniqueMeters: stats.uniqueMeters,
+                communesExplored: stats.communesExplored,
+                season: { id: seasonId, meters: metersOn("season", stats, seasonId) },
+              }
+            : { uniqueMeters: 0, communesExplored: 0, season: null },
+        ),
       };
     },
   };

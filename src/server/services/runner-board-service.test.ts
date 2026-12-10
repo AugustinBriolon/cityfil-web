@@ -31,7 +31,11 @@ function setup() {
     now: () => NOW,
   });
 
-  async function runner(name: string, uniqueKm: number, options: { public?: boolean; seasonKm?: number } = {}) {
+  async function runner(
+    name: string,
+    uniqueKm: number,
+    options: { public?: boolean; seasonKm?: number; noStats?: boolean } = {},
+  ) {
     const user = await repositories.accounts.createWithUser(
       { displayName: name, avatarUrl: null },
       {
@@ -42,6 +46,7 @@ function setup() {
       },
     );
     if (options.public) await repositories.users.updateVisibility(user.id, "public");
+    if (options.noStats) return user;
     await runnerStats.upsertStats({
       userId: user.id,
       uniqueMeters: uniqueKm * 1_000,
@@ -166,6 +171,19 @@ describe("createRunnerBoardService", () => {
           cityName: "Rennes",
         }),
         expect.objectContaining({ id: "season:2026-12:5", family: "season", tier: 0, seasonId: "2026-12" }),
+      ]);
+    });
+
+    it("shows a runner with no stats yet the first tier of each family", async () => {
+      const newcomer = await world.runner("Newcomer", 0, { noStats: true });
+
+      const profile = await world.service.getProfile(newcomer.id, newcomer.id);
+
+      expect(profile).toMatchObject({ isYou: true, stats: null, badges: [] });
+      expect(profile!.nextBadges).toEqual([
+        { family: "explorer", tier: 0, tierCount: 8, threshold: expect.any(Number), value: 0 },
+        { family: "season", tier: 0, tierCount: 3, threshold: expect.any(Number), value: 0 },
+        { family: "communes", tier: 0, tierCount: 5, threshold: 5, value: 0 },
       ]);
     });
 
