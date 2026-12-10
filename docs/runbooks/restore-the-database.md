@@ -7,20 +7,25 @@ Drilled on 2026-12-11 against a copy; the switch of production itself (step 5) h
 
 ## What you can restore, and what you cannot
 
-- **Only the last 24 hours.** The Neon project keeps 24 hours of history (`history_retention_seconds: 86400`) and
-  holds no snapshot. Damage noticed later than that cannot be undone from Neon.
-- The production branch is not protected: anyone with the project's API key can reset or delete it.
-- A restored copy shares the database owner's password with production. Treat it as production.
+- **Any moment in the last 7 days.** The Neon project keeps 7 days of history (`history_retention_seconds: 604800`,
+  the Launch plan's maximum, set 2026-12-11).
+- **One snapshot a day, kept 14 days.** The `production` branch has a daily backup schedule at 02:00 UTC
+  (before the Thursday 03:00–04:00 UTC maintenance window). Damage noticed after 7 days can only go back to one of
+  these daily points, not to an exact time.
+- **`production` is protected.** It cannot be deleted or reset, and the project cannot be deleted. Copies made from
+  it get new Postgres passwords, so a leaked copy's connection string does not open production.
 
 ## Steps
 
 1. **Stop the damage first.** If it is still happening, pause the cause (revert the deploy, revoke the leaked key,
    hold the account) before restoring, or the restored copy is damaged again.
-2. **Pick the moment.** A UTC time just before the damage, within the last 24 hours. Vercel runtime logs and
-   `updated_at` columns help find it.
+2. **Pick the moment.** A UTC time just before the damage, within the last 7 days. Vercel runtime logs and
+   `updated_at` columns help find it. Older than that: the latest daily snapshot taken before the damage.
 3. **Make a copy at that moment**, without touching production: in the Neon console, Branches → Create branch →
    parent `production`, "Past data" at that time, with a compute. Or through the API:
-   `POST /projects/<project>/branches` with `branch.parent_timestamp` set to the time.
+   `POST /projects/<project>/branches` with `branch.parent_timestamp` set to the time. From a snapshot instead:
+   Backup & restore → the snapshot → Restore → **Multi-step restore**. Either way the copy has its own password:
+   take its connection string from the console, not from `.env.local`.
 4. **Bring the copy up to date and check it**, with `DATABASE_URL` pointing at the copy's endpoint:
    1. `pnpm tsx scripts/migrate.ts`. The copy has the schema of that moment, which can be older than the deployed
       code: the drill restored version 20 while the code expected 25.
@@ -30,7 +35,11 @@ Drilled on 2026-12-11 against a copy; the switch of production itself (step 5) h
       console.
 5. **Switch production** (never exercised). Either:
    - Neon's "Restore" on the `production` branch to the same time, which keeps the current state as a backup branch;
-     the connection string does not change. Preferred.
+     the connection string does not change. Preferred. Because `production` is protected, the backup branch
+     (`production_old_<timestamp>`) is protected too and counts toward the plan's 2 protected branches: unprotect it
+     before deleting it. Through the API, `preserve_under_name` is mandatory.
+   - From a snapshot: finalize the multi-step restore. The hostname stays, but **every Postgres role gets a new
+     password**: update `DATABASE_URL` in Vercel (Production) and `.env.local`, then redeploy.
    - Or point Vercel's `DATABASE_URL` (Production) at the copy's pooled endpoint and redeploy.
 6. **Redo what happened after the chosen moment**, which the restore threw away:
    - admin decisions: holds and exclusions from rankings, "Sign out everywhere";
@@ -52,3 +61,6 @@ Copy of production as of 11 hours earlier, 10 runners, 1,495 activities, 2 milli
 
 What the copy had lost compared with production: 197 cities and 1.5 million street segments imported in those
 11 hours, and the hold placed on the App Review account. Runs, badges and runners were identical.
+
+The drill ran before `production` was protected, with 24 hours of history and no snapshot; the copy then shared
+production's password.
