@@ -297,6 +297,23 @@ export const runnerBadges = pgTable(
   (table) => [primaryKey({ columns: [table.userId, table.badgeId] })],
 );
 
+/**
+ * A finished month of the season board, frozen once it is over: one row per runner ranked then, 0 m included.
+ * The live month is computed from `runner_stats`; a past one is only ever read from here.
+ */
+export const runnerSeasonResults = pgTable(
+  "runner_season_results",
+  {
+    seasonId: text().notNull(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    meters: doublePrecision().notNull(),
+    frozenAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.seasonId, table.userId] })],
+);
+
 /** One-time link to become rivals on a city. */
 export const cityInvites = pgTable(
   "city_invites",
@@ -425,3 +442,4 @@ export type CityConquest = typeof cityConquests.$inferSelect;
 export type CityInvite = typeof cityInvites.$inferSelect;
 export type RunnerStats = typeof runnerStats.$inferSelect;
 export type RunnerBadge = typeof runnerBadges.$inferSelect;
+export type RunnerSeasonResult = typeof runnerSeasonResults.$inferSelect;

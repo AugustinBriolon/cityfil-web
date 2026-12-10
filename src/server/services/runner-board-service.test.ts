@@ -12,7 +12,9 @@ import { createRunnerBoardService } from "./runner-board-service";
 const NOW = new Date("2026-12-10T10:00:00Z");
 const RENNES = 7;
 
-function setup() {
+function setup(clock: { now: Date } = { now: NOW }) {
+  /** New streets per runner for the month being frozen, as coverage would compute them. */
+  const monthMeters = new Map<string, number>();
   const repositories = createInMemoryRepositories();
   const conquests = createInMemoryConquestRepository();
   const runnerStats = createInMemoryRunnerStatsRepository();
@@ -22,13 +24,16 @@ function setup() {
     async findCityOnProfile(_userId, areaId) {
       return areaId === RENNES ? { name: "Rennes", totalMeters: 180_000 } : null;
     },
+    async listNewStreetMeters() {
+      return [...monthMeters].map(([userId, meters]) => ({ userId, meters }));
+    },
   };
   const service = createRunnerBoardService({
     users: repositories.users,
     conquests,
     coverage,
     runnerStats,
-    now: () => NOW,
+    now: () => clock.now,
   });
 
   async function runner(
@@ -58,7 +63,7 @@ function setup() {
     return user;
   }
 
-  return { repositories, conquests, runnerStats, service, runner };
+  return { repositories, conquests, runnerStats, service, runner, monthMeters };
 }
 
 describe("createRunnerBoardService", () => {
@@ -123,6 +128,68 @@ describe("createRunnerBoardService", () => {
       const board = await world.service.getBoard(ada.id, "alltime", "rivals", 50);
 
       expect(board.entries.map((entry) => entry.displayName)).toEqual(["Rival", "Ada"]);
+    });
+  });
+
+  describe("past months", () => {
+    // Accounts are created at the real clock's time: a February 2027 "now" makes January 2027 a month they were in.
+    const clock = { now: new Date("2027-02-03T10:00:00Z") };
+
+    beforeEach(() => {
+      world = setup(clock);
+    });
+
+    it("freezes the month that just closed on the first read, then only ever reads it back", async () => {
+      const ada = await world.runner("Ada", 60);
+      const grace = await world.runner("Grace", 480, { public: true });
+      world.monthMeters.set(ada.id, 7_000).set(grace.id, 12_000);
+
+      const live = await world.service.getBoard(ada.id, "season", "everyone", 50);
+      expect(live.seasonId).toBe("2027-02");
+      expect(live.seasons).toEqual(["2027-02", "2027-01"]);
+
+      // Coverage moves on (a late import, a rematch): the frozen month must not.
+      world.monthMeters.set(ada.id, 99_000);
+      expect(await world.service.freezeSeason("2027-01")).toBe(0);
+
+      const january = await world.service.getBoard(ada.id, "season", "everyone", 50, "2027-01");
+      expect(january.seasonId).toBe("2027-01");
+      expect(january.entries.map((entry) => [entry.displayName, entry.meters])).toEqual([
+        ["Grace", 12_000],
+        ["Ada", 7_000],
+      ]);
+      expect(january.you).toMatchObject({ rank: 2, meters: 7_000 });
+    });
+
+    it("keeps a runner who has since left the rankings out of a past month too", async () => {
+      const ada = await world.runner("Ada", 60);
+      const grace = await world.runner("Grace", 480, { public: true });
+      world.monthMeters.set(ada.id, 7_000).set(grace.id, 12_000);
+      await world.service.freezeSeason("2027-01");
+      await world.repositories.users.updateRankingPreferences(grace.id, { appearInRankings: false });
+
+      const january = await world.service.getBoard(ada.id, "season", "everyone", 50, "2027-01");
+
+      expect(january.entries.map((entry) => entry.meters)).toEqual([7_000]);
+    });
+
+    it("never freezes the live month, a month to come or a malformed id", async () => {
+      await world.runner("Ada", 60);
+
+      expect(await world.service.freezeSeason("2027-02")).toBe(0);
+      expect(await world.service.freezeSeason("2027-03")).toBe(0);
+      expect(await world.service.freezeSeason("january")).toBe(0);
+      expect(world.runnerStats.seasonResults).toEqual([]);
+    });
+
+    it("answers the live month when asked for it, or for one that is not a past month", async () => {
+      const ada = await world.runner("Ada", 60, { seasonKm: 4 });
+      world.runnerStats.stats.set(ada.id, { ...world.runnerStats.stats.get(ada.id)!, seasonId: "2027-02" });
+
+      const board = await world.service.getBoard(ada.id, "season", "everyone", 50, "2027-02");
+
+      expect(board.seasonId).toBe("2027-02");
+      expect(board.you).toMatchObject({ meters: 4_000 });
     });
   });
 

@@ -9,7 +9,8 @@ const MAX_LIMIT = 100;
 
 /**
  * The global board on unique street km (ADR 0044): `board=season` (this month's new streets, the default) or
- * `alltime`; `scope=rivals` keeps you and your rivals from any city. A line carries a `profileId` only when you may
+ * `alltime`; `season=2026-11` reads a past month as it was frozen (the response lists the months available);
+ * `scope=rivals` keeps you and your rivals from any city. A line carries a `profileId` only when you may
  * open that profile. Runners who opted out of rankings are never listed.
  */
 export async function GET(request: Request) {
@@ -22,5 +23,7 @@ export async function GET(request: Request) {
   const requested = Number(params.get("limit") ?? DEFAULT_LIMIT);
   const limit = Number.isInteger(requested) ? Math.min(MAX_LIMIT, Math.max(1, requested)) : DEFAULT_LIMIT;
 
-  return NextResponse.json(await getServices().runnerBoard.getBoard(userOrError.id, board, scope, limit));
+  const season = params.get("season") ?? undefined;
+
+  return NextResponse.json(await getServices().runnerBoard.getBoard(userOrError.id, board, scope, limit, season));
 }

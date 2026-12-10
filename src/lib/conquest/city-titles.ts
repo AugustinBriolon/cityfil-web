@@ -26,6 +26,17 @@ export function keeperSeason(now: Date): SeasonWindow {
   return { start, end, id: `${now.getUTCFullYear()}-${month}` };
 }
 
+/** The month before `now`'s, the one a new month has just closed. */
+export function previousSeason(now: Date): SeasonWindow {
+  return keeperSeason(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)));
+}
+
+/** The month a season id ("2026-11") names; null for anything else. */
+export function seasonOf(id: string): SeasonWindow | null {
+  const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(id);
+  return match ? keeperSeason(new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1))) : null;
+}
+
 export type CityTitles = {
   founderUserId: string | null;
   keeperUserId: string | null;

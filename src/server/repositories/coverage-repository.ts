@@ -88,6 +88,8 @@ export type CoverageRepository = {
    * nothing (the season board of ADR 0044).
    */
   sumNewStreetMeters: (userId: string, from: Date, to: Date) => Promise<number>;
+  /** `sumNewStreetMeters` for every runner at once, to freeze a finished month; runners with nothing are absent. */
+  listNewStreetMeters: (from: Date, to: Date) => Promise<{ userId: string; meters: number }[]>;
   /** One city of the runner's profile, without any coverage maths: its name and street length. */
   findCityOnProfile: (userId: string, areaId: number) => Promise<{ name: string; totalMeters: number } | null>;
   /** Every city of the runner's profile, likewise without coverage maths. */
@@ -662,6 +664,27 @@ export function createCoverageRepository(
           AND first_run.first_at < ${to.toISOString()}::timestamptz
       `);
       return row?.meters ?? 0;
+    },
+
+    async listNewStreetMeters(from, to) {
+      const rows = await database.execute<{ user_id: string; meters: number }>(sql`
+        WITH first_run AS (
+          SELECT activities.user_id, covered.segment_id, min(activities.start_date) AS first_at
+          FROM ${creditedSegments} AS covered
+          JOIN activities ON activities.strava_activity_id = covered.activity_id
+          WHERE covered.covered_share >= ${rules.minCoveredShare}::float8
+          GROUP BY activities.user_id, covered.segment_id
+        )
+        SELECT first_run.user_id, sum(segment.length_meters)::float8 AS meters
+        FROM first_run
+        JOIN street_segments AS segment ON segment.id = first_run.segment_id AND segment.counts_for_coverage
+        JOIN user_cities
+          ON user_cities.user_id = first_run.user_id AND user_cities.osm_relation_id = segment.area_id
+        WHERE first_run.first_at >= ${from.toISOString()}::timestamptz
+          AND first_run.first_at < ${to.toISOString()}::timestamptz
+        GROUP BY first_run.user_id
+      `);
+      return rows.map((row) => ({ userId: row.user_id, meters: row.meters }));
     },
   };
 }

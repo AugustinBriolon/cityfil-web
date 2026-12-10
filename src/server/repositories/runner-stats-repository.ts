@@ -1,7 +1,14 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 
 import type { Database } from "@/server/db/client";
-import { runnerBadges, runnerStats, type RunnerBadge, type RunnerStats } from "@/server/db/schema";
+import {
+  runnerBadges,
+  runnerSeasonResults,
+  runnerStats,
+  type RunnerBadge,
+  type RunnerSeasonResult,
+  type RunnerStats,
+} from "@/server/db/schema";
 
 export type RunnerStatsRow = Omit<RunnerStats, "createdAt" | "updatedAt">;
 
@@ -13,6 +20,11 @@ export type RunnerStatsRepository = {
   /** Badges already held keep their first `unlockedAt`: a badge is earned once (ADR 0044). */
   insertBadgesIfAbsent: (userId: string, badgeIds: readonly string[], unlockedAt: Date) => Promise<void>;
   listBadges: (userId: string) => Promise<RunnerBadge[]>;
+  /** A month already frozen keeps its rows: freezing is done once. */
+  insertSeasonResultsIfAbsent: (seasonId: string, rows: readonly { userId: string; meters: number }[]) => Promise<void>;
+  listSeasonResults: (seasonId: string) => Promise<RunnerSeasonResult[]>;
+  /** Months that have been frozen, latest first. */
+  listFrozenSeasonIds: () => Promise<string[]>;
 };
 
 export function createRunnerStatsRepository(database: Database): RunnerStatsRepository {
@@ -41,6 +53,23 @@ export function createRunnerStatsRepository(database: Database): RunnerStatsRepo
         where: eq(runnerBadges.userId, userId),
         orderBy: [asc(runnerBadges.unlockedAt), asc(runnerBadges.badgeId)],
       });
+    },
+    async insertSeasonResultsIfAbsent(seasonId, rows) {
+      if (rows.length === 0) return;
+      await database
+        .insert(runnerSeasonResults)
+        .values(rows.map((row) => ({ seasonId, ...row })))
+        .onConflictDoNothing({ target: [runnerSeasonResults.seasonId, runnerSeasonResults.userId] });
+    },
+    async listSeasonResults(seasonId) {
+      return database.select().from(runnerSeasonResults).where(eq(runnerSeasonResults.seasonId, seasonId));
+    },
+    async listFrozenSeasonIds() {
+      const rows = await database
+        .selectDistinct({ seasonId: runnerSeasonResults.seasonId })
+        .from(runnerSeasonResults)
+        .orderBy(desc(runnerSeasonResults.seasonId));
+      return rows.map((row) => row.seasonId);
     },
   };
 }

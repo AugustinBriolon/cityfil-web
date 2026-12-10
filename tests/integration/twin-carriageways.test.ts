@@ -132,6 +132,11 @@ describe("twin carriageways", () => {
 
     const september = await coverage.sumNewStreetMeters(runner.id, new Date("2026-09-01"), new Date("2026-10-01"));
     expect(september).toBeCloseTo(city!.strictCoveredMeters, 0);
+    // Freezing a month asks for every runner at once: the same figure, and nobody listed for an empty month.
+    expect(await coverage.listNewStreetMeters(new Date("2026-09-01"), new Date("2026-10-01"))).toEqual([
+      { userId: runner.id, meters: september },
+    ]);
+    expect(await coverage.listNewStreetMeters(new Date("2026-10-01"), new Date("2026-11-01"))).toEqual([]);
     expect(await coverage.sumNewStreetMeters(runner.id, new Date("2026-10-01"), new Date("2026-11-01"))).toBe(0);
 
     const trace = polyline.encode([

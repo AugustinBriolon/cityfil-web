@@ -6,7 +6,7 @@ import {
   type BadgeFamily,
   type NextBadge,
 } from "@/lib/conquest/badges";
-import { keeperSeason, pickCityTitles } from "@/lib/conquest/city-titles";
+import { keeperSeason, pickCityTitles, previousSeason, seasonOf } from "@/lib/conquest/city-titles";
 import { rankDescending } from "@/lib/conquest/ranking";
 import { rankRunnersByMeters, type RankedRunnerMeters, type RunnerMeters } from "@/lib/conquest/runner-score";
 import {
@@ -41,7 +41,9 @@ export type RunnerBoard = {
   board: Board;
   scope: RankingScope;
   seasonId: string;
-  /** Latest refresh among the ranked runners; null before any. */
+  /** Months the season board can be asked for, latest first: the live one, then the frozen ones. */
+  seasons: string[];
+  /** Latest refresh among the ranked runners (when the month was frozen, for a past one); null before any. */
   updatedAt: string | null;
   total: number;
   entries: BoardEntry[];
@@ -86,7 +88,19 @@ export type RunnerProfile = {
 };
 
 export type RunnerBoardService = {
-  getBoard: (viewerId: string, board: Board, scope: RankingScope, limit: number) => Promise<RunnerBoard>;
+  /** `seasonId` asks the season board for a past month, read as it was frozen; the live month when omitted. */
+  getBoard: (
+    viewerId: string,
+    board: Board,
+    scope: RankingScope,
+    limit: number,
+    seasonId?: string,
+  ) => Promise<RunnerBoard>;
+  /**
+   * Freezes a finished month once: every runner on the board then, with the new streets of that month recomputed
+   * from coverage. A month already frozen, the live one or a malformed id are left alone. Returns the rows written.
+   */
+  freezeSeason: (seasonId: string) => Promise<number>;
   /** Null when the runner does not exist or the viewer may not see them: the same answer, so ids cannot be probed. */
   getProfile: (viewerId: string, profileId: string) => Promise<RunnerProfile | null>;
 };
@@ -126,6 +140,34 @@ export function createRunnerBoardService({
       meters: metersOn(board, row, seasonId),
     }));
     return { rows: visible, field, hidden };
+  }
+
+  async function freezeSeason(seasonId: string): Promise<number> {
+    const season = seasonOf(seasonId);
+    if (!season || season.end > now()) return 0;
+    if ((await runnerStats.listSeasonResults(seasonId)).length > 0) return 0;
+    const [runners, earned] = await Promise.all([
+      runnerStats.listStats(),
+      coverage.listNewStreetMeters(season.start, season.end),
+    ]);
+    const meters = new Map(earned.map((row) => [row.userId, row.meters]));
+    // Runners who joined after the month closed were not on its board.
+    const accounts = await users.findByIds(runners.map((runner) => runner.userId));
+    const rows = accounts
+      .filter((account) => account.createdAt < season.end)
+      .map((account) => ({ userId: account.id, meters: meters.get(account.id) ?? 0 }));
+    await runnerStats.insertSeasonResultsIfAbsent(seasonId, rows);
+    return rows.length;
+  }
+
+  /** A past month as it was frozen, for runners still in rankings. Empty when that month was never frozen. */
+  async function frozenField(seasonId: string) {
+    const [results, hidden] = await Promise.all([
+      runnerStats.listSeasonResults(seasonId),
+      users.listHiddenFromRankingIds(),
+    ]);
+    const rows = withoutHidden(results, hidden).map((row) => ({ ...row, updatedAt: row.frozenAt }));
+    return { rows, field: rows.map(({ userId, meters }): RunnerMeters => ({ userId, meters })), hidden };
   }
 
   async function titlesOf(userId: string, hidden: ReadonlySet<string>): Promise<ProfileTitle[]> {
@@ -174,11 +216,20 @@ export function createRunnerBoardService({
   }
 
   return {
-    async getBoard(viewerId, board, scope, limit) {
-      const seasonId = keeperSeason(now()).id;
-      const [{ rows, field, hidden }, rivalIds] = await Promise.all([
-        rankedField(board, seasonId),
+    freezeSeason,
+
+    async getBoard(viewerId, board, scope, limit, requestedSeasonId) {
+      const liveSeasonId = keeperSeason(now()).id;
+      // The month that just closed is frozen by a cron on the 1st; if that run was missed, the first reader does it.
+      const justClosed = previousSeason(now()).id;
+      const known = await runnerStats.listFrozenSeasonIds();
+      if (!known.includes(justClosed)) await freezeSeason(justClosed);
+      const past = board === "season" && requestedSeasonId !== undefined && requestedSeasonId < liveSeasonId;
+      const seasonId = past ? requestedSeasonId : liveSeasonId;
+      const [{ rows, field, hidden }, rivalIds, frozen] = await Promise.all([
+        past ? frozenField(seasonId) : rankedField(board, seasonId),
         conquests.listAllRivalIds(viewerId),
+        runnerStats.listFrozenSeasonIds(),
       ]);
       const rivalSet = new Set(rivalIds);
       const inScope = field.filter(
@@ -217,6 +268,7 @@ export function createRunnerBoardService({
         board,
         scope,
         seasonId,
+        seasons: [liveSeasonId, ...frozen],
         updatedAt: latest?.toISOString() ?? null,
         total,
         entries: top.map(toEntry),

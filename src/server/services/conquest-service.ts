@@ -78,6 +78,8 @@ export type RankingEntry = {
   rank: number;
   share: number;
   isYou: boolean;
+  /** Set only when the viewer may open that runner's profile, as on the global board (ADR 0044). */
+  profileId: string | null;
   displayName: string | null;
   avatarUrl: string | null;
 };
@@ -417,6 +419,7 @@ export function createConquestService({
           rank,
           share,
           isYou: userId === viewerId,
+          profileId: named ? userId : null,
           displayName: named ? profile.displayName : null,
           avatarUrl: named ? profile.avatarUrl : null,
         };

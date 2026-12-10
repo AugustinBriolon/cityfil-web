@@ -146,6 +146,18 @@ describe("Postgres repositories", () => {
       ]);
     });
 
+    it("freezes a month once: a second freeze changes nothing, and months list latest first", async () => {
+      const ada = await linkAthlete(68, "Ada");
+
+      await runnerStats.insertSeasonResultsIfAbsent("2026-11", [{ userId: ada.id, meters: 4_000 }]);
+      await runnerStats.insertSeasonResultsIfAbsent("2026-11", [{ userId: ada.id, meters: 9_999 }]);
+      await runnerStats.insertSeasonResultsIfAbsent("2026-12", [{ userId: ada.id, meters: 1_000 }]);
+      await runnerStats.insertSeasonResultsIfAbsent("2026-12", []);
+
+      expect(await runnerStats.listSeasonResults("2026-11")).toMatchObject([{ userId: ada.id, meters: 4_000 }]);
+      expect(await runnerStats.listFrozenSeasonIds()).toEqual(["2026-12", "2026-11"]);
+    });
+
     it("lists every runner's row for the board", async () => {
       const ada = await linkAthlete(67, "Ada");
       const bob = await linkAthlete(68, "Bob");

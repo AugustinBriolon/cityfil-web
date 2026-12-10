@@ -90,6 +90,9 @@ export function createInMemoryCoverageRepository(
     async sumNewStreetMeters() {
       return 0;
     },
+    async listNewStreetMeters() {
+      return [];
+    },
   };
 
   return { coverage, matchCalls };

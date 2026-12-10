@@ -32,7 +32,7 @@ describe("mobile global rankings", () => {
     const response = await GET(new Request(ENDPOINT));
 
     expect(response.status).toBe(200);
-    expect(runnerBoard.getBoard).toHaveBeenCalledWith("ada", "season", "everyone", 50);
+    expect(runnerBoard.getBoard).toHaveBeenCalledWith("ada", "season", "everyone", 50, undefined);
   });
 
   it("takes the board, scope and limit asked for, and falls back on anything else", async () => {
@@ -40,8 +40,14 @@ describe("mobile global rankings", () => {
     await GET(new Request(`${ENDPOINT}?board=forever&scope=friends&limit=abc`));
 
     expect(runnerBoard.getBoard.mock.calls).toEqual([
-      ["ada", "alltime", "rivals", 100],
-      ["ada", "season", "everyone", 50],
+      ["ada", "alltime", "rivals", 100, undefined],
+      ["ada", "season", "everyone", 50, undefined],
     ]);
+  });
+
+  it("passes on the past month asked for", async () => {
+    await GET(new Request(`${ENDPOINT}?season=2026-11`));
+
+    expect(runnerBoard.getBoard).toHaveBeenCalledWith("ada", "season", "everyone", 50, "2026-11");
   });
 });
