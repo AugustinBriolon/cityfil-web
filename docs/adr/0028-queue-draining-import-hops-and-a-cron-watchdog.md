@@ -5,7 +5,8 @@ Date: 2026-11-26
 ## Status
 
 Accepted. Amends the "Hops" and "Self-healing" points of [ADR 0024](0024-tiled-street-import.md). Amended by [ADR 0033](0033-two-concurrent-city-imports.md) (two imports at once) and
-[ADR 0053](0053-run-the-pipeline-watchdog-every-ten-minutes.md) (the cron runs every 10 minutes).
+[ADR 0053](0053-run-the-pipeline-watchdog-every-ten-minutes.md) (the cron runs every 10 minutes). Its hop transport is superseded by
+[ADR 0054](0054-deliver-pipeline-hops-through-vercel-queues.md) (Vercel Queues).
 
 ## Context
 
