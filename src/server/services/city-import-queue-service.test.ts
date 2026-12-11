@@ -38,7 +38,7 @@ function harness({
     countWorkForUser: vi.fn(async () => 0),
     hasImportRunning: vi.fn(async () => false),
     hasImportSlot: vi.fn(async () => true),
-    reviveStalledForUser: vi.fn(async () => false),
+    reviveStalled: vi.fn(async () => false),
   };
   const areas: AreaRepository = {
     listAll: vi.fn(async () => []),

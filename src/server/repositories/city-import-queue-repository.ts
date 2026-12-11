@@ -29,11 +29,11 @@ export type CityImportQueueRepository = {
   /** Hands a city back after a hop that made progress: next in line again, with its retries restored. */
   release: (osmRelationId: number) => Promise<void>;
   /**
-   * Puts this runner's stalled imports back in line and returns whether there were any: a hop that died
-   * leaves a job nobody drives. Atomic, so concurrent callers restart the chain once. A job that used up
-   * its attempts is tried again after a rest.
+   * Puts runners' stalled imports back in line (one runner's when `userId` is given) and returns whether there
+   * were any: a hop that died leaves a job nobody drives. Atomic, so concurrent callers revive a job once. A job
+   * that used up its attempts is tried again after a rest.
    */
-  reviveStalledForUser: (userId: string) => Promise<boolean>;
+  reviveStalled: (userId?: string) => Promise<boolean>;
   fail: (osmRelationId: number, error: string) => Promise<void>;
   hasWork: () => Promise<boolean>;
   /** Whether this runner has a city waiting for street import that `claimNext` may take now. */
@@ -188,13 +188,14 @@ export function createCityImportQueueRepository(database: Database): CityImportQ
       `);
     },
 
-    async reviveStalledForUser(userId) {
+    async reviveStalled(userId) {
+      const runners = userId ? sql`WHERE user_id = ${userId}` : sql``;
       const rows = await database.execute(sql`
         UPDATE city_import_queue AS job
         SET status = 'pending',
             attempts = CASE WHEN job.attempts >= ${MAX_ATTEMPTS} THEN 0 ELSE job.attempts END,
             updated_at = now()
-        WHERE job.osm_relation_id IN (SELECT osm_relation_id FROM user_cities WHERE user_id = ${userId})
+        WHERE job.osm_relation_id IN (SELECT osm_relation_id FROM user_cities ${runners})
           AND job.updated_at < now() - ${STALLED_INTERVAL}
           AND (job.attempts < ${MAX_ATTEMPTS} OR job.updated_at < now() - ${EXHAUSTED_REST_INTERVAL})
         RETURNING job.osm_relation_id

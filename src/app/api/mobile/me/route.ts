@@ -6,8 +6,6 @@ import { toCoverageShare } from "@/lib/coverage/street-coverage";
 import { isNextResponse, requireMobileUser } from "@/server/mobile/request-auth";
 import { mobileSyncProgress, mobileSyncState } from "@/server/mobile/sync-state";
 import { getServices } from "@/server/services";
-import { scheduleCityPipeline } from "@/server/services/city-pipeline";
-import { importIsUndriven } from "@/server/services/pipeline-watchdog";
 
 /** Authenticated snapshot for the mobile home / coverage screens. */
 export async function GET(request: Request) {
@@ -23,12 +21,8 @@ export async function GET(request: Request) {
     services.runnerStats.listBadges(userOrError.id),
   ]);
 
-  // A street import whose background hop died has nobody driving it: opening the app picks it up again.
-  if (cities.some((city) => city.status !== "ready")) {
-    const undriven = await importIsUndriven(services.cityImportQueue, userOrError.id).catch(() => false);
-    if (undriven) scheduleCityPipeline(userOrError.id);
-  }
-
+  // Read only: the app polls this every 2 s during an import, so it must never start work (ADR 0055). A chain
+  // whose hop died is picked up by the watchdog cron.
   return NextResponse.json({
     user: {
       id: userOrError.id,

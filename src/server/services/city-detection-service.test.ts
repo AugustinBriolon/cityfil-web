@@ -138,7 +138,7 @@ describe("createCityDetectionService", () => {
       hasImportRunning: vi.fn(async () => false),
       hasImportSlot: vi.fn(async () => true),
       release: vi.fn(),
-      reviveStalledForUser: vi.fn(async () => false),
+      reviveStalled: vi.fn(async () => false),
     };
     coverage = {
       matchPendingActivities: vi.fn(async () => 0),

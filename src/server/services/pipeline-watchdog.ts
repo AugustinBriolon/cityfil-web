@@ -14,16 +14,7 @@ export const MAX_RUNNERS_PER_TICK = 10;
  */
 export const FULL_TRACES_PER_TICK = 10;
 
-type ImportQueue = Pick<
-  CityImportQueueService,
-  "drain" | "hasWork" | "hasWorkForUser" | "hasImportSlot" | "reviveStalledForUser"
->;
-
-/** One of this runner's cities waits for its streets and an import slot is free: nothing else will fill it. */
-export async function importIsUndriven(queue: ImportQueue, userId: string): Promise<boolean> {
-  if (await queue.reviveStalledForUser(userId)) return true;
-  return (await queue.hasWorkForUser(userId)) && (await queue.hasImportSlot());
-}
+type ImportQueue = Pick<CityImportQueueService, "drain" | "hasWork" | "hasImportSlot" | "reviveStalled">;
 
 type Dependencies = {
   users: Pick<UserRepository, "listAnalysisPendingIds">;
@@ -37,7 +28,7 @@ type Dependencies = {
 /**
  * Restarts background work whose chain of hops died (a timeout, a refused hop) while the app is closed:
  * every runner still waiting for their analysis gets a hop, a few runs imported from Strava's list get their full
- * trace, then the street queue is drained if a slot is free.
+ * trace, imports whose hop died are put back in line, then the street queue is drained if a slot is free.
  */
 export async function runPipelineWatchdog(
   { users, accounts, cityImportQueue, runHop, fullTraces, coverage }: Dependencies,
@@ -52,6 +43,7 @@ export async function runPipelineWatchdog(
     .fetchMissing(FULL_TRACES_PER_TICK)
     .then(({ fetched }) => (fetched > 0 ? coverage.matchPendingActivities() : 0))
     .catch((error: unknown) => console.error("Full traces failed", error));
+  await cityImportQueue.reviveStalled();
   if ((await cityImportQueue.hasWork()) && (await cityImportQueue.hasImportSlot())) {
     await cityImportQueue.drain(shouldStop);
   }

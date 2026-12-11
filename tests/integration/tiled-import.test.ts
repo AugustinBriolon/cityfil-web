@@ -194,19 +194,23 @@ describe("tiled city import", () => {
     await importQueue.claimNext();
 
     // Claimed a moment ago: a hop is presumably alive.
-    expect(await importQueue.reviveStalledForUser(runner.id)).toBe(false);
+    expect(await importQueue.reviveStalled(runner.id)).toBe(false);
 
     await database.execute(sql`UPDATE city_import_queue SET updated_at = now() - interval '7 minutes'`);
-    expect(await importQueue.reviveStalledForUser(runner.id)).toBe(true);
-    expect(await importQueue.reviveStalledForUser(runner.id)).toBe(false);
+    expect(await importQueue.reviveStalled(runner.id)).toBe(true);
+    expect(await importQueue.reviveStalled(runner.id)).toBe(false);
     expect(await importQueue.hasWorkForUser(runner.id)).toBe(true);
+
+    // The watchdog cron names no runner: every runner's stalled import is put back in line.
+    await database.execute(sql`UPDATE city_import_queue SET updated_at = now() - interval '7 minutes'`);
+    expect(await importQueue.reviveStalled()).toBe(true);
 
     await database.execute(
       sql`UPDATE city_import_queue SET status = 'failed', attempts = 3, updated_at = now() - interval '7 minutes'`,
     );
-    expect(await importQueue.reviveStalledForUser(runner.id)).toBe(false);
+    expect(await importQueue.reviveStalled(runner.id)).toBe(false);
     await database.execute(sql`UPDATE city_import_queue SET updated_at = now() - interval '2 hours'`);
-    expect(await importQueue.reviveStalledForUser(runner.id)).toBe(true);
+    expect(await importQueue.reviveStalled(runner.id)).toBe(true);
     expect((await importQueue.claimNext())?.attempts).toBe(1);
   });
 });

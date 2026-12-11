@@ -29,6 +29,8 @@ database pooler ran out of connections.
 - The lease lasts 15 minutes (`PIPELINE_LEASE_MS`): more than one hop (300 s) plus a queue retry, so a live chain
   keeps it, and short enough that the watchdog cron (every 10 minutes, ADR 0053) restarts a dead chain soon after.
 - Times come from the database clock, so instances with skewed clocks agree.
+- `/api/mobile/me` starts nothing: the app polls it every 2 s during an import. Reviving an import whose hop died
+  (`reviveStalled`) moves to the watchdog cron, for every runner at once.
 
 ## Options considered
 
