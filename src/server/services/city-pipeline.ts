@@ -86,7 +86,7 @@ export async function runPipelineHop(hop: PipelineHop) {
         const discovery = await attempt("discovery", () => cityDetection.discoverCitiesForUser(hop.userId));
         // Discovery already rematches one batch; call again so a hop still advances when discovery
         // finds nothing new but coverage_matched_at rows remain (e.g. after migration 0007).
-        await attempt("matching", () => coverage.matchPendingActivities({ userId: hop.userId }));
+        const matched = await attempt("matching", () => coverage.matchPendingActivities({ userId: hop.userId }));
         await attempt("conquest", () => services.conquest.refreshForUser(hop.userId));
         const [stillMatching, importWaiting, importRunning, importSlotFree] = await Promise.all([
           coverage.hasPendingMatch({ userId: hop.userId }),
@@ -97,6 +97,7 @@ export async function runPipelineHop(hop: PipelineHop) {
         const plan = planAfterCitiesHop({
           discoveryContinues: discovery?.continues ?? false,
           stillMatching,
+          matchingProgressed: (matched ?? 0) > 0,
           importWaiting,
           importRunning,
           importSlotFree,

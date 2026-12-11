@@ -72,6 +72,11 @@ export type CitiesHopState = {
   discoveryContinues: boolean;
   /** Runs still waiting to be matched against imported streets. */
   stillMatching: boolean;
+  /**
+   * This hop matched at least one run. Without it a run that cannot be matched (a failing query, rows another
+   * chain holds) kept a chain hopping to its 400-hop cap, and every app opening started another.
+   */
+  matchingProgressed: boolean;
   /** One of this runner's cities is waiting for a street import (pending, or failed with attempts left). */
   importWaiting: boolean;
   /** A street import is running right now (its hop will come back here when it ends). */
@@ -84,11 +89,12 @@ export type CitiesHopPlan = { continueCities: boolean; startImport: boolean; not
 
 /** What follows a cities hop. Imports run a few at a time, beside geocoding rather than after it. */
 export function planAfterCitiesHop(state: CitiesHopState): CitiesHopPlan {
-  const continueCities = state.discoveryContinues || state.stillMatching;
+  const continueCities = state.discoveryContinues || (state.stillMatching && state.matchingProgressed);
   const startImport = state.importWaiting && state.importSlotFree;
   return {
     continueCities,
     startImport,
-    notify: !continueCities && !state.importWaiting && !state.importRunning,
+    // Runs left unmatched are not done: the minute watchdog tries this runner again.
+    notify: !continueCities && !state.stillMatching && !state.importWaiting && !state.importRunning,
   };
 }

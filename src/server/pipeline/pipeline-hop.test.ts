@@ -52,6 +52,7 @@ describe("planAfterCitiesHop", () => {
   const idle = {
     discoveryContinues: false,
     stillMatching: false,
+    matchingProgressed: false,
     importWaiting: false,
     importRunning: false,
     importSlotFree: true,
@@ -79,5 +80,14 @@ describe("planAfterCitiesHop", () => {
       planAfterCitiesHop({ ...idle, importWaiting: true, importRunning: true, importSlotFree: false }).startImport,
     ).toBe(false);
     expect(planAfterCitiesHop({ ...idle, importRunning: true }).notify).toBe(false);
+  });
+
+  it("keeps matching while runs get matched, and stops without notifying once a hop matches none", () => {
+    expect(planAfterCitiesHop({ ...idle, stillMatching: true, matchingProgressed: true }).continueCities).toBe(true);
+    expect(planAfterCitiesHop({ ...idle, stillMatching: true })).toEqual({
+      continueCities: false,
+      startImport: false,
+      notify: false,
+    });
   });
 });
