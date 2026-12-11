@@ -99,6 +99,26 @@ describe("city import queue limits", () => {
     await expect(importQueue.claimNext()).resolves.toMatchObject({ osmRelationId: 60 });
   });
 
+  it("gives a bulk-queued city its runner's priority even when the runner's budget is spent", async () => {
+    await importQueue.enqueueMissing([{ osmRelationId: 50, name: "Bulk", priority: BULK_IMPORT_PRIORITY }]);
+    await importQueue.enqueueMissing([{ osmRelationId: 50, name: "Bulk", priority: 3 }], 0);
+    const [job] = await database.$client`SELECT priority FROM city_import_queue WHERE osm_relation_id = 50`;
+    expect(job?.priority).toBe(3);
+  });
+
+  it("reports no waiting work for a runner whose only city is held back by the bulk cap", async () => {
+    const ada = await runnerWith([{ osmRelationId: 50, name: "Bulk", priority: 1 }]);
+    await importQueue.enqueueMissing([{ osmRelationId: 50, name: "Bulk", priority: BULK_IMPORT_PRIORITY }]);
+    await expect(importQueue.hasWorkForUser(ada.id)).resolves.toBe(true);
+    await database.$client`
+      INSERT INTO areas (osm_relation_id, name, admin_level, boundary, street_length_meters)
+      SELECT 1000 + n, 'Imported ' || n, 8,
+             ST_Multi(ST_MakeEnvelope(n, 0, n + 0.5, 0.5, 4326)), 1
+      FROM generate_series(1, ${BULK_IMPORTS_PER_DAY}) AS n
+    `;
+    await expect(importQueue.hasWorkForUser(ada.id)).resolves.toBe(false);
+  });
+
   it("runs bulk imports while the day's budget lasts", async () => {
     await importQueue.enqueueMissing([{ osmRelationId: 50, name: "Bulk", priority: BULK_IMPORT_PRIORITY }]);
     await expect(importQueue.claimNext()).resolves.toMatchObject({ osmRelationId: 50 });

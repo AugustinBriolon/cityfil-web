@@ -36,7 +36,7 @@ export type CityImportQueueRepository = {
   reviveStalledForUser: (userId: string) => Promise<boolean>;
   fail: (osmRelationId: number, error: string) => Promise<void>;
   hasWork: () => Promise<boolean>;
-  /** Whether this runner still has cities waiting for street import. */
+  /** Whether this runner has a city waiting for street import that `claimNext` may take now. */
   hasWorkForUser: (userId: string) => Promise<boolean>;
   /** How many of this runner's cities are queued or importing now (retryable failures included). */
   countWorkForUser: (userId: string) => Promise<number>;
@@ -87,7 +87,7 @@ const MAY_RUN_NOW = sql`(
 export function createCityImportQueueRepository(database: Database): CityImportQueueRepository {
   return {
     async enqueueMissing(cities, limit) {
-      if (cities.length === 0 || limit === 0) return 0;
+      if (cities.length === 0) return 0;
 
       const unique = new Map(cities.map((city) => [city.osmRelationId, city]));
       const values = JSON.stringify(
@@ -97,6 +97,17 @@ export function createCityImportQueueRepository(database: Database): CityImportQ
           priority: city.priority ?? 0,
         })),
       );
+
+      // Outside the limit, which caps new rows only: a runner's city queued earlier in bulk (ADR 0041) kept the
+      // bulk priority once the runner's budget was spent, and the bulk daily cap then held it back for good.
+      await database.execute(sql`
+        UPDATE city_import_queue AS job
+        SET priority = (item->>'priority')::int
+        FROM jsonb_array_elements(${values}::jsonb) AS item
+        WHERE job.osm_relation_id = (item->>'osmRelationId')::bigint
+          AND job.priority < (item->>'priority')::int
+      `);
+      if (limit === 0) return 0;
 
       const rows = await database.execute<{ osm_relation_id: string }>(sql`
         INSERT INTO city_import_queue (osm_relation_id, name, status, priority)
@@ -230,8 +241,10 @@ export function createCityImportQueueRepository(database: Database): CityImportQ
         JOIN user_cities
           ON user_cities.osm_relation_id = city_import_queue.osm_relation_id
          AND user_cities.user_id = ${userId}
-        WHERE city_import_queue.status = 'pending'
-           OR (city_import_queue.status = 'failed' AND city_import_queue.attempts < ${MAX_ATTEMPTS})
+        WHERE (city_import_queue.status = 'pending'
+           OR (city_import_queue.status = 'failed' AND city_import_queue.attempts < ${MAX_ATTEMPTS}))
+          -- Only work claimNext would take now: a held-back job made the cities hop start imports that claimed nothing.
+          AND ${MAY_RUN_NOW}
       `);
       return (row?.remaining ?? 0) > 0;
     },
