@@ -6,11 +6,14 @@ import {
 } from "@/lib/conquest/visibility";
 import { toCoverageShare, type CityCoverage } from "@/lib/coverage/street-coverage";
 import type { ApnsAlert, ApnsSender } from "@/server/push/apns";
-import { passedCopy, runSyncedCopy } from "@/server/push/push-copy";
+import { BADGE_TIERS, parseBadgeId, tierCount } from "@/lib/conquest/badges";
+import { badgeEarnedCopy, passedCopy, runSyncedCopy, type HeadlineBadge } from "@/server/push/push-copy";
 import type { ConquestRepository } from "@/server/repositories/conquest-repository";
 import type { CoverageRepository } from "@/server/repositories/coverage-repository";
 import type { PushDeviceRepository } from "@/server/repositories/push-device-repository";
 import type { UserRepository } from "@/server/repositories/user-repository";
+
+import type { NewBadge } from "./conquest-service";
 
 /** Below this a run only grazed a street: not worth a notification. */
 export const MIN_ANNOUNCED_GAIN_METERS = 50;
@@ -29,7 +32,30 @@ export type RunNotifyService = {
     before: CityCoverage[],
     after: CityCoverage[],
   ) => Promise<{ gain: CityGain | null; passes: Pass[] }>;
+  /**
+   * One push for the badges a refresh unlocked, led by the best of them. Silent during a first history import: it
+   * unlocks a whole history at once, and the "map ready" push already speaks for it.
+   */
+  announceBadges: (userId: string, badges: readonly NewBadge[]) => Promise<HeadlineBadge | null>;
 };
+
+/** A finished city first, then the badge highest up its family's ladder. Null when no id is known. */
+export function headlineBadge(badges: readonly NewBadge[]): HeadlineBadge | null {
+  let best: { badge: HeadlineBadge; rank: number } | null = null;
+  for (const { id, cityName } of badges) {
+    const parsed = parseBadgeId(id);
+    if (!parsed) continue;
+    const candidate =
+      parsed.family === "conquest"
+        ? { badge: { family: "conquest" as const, cityName }, rank: 2 }
+        : {
+            badge: { family: parsed.family, figure: BADGE_TIERS[parsed.family][parsed.tier]! },
+            rank: (parsed.tier + 1) / tierCount(parsed.family),
+          };
+    if (!best || candidate.rank > best.rank) best = candidate;
+  }
+  return best?.badge ?? null;
+}
 
 /** The city a run added the most streets to, comparing coverage before and after it was matched. */
 export function biggestGain(before: CityCoverage[], after: CityCoverage[]): CityGain | null {
@@ -93,6 +119,16 @@ export function createRunNotifyService({ devices, apns, coverage, conquests, use
   }
 
   return {
+    async announceBadges(userId, badges) {
+      const headline = headlineBadge(badges);
+      if (!headline) return null;
+      const runner = await users.findById(userId);
+      if (!runner || runner.analysisNotifyPending) return null;
+      const others = badges.length - 1;
+      await notify(userId, (locale) => ({ ...badgeEarnedCopy(headline, others, locale), link: "cityfil://profile" }));
+      return headline;
+    },
+
     async announceRun(userId, before, after) {
       const gain = biggestGain(before, after);
       if (gain)

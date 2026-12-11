@@ -53,3 +53,50 @@ export function passedCopy(pass: { name: string | null; city: string; rank: numb
         body: `You drop to ${place(pass.rank, locale)}. Are you letting that slide? 👊`,
       };
 }
+
+/** The badge a notification leads with: its family, the figure struck on it, and its city for a Conquest badge. */
+export type HeadlineBadge =
+  { family: "explorer" | "season" | "communes"; figure: number } | { family: "conquest"; cityName: string | null };
+
+/** A new badge, and how many more came with it in the same refresh: one notification per batch, never one each. */
+export function badgeEarnedCopy(badge: HeadlineBadge, others: number, locale: string): PushCopy {
+  const fr = isFrench(locale);
+  const more =
+    others === 0
+      ? ""
+      : fr
+        ? ` +${others} autre${others > 1 ? "s" : ""} badge${others > 1 ? "s" : ""} débloqué${others > 1 ? "s" : ""}.`
+        : ` +${others} more badge${others > 1 ? "s" : ""} unlocked.`;
+  switch (badge.family) {
+    case "conquest": {
+      const city = badge.cityName ?? (fr ? "Une ville" : "A city");
+      return fr
+        ? { title: `🏆 ${city} conquise à 100 %`, body: `Chaque rue est à toi. Ta médaille t'attend.${more}` }
+        : { title: `🏆 ${city} conquered at 100%`, body: `Every street is yours. Your medal is waiting.${more}` };
+    }
+    case "explorer":
+      return fr
+        ? {
+            title: `🏅 Badge Explorateur : ${badge.figure} km`,
+            body: `${badge.figure} km de rues courues, chacune comptée une fois.${more}`,
+          }
+        : {
+            title: `🏅 Explorer badge: ${badge.figure} km`,
+            body: `${badge.figure} km of streets run, each counted once.${more}`,
+          };
+    case "season":
+      return fr
+        ? {
+            title: `🏅 Badge de saison : ${badge.figure} km`,
+            body: `${badge.figure} km de rues nouvelles ce mois-ci. Continue !${more}`,
+          }
+        : {
+            title: `🏅 Season badge: ${badge.figure} km`,
+            body: `${badge.figure} km of new streets this month. Keep going!${more}`,
+          };
+    case "communes":
+      return fr
+        ? { title: `🏅 Badge Communes : ${badge.figure}`, body: `Tu as couru dans ${badge.figure} communes.${more}` }
+        : { title: `🏅 Communes badge: ${badge.figure}`, body: `You have run in ${badge.figure} communes.${more}` };
+  }
+}

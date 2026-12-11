@@ -17,8 +17,11 @@ export type RunnerStatsRepository = {
   findStats: (userId: string) => Promise<RunnerStats | undefined>;
   /** Every runner's row: the board sorts a few hundred rows in memory (ADR 0044). */
   listStats: () => Promise<RunnerStats[]>;
-  /** Badges already held keep their first `unlockedAt`: a badge is earned once (ADR 0044). */
-  insertBadgesIfAbsent: (userId: string, badgeIds: readonly string[], unlockedAt: Date) => Promise<void>;
+  /**
+   * Badges already held keep their first `unlockedAt`: a badge is earned once (ADR 0044). Returns the ids this call
+   * inserted, so a badge is announced exactly once however many times the stats are refreshed.
+   */
+  insertBadgesIfAbsent: (userId: string, badgeIds: readonly string[], unlockedAt: Date) => Promise<string[]>;
   listBadges: (userId: string) => Promise<RunnerBadge[]>;
   /** A month already frozen keeps its rows: freezing is done once. */
   insertSeasonResultsIfAbsent: (seasonId: string, rows: readonly { userId: string; meters: number }[]) => Promise<void>;
@@ -42,11 +45,13 @@ export function createRunnerStatsRepository(database: Database): RunnerStatsRepo
       return database.select().from(runnerStats);
     },
     async insertBadgesIfAbsent(userId, badgeIds, unlockedAt) {
-      if (badgeIds.length === 0) return;
-      await database
+      if (badgeIds.length === 0) return [];
+      const inserted = await database
         .insert(runnerBadges)
         .values(badgeIds.map((badgeId) => ({ userId, badgeId, unlockedAt })))
-        .onConflictDoNothing({ target: [runnerBadges.userId, runnerBadges.badgeId] });
+        .onConflictDoNothing({ target: [runnerBadges.userId, runnerBadges.badgeId] })
+        .returning({ badgeId: runnerBadges.badgeId });
+      return inserted.map((row) => row.badgeId);
     },
     async listBadges(userId) {
       return database.query.runnerBadges.findMany({

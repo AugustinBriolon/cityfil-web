@@ -135,8 +135,12 @@ export type ScorePreview = {
   share: number;
 };
 
+/** A badge this refresh unlocked; a Conquest badge carries its city's name for the notification. */
+export type NewBadge = { id: string; cityName: string | null };
+
 export type ConquestService = {
-  refreshForUser: (userId: string) => Promise<void>;
+  /** Records completed cities, board figures and badges; returns the badges unlocked by this call. */
+  refreshForUser: (userId: string) => Promise<{ newBadges: NewBadge[] }>;
   setVisibility: (userId: string, visibility: ProfileVisibility) => Promise<void>;
   createInvite: (userId: string, areaId: number) => Promise<{ token: string; expiresAt: Date }>;
   acceptInvite: (userId: string, token: string) => Promise<{ areaId: number }>;
@@ -216,11 +220,13 @@ export function createConquestService({
       season: { id: season.id, meters: seasonMeters },
       completedCities: completed.map((city) => ({ areaId: city.areaId, streetLengthMeters: city.totalMeters })),
     });
-    await runnerStats.insertBadgesIfAbsent(
+    const inserted = await runnerStats.insertBadgesIfAbsent(
       userId,
       badges.map((badge) => badge.id),
       at,
     );
+    const names = new Map(completed.map((city) => [`conquest:${city.areaId}`, city.name]));
+    return inserted.map((id) => ({ id, cityName: names.get(id) ?? null }));
   }
 
   return {
@@ -237,7 +243,7 @@ export function createConquestService({
           completionDistanceMeters: distance,
         });
       }
-      await refreshRunnerStats(userId, cities, completed, at);
+      return { newBadges: await refreshRunnerStats(userId, cities, completed, at) };
     },
 
     async setVisibility(userId, visibility) {

@@ -6,6 +6,7 @@ import { StravaApiError, type StravaClient } from "@/server/strava/strava-client
 import { isMappableRun, toActivityRecord } from "@/server/strava/run-activity";
 import type { StravaId, StravaWebhookEvent } from "@/server/strava/strava-types";
 
+import type { ConquestService } from "./conquest-service";
 import type { RunNotifyService } from "./run-notify-service";
 import type { StravaTokenService } from "./strava-token-service";
 
@@ -23,7 +24,12 @@ type Dependencies = {
   tokens: StravaTokenService;
   coverage: Pick<CoverageRepository, "matchPendingActivities" | "listCityCoverage">;
   /** Absent: runs are imported without telling the runner what they conquered. */
-  runNotify?: Pick<RunNotifyService, "announceRun">;
+  runNotify?: Pick<RunNotifyService, "announceRun" | "announceBadges">;
+  /**
+   * Absent: badges wait for the next pipeline run. A run from a watch only arrives here, so without it a badge it
+   * earned would stay unannounced until the runner next syncs by hand.
+   */
+  conquest?: Pick<ConquestService, "refreshForUser">;
 };
 
 /**
@@ -46,6 +52,7 @@ export function createStravaWebhookService({
   tokens,
   coverage,
   runNotify,
+  conquest,
 }: Dependencies): StravaWebhookService {
   async function handleDeauthorization(athleteId: StravaId) {
     const account = await accounts.findByAthleteId(athleteId);
@@ -82,6 +89,12 @@ export function createStravaWebhookService({
             .listCityCoverage(account.userId)
             .then((after) => runNotify.announceRun(account.userId, before, after))
             .catch((error: unknown) => console.error("Run notification failed", error));
+        }
+        if (conquest && matched) {
+          await conquest
+            .refreshForUser(account.userId)
+            .then(({ newBadges }) => (newBadges.length ? runNotify?.announceBadges(account.userId, newBadges) : null))
+            .catch((error: unknown) => console.error("Badge refresh failed", error));
         }
       } else {
         await activities.deleteForUser(account.userId, activityId);

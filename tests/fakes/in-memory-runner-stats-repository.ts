@@ -25,10 +25,13 @@ export function createInMemoryRunnerStatsRepository(): RunnerStatsRepository & {
       return [...stats.values()];
     },
     async insertBadgesIfAbsent(userId, badgeIds, unlockedAt) {
+      const inserted: string[] = [];
       for (const badgeId of badgeIds) {
         if (badges.some((row) => row.userId === userId && row.badgeId === badgeId)) continue;
         badges.push({ userId, badgeId, unlockedAt });
+        inserted.push(badgeId);
       }
+      return inserted;
     },
     async listBadges(userId) {
       return badges.filter((row) => row.userId === userId);

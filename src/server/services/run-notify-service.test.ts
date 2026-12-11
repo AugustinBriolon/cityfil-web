@@ -5,7 +5,7 @@ import type { ApnsSender } from "@/server/push/apns";
 import type { User } from "@/server/db/schema";
 import type { PushDevice } from "@/server/repositories/push-device-repository";
 
-import { biggestGain, createRunNotifyService, findPasses } from "./run-notify-service";
+import { biggestGain, createRunNotifyService, findPasses, headlineBadge } from "./run-notify-service";
 
 function city(areaId: number, name: string, coveredMeters: number, totalMeters = 10_000): CityCoverage {
   return {
@@ -64,7 +64,36 @@ describe("findPasses", () => {
   });
 });
 
-function harness({ visibility = "public", rivalIds = [] as string[], hidden = [] as string[] } = {}) {
+describe("headlineBadge", () => {
+  it("leads with a finished city, whatever else came with it", () => {
+    expect(
+      headlineBadge([
+        { id: "explorer:2500", cityName: null },
+        { id: "conquest:7", cityName: "Trappes" },
+      ]),
+    ).toEqual({ family: "conquest", cityName: "Trappes" });
+  });
+
+  it("otherwise leads with the badge highest up its family's ladder", () => {
+    expect(
+      headlineBadge([
+        { id: "explorer:10", cityName: null },
+        { id: "season:2026-12:30", cityName: null },
+      ]),
+    ).toEqual({ family: "season", figure: 30 });
+  });
+
+  it("ignores ids it does not know", () => {
+    expect(headlineBadge([{ id: "mystery:1", cityName: null }])).toBeNull();
+  });
+});
+
+function harness({
+  visibility = "public",
+  rivalIds = [] as string[],
+  hidden = [] as string[],
+  importing = false,
+} = {}) {
   const send = vi.fn<ApnsSender["send"]>(async () => "sent");
   const devicesByUser: Record<string, PushDevice[]> = {
     author: [phone],
@@ -81,7 +110,15 @@ function harness({ visibility = "public", rivalIds = [] as string[], hidden = []
     },
     conquests: { listRivalIds: vi.fn(async () => rivalIds) },
     users: {
-      findById: vi.fn(async () => ({ id: "author", displayName: "Ada", profileVisibility: visibility }) as User),
+      findById: vi.fn(
+        async () =>
+          ({
+            id: "author",
+            displayName: "Ada",
+            profileVisibility: visibility,
+            analysisNotifyPending: importing,
+          }) as User,
+      ),
       listHiddenFromRankingIds: vi.fn(async () => new Set(hidden)),
     },
   });
@@ -146,6 +183,31 @@ describe("createRunNotifyService", () => {
     const { service, send } = harness();
 
     await service.announceRun("author", [city(1, "Trappes", 200)], [city(1, "Trappes", 200)]);
+
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("announces a batch of new badges in one push, led by the best, opening the profile", async () => {
+    const { service, send } = harness();
+
+    await service.announceBadges("author", [
+      { id: "explorer:10", cityName: null },
+      { id: "conquest:1", cityName: "Trappes" },
+      { id: "communes:5", cityName: null },
+    ]);
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0]![1]).toEqual({
+      title: "🏆 Trappes conquise à 100 %",
+      body: "Chaque rue est à toi. Ta médaille t'attend. +2 autres badges débloqués.",
+      link: "cityfil://profile",
+    });
+  });
+
+  it("stays silent about badges during a first history import", async () => {
+    const { service, send } = harness({ importing: true });
+
+    await service.announceBadges("author", [{ id: "explorer:10", cityName: null }]);
 
     expect(send).not.toHaveBeenCalled();
   });

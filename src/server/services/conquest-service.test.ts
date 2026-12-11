@@ -146,9 +146,15 @@ describe("createConquestService", () => {
       const ada = await addUser("Ada", 10_000);
       harness.newStreets.set(ada.id, 6_000);
 
-      await harness.service.refreshForUser(ada.id);
-      await harness.service.refreshForUser(ada.id);
+      const first = await harness.service.refreshForUser(ada.id);
+      const second = await harness.service.refreshForUser(ada.id);
 
+      expect(first.newBadges).toEqual([
+        { id: "explorer:10", cityName: null },
+        { id: "season:2026-10:5", cityName: null },
+        { id: `conquest:${RENNES}`, cityName: expect.any(String) },
+      ]);
+      expect(second.newBadges).toEqual([]);
       expect(harness.runnerStats.badges.map((badge) => badge.badgeId)).toEqual([
         "explorer:10",
         "season:2026-10:5",

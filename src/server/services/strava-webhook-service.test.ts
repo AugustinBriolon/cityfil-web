@@ -54,7 +54,10 @@ describe("createStravaWebhookService", () => {
 
   it("tells the runner what a new run conquered, comparing coverage before and after matching it", async () => {
     const announceRun = vi.fn(async () => ({ gain: null, passes: [] }));
-    service = createStravaWebhookService({ ...harness, runNotify: { announceRun } });
+    service = createStravaWebhookService({
+      ...harness,
+      runNotify: { announceRun, announceBadges: vi.fn(async () => null) },
+    });
     harness.strava.getActivity.mockResolvedValueOnce(harness.buildOwnedActivity({ id: "1001" }));
 
     await service.handleEvent(activityEvent());
@@ -62,9 +65,30 @@ describe("createStravaWebhookService", () => {
     expect(announceRun).toHaveBeenCalledWith(harness.user.id, expect.any(Array), expect.any(Array));
   });
 
+  it("refreshes badges after a matched run and announces the ones it unlocked", async () => {
+    const announceRun = vi.fn(async () => ({ gain: null, passes: [] }));
+    const announceBadges = vi.fn(async () => null);
+    const newBadges = [{ id: "explorer:10", cityName: null }];
+    const refreshForUser = vi.fn(async () => ({ newBadges }));
+    service = createStravaWebhookService({
+      ...harness,
+      runNotify: { announceRun, announceBadges },
+      conquest: { refreshForUser },
+    });
+    harness.strava.getActivity.mockResolvedValueOnce(harness.buildOwnedActivity({ id: "1001" }));
+
+    await service.handleEvent(activityEvent());
+
+    expect(refreshForUser).toHaveBeenCalledWith(harness.user.id);
+    expect(announceBadges).toHaveBeenCalledWith(harness.user.id, newBadges);
+  });
+
   it("stays quiet when the run could not be matched", async () => {
     const announceRun = vi.fn(async () => ({ gain: null, passes: [] }));
-    service = createStravaWebhookService({ ...harness, runNotify: { announceRun } });
+    service = createStravaWebhookService({
+      ...harness,
+      runNotify: { announceRun, announceBadges: vi.fn(async () => null) },
+    });
     harness.strava.getActivity.mockResolvedValueOnce(harness.buildOwnedActivity({ id: "1001" }));
     vi.spyOn(harness.coverage, "matchPendingActivities").mockRejectedValueOnce(new Error("postgis down"));
     vi.spyOn(console, "error").mockImplementation(() => {});

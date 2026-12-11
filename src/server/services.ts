@@ -73,6 +73,8 @@ function buildServices(database: Database) {
     env.APNS_KEY_ID && env.APNS_TEAM_ID && env.APNS_PRIVATE_KEY
       ? createApnsSender({ keyId: env.APNS_KEY_ID, teamId: env.APNS_TEAM_ID, privateKey: env.APNS_PRIVATE_KEY })
       : null;
+  const runNotify = createRunNotifyService({ devices: pushDevices, apns, coverage, conquests, users });
+  const conquest = createConquestService({ users, userCities, coverage, conquests, runnerStats });
   const stravaWebhook = createStravaWebhookService({
     users,
     accounts,
@@ -80,7 +82,8 @@ function buildServices(database: Database) {
     strava,
     tokens,
     coverage,
-    runNotify: createRunNotifyService({ devices: pushDevices, apns, coverage, conquests, users }),
+    runNotify,
+    conquest,
   });
 
   return {
@@ -96,7 +99,9 @@ function buildServices(database: Database) {
     coverage,
     publicCities: createPublicCityRepository(database),
     userCities,
-    conquest: createConquestService({ users, userCities, coverage, conquests, runnerStats }),
+    conquest,
+    runNotify,
+    runnerStats,
     runnerBoard: createRunnerBoardService({ users, conquests, coverage, runnerStats }),
     strava,
     cityDetection: createCityDetectionService({

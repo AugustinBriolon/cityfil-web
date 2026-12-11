@@ -88,7 +88,9 @@ export async function executePipelineHop(hop: PipelineHop) {
       // Discovery already rematches one batch; call again so a hop still advances when discovery
       // finds nothing new but coverage_matched_at rows remain (e.g. after migration 0007).
       const matched = await attempt("matching", () => coverage.matchPendingActivities({ userId: hop.userId }));
-      await attempt("conquest", () => services.conquest.refreshForUser(hop.userId));
+      const conquest = await attempt("conquest", () => services.conquest.refreshForUser(hop.userId));
+      if (conquest?.newBadges.length)
+        await attempt("badges", () => services.runNotify.announceBadges(hop.userId, conquest.newBadges));
       const [stillMatching, importWaiting, importRunning, importSlotFree] = await Promise.all([
         coverage.hasPendingMatch({ userId: hop.userId }),
         cityImportQueue.hasWorkForUser(hop.userId),
