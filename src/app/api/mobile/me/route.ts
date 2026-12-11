@@ -15,11 +15,12 @@ export async function GET(request: Request) {
   if (isNextResponse(userOrError)) return userOrError;
 
   const services = getServices();
-  const [cities, account, rematchPending, runsImported] = await Promise.all([
+  const [cities, account, rematchPending, runsImported, badges] = await Promise.all([
     services.coverage.listCityCoverage(userOrError.id),
     services.accounts.findByUserId(userOrError.id),
     services.coverage.hasPendingMatch({ userId: userOrError.id }),
     services.activities.countForUser(userOrError.id),
+    services.runnerStats.listBadges(userOrError.id),
   ]);
 
   // A street import whose background hop died has nobody driving it: opening the app picks it up again.
@@ -41,6 +42,8 @@ export async function GET(request: Request) {
       ...mobileSyncState(account, userOrError, rematchPending),
       progress: mobileSyncProgress(runsImported, cities),
     },
+    // Oldest first: the last one is the newest. The app marks its profile button until the runner has seen it.
+    latestBadgeAt: badges.at(-1)?.unlockedAt.toISOString() ?? null,
     cities: cities.map((city) => ({
       areaId: city.areaId,
       name: city.name,

@@ -86,7 +86,9 @@ scripts/seed-review-account.ts --confirm`: runs planned on real streets in two c
   you may open it: yourself, public profiles and your rivals. `GET /api/mobile/runners/:profileId` returns stats,
   ranks, titles held and badges, with the same 404 for a hidden runner and a missing one. `GET
 /api/mobile/badges/conquest/:areaId` gives the street path a Conquest badge draws. Figures live in `runner_stats`
-  and `runner_badges`, refreshed after each coverage match; `pnpm stats:backfill` rebuilds them.
+  and `runner_badges`, refreshed after each coverage match; `pnpm stats:backfill` rebuilds them. Badges a refresh
+  unlocks get one push per batch, led by the best (a finished city first), never during a first history import;
+  `GET /api/mobile/me` carries `latestBadgeAt` so the app can mark a badge the runner has not seen.
 - First Strava import returns after one activity page so the globe can draw traces immediately; remaining pages
   and OpenStreetMap street imports continue in hops delivered by Vercel Queues, retried when they fail
   ([ADR 0054](docs/adr/0054-deliver-pipeline-hops-through-vercel-queues.md)), with the runner's cities jumping the import queue.
