@@ -11,6 +11,7 @@ import {
   planAfterCitiesHop,
   sealPipelineHop,
 } from "@/server/pipeline/pipeline-hop";
+import { runLeasedHop } from "@/server/pipeline/pipeline-lease";
 import { getServices } from "@/server/services";
 
 /** With one more city's import budget on top, still inside the routes' 300 s. */
@@ -61,7 +62,13 @@ export async function runPipelineHop(hop: PipelineHop) {
 
 /** Runs one hop. Throws when its step fails, so the queue delivers it again (ADR 0054). */
 export async function executePipelineHop(hop: PipelineHop) {
-  const next = (kind: PipelineHop["kind"]) => dispatchHop({ kind, userId: hop.userId, hop: hop.hop + 1 });
+  const services = getServices();
+  const dispatch = (kind: PipelineHop["kind"]) => dispatchHop({ kind, userId: hop.userId, hop: hop.hop + 1 });
+  const outcome = await runLeasedHop(services.pipelineLeases, hop, dispatch, (next) => runStep(hop, next));
+  if (outcome === "skipped") console.info(`Pipeline start skipped: a ${hop.kind} chain is live`, hop.userId);
+}
+
+async function runStep(hop: PipelineHop, next: (kind: PipelineHop["kind"]) => void) {
   const services = getServices();
   switch (hop.kind) {
     case "history": {

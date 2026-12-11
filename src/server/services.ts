@@ -17,6 +17,7 @@ import { createConquestRepository } from "./repositories/conquest-repository";
 import { createRunnerStatsRepository } from "./repositories/runner-stats-repository";
 import { createCoverageRepository } from "./repositories/coverage-repository";
 import { createPublicCityRepository } from "./repositories/public-city-repository";
+import { createPipelineLeaseRepository } from "@/server/repositories/pipeline-lease-repository";
 import { createPushDeviceRepository } from "./repositories/push-device-repository";
 import { createSavedRouteRepository } from "./repositories/saved-route-repository";
 import { createUsageLimiter } from "./usage/usage-limiter";
@@ -119,6 +120,7 @@ function buildServices(database: Database) {
     linkCityHere: (userId: string, position: LngLat) =>
       linkCityHere({ areas, catalog, nominatim, userCities, importQueue }, userId, position),
     pushDevices,
+    pipelineLeases: createPipelineLeaseRepository(database),
     savedRoutes: createSavedRouteRepository(database),
     streetReports: createStreetReportService({ reports: createStreetReportRepository(database), coverage }),
     analysisNotify: createAnalysisNotifyService({ users, devices: pushDevices, apns }),

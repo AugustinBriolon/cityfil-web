@@ -477,6 +477,22 @@ export const streetReports = pgTable(
   ],
 );
 
+/**
+ * One live chain of background hops per runner and chain (ADR 0055): a chain's first hop takes the lease, every
+ * later hop extends it, the last one gives it back. A start while it is held is dropped.
+ */
+export const pipelineLeases = pgTable(
+  "pipeline_leases",
+  {
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    chain: text().$type<"history" | "cities">().notNull(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.chain] })],
+);
+
 export type User = typeof users.$inferSelect;
 export type StravaAccount = typeof stravaAccounts.$inferSelect;
 export type Activity = typeof activities.$inferSelect;
