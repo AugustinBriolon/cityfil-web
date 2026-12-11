@@ -88,7 +88,8 @@ scripts/seed-review-account.ts --confirm`: runs planned on real streets in two c
 /api/mobile/badges/conquest/:areaId` gives the street path a Conquest badge draws. Figures live in `runner_stats`
   and `runner_badges`, refreshed after each coverage match; `pnpm stats:backfill` rebuilds them.
 - First Strava import returns after one activity page so the globe can draw traces immediately; remaining pages
-  and OpenStreetMap street imports continue in `after()` hops, with the runner's cities jumping the import queue.
+  and OpenStreetMap street imports continue in hops delivered by Vercel Queues, retried when they fail
+  ([ADR 0054](docs/adr/0054-deliver-pipeline-hops-through-vercel-queues.md)), with the runner's cities jumping the import queue.
   When that work finishes, a push goes to every device the runner registered (`POST /api/mobile/push-devices`,
   through APNs, [ADR 0031](docs/adr/0031-native-push-through-apns.md)) and to the older app's Expo token.
   A cron every 10 minutes restarts any of that work left with nothing driving it

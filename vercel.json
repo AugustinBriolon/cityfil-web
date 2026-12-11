@@ -1,4 +1,14 @@
 {
+  "functions": {
+    "src/app/api/internal/queues/pipeline-hops/route.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "pipeline-hops"
+        }
+      ]
+    }
+  },
   "crons": [
     {
       "path": "/api/internal/cron/pipeline",
