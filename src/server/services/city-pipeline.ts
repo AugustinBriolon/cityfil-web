@@ -72,8 +72,10 @@ export async function executePipelineHop(hop: PipelineHop) {
     case "import": {
       // One invocation drains the queue: a hop per city tripped the platform's loop detection (HTTP 508).
       const deadline = Date.now() + DRAIN_BUDGET_MS;
-      await services.cityImportQueue.drain(() => Date.now() >= deadline);
-      next("cities");
+      const { claimed } = await services.cityImportQueue.drain(() => Date.now() >= deadline);
+      // Nothing claimable (a runner's city held back by the bulk daily cap): back to cities would queue this
+      // import again, hop after hop up to the cap. The watchdog cron picks the runner up later.
+      if (claimed > 0) next("cities");
       return;
     }
     case "cities": {

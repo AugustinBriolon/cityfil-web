@@ -14,7 +14,7 @@ function harness({
   fetched = 0,
 } = {}) {
   const cityImportQueue = {
-    drain: vi.fn(async () => ({ imported: true, cityName: "Colombes", hasMore: false })),
+    drain: vi.fn(async () => ({ imported: true, cityName: "Colombes", hasMore: false, claimed: 1 })),
     hasWork: vi.fn(async () => hasWork),
     hasWorkForUser: vi.fn(async () => userWork),
     hasImportSlot: vi.fn(async () => !slotsFull),

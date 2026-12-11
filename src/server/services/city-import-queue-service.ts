@@ -21,8 +21,9 @@ export type CityImportQueueService = {
   /**
    * Imports queued cities one after another until the queue is empty, every import slot is taken, or `shouldStop`
    * says the invocation is out of time. One invocation for many cities: a hop per city was cut short by the platform's loop detection.
+   * `claimed` counts the cities it took from the queue: none when every waiting one is held back (bulk daily cap).
    */
-  drain: (shouldStop: () => boolean) => Promise<CityImportQueueResult>;
+  drain: (shouldStop: () => boolean) => Promise<CityImportQueueResult & { claimed: number }>;
   hasWork: () => Promise<boolean>;
   hasWorkForUser: (userId: string) => Promise<boolean>;
   hasImportRunning: () => Promise<boolean>;
@@ -54,9 +55,10 @@ export function createCityImportQueueService({
 
   const service: CityImportQueueService = {
     async drain(shouldStop) {
-      for (;;) {
+      for (let claimed = 0; ;) {
         const result = await service.processNext();
-        if (!result.hasMore || shouldStop()) return result;
+        if (result.cityName !== null) claimed += 1;
+        if (!result.hasMore || shouldStop()) return { ...result, claimed };
       }
     },
     async hasWork() {

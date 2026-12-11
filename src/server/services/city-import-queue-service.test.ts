@@ -124,8 +124,15 @@ describe("createCityImportQueueService", () => {
     const { service, importQueue } = harness({ tiles: [], imported: true });
     vi.mocked(importQueue.hasWork).mockResolvedValueOnce(true).mockResolvedValueOnce(true).mockResolvedValue(false);
 
-    expect((await service.drain(() => false)).hasMore).toBe(false);
+    expect(await service.drain(() => false)).toMatchObject({ hasMore: false, claimed: 3 });
     expect(importQueue.claimNext).toHaveBeenCalledTimes(3);
+  });
+
+  it("reports no claim when every waiting city is held back", async () => {
+    const { service, importQueue } = harness({ tiles: [], imported: true });
+    vi.mocked(importQueue.claimNext).mockResolvedValue(null);
+
+    expect(await service.drain(() => false)).toMatchObject({ hasMore: false, claimed: 0 });
   });
 
   it("stops draining when the invocation is out of time", async () => {
