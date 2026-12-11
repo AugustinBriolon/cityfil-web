@@ -23,6 +23,8 @@ import { readCityGuide } from "./city-guides";
 /** City pages change when runners run: a day is fresh enough, and keeps public traffic off the database. */
 const ONE_DAY_SECONDS = 86_400;
 const CACHE = { revalidate: ONE_DAY_SECONDS, tags: ["public-cities"] };
+/** A newcomer's loop only changes when the city's streets are re-imported: a week keeps crawlers from replanning it daily (ADR 0056). */
+export const ROUTE_REVALIDATE_SECONDS = 7 * ONE_DAY_SECONDS;
 const STREETS_SHOWN = 10;
 const NEIGHBOURS_SHOWN = 8;
 const RANKING_SHOWN = 10;
@@ -104,20 +106,22 @@ export const loadCityStreetMap = unstable_cache(
 export type CityRouteData = { city: CityListing; kilometres: RouteKilometres; start: RouteStart; loop: NewcomerLoop };
 
 /**
- * A suggested loop of the city, planned once a day for someone who has never run it (ADR 0038). Null when the
- * city is unknown or has no street to start from.
+ * A suggested loop of the city, planned once a week for someone who has never run it (ADR 0038, 0056). Null when
+ * the city is unknown, not indexable (no loop is planned for a page no search result points to) or has no street
+ * to start from.
  */
 export const loadCityRoute = unstable_cache(
   async (slug: string, kilometres: RouteKilometres): Promise<CityRouteData | null> => {
     const { publicCities } = getServices();
-    const city = await publicCities.findBySlug(slug);
+    const found = await publicCities.findBySlug(slug);
+    const city = found && isCityIndexable(found) ? found : null;
     const start = city ? await publicCities.routeStart(city.areaId) : null;
     if (!city || !start) return null;
     const loop = await publicCities.planNewcomerLoop(city.areaId, kilometres * 1000, start);
     return loop ? { city: toListing(city), kilometres, start, loop } : null;
   },
   ["city-route"],
-  CACHE,
+  { ...CACHE, revalidate: ROUTE_REVALIDATE_SECONDS },
 );
 
 const RANKING_ROWS = 20;

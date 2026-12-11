@@ -1,0 +1,44 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const publicCities = { findBySlug: vi.fn(), routeStart: vi.fn(), planNewcomerLoop: vi.fn() };
+
+vi.mock("next/cache", () => ({ unstable_cache: <T>(load: T) => load }));
+vi.mock("@/server/services", () => ({ getServices: () => ({ publicCities }) }));
+
+const { loadCityRoute } = await import("./public-city-pages");
+
+const city = (streetCount: number) => ({
+  areaId: 7,
+  slug: "colombes",
+  name: "Colombes",
+  inseeCode: "92025",
+  countryCode: "FR",
+  streetCount,
+  streetLengthMeters: 120_000,
+  runnerCount: 0,
+  updatedAt: new Date("2026-12-01T00:00:00Z"),
+});
+
+describe("loadCityRoute", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    publicCities.routeStart.mockResolvedValue({ lng: 2.25, lat: 48.92 });
+    publicCities.planNewcomerLoop.mockResolvedValue({ meters: 10_000 });
+  });
+
+  it("plans no loop for a city too small to index", async () => {
+    publicCities.findBySlug.mockResolvedValue(city(5));
+
+    await expect(loadCityRoute("colombes", 10)).resolves.toBeNull();
+    expect(publicCities.planNewcomerLoop).not.toHaveBeenCalled();
+  });
+
+  it("plans the loop of an indexable city", async () => {
+    publicCities.findBySlug.mockResolvedValue(city(400));
+
+    const route = await loadCityRoute("colombes", 10);
+
+    expect(route?.loop).toEqual({ meters: 10_000 });
+    expect(publicCities.planNewcomerLoop).toHaveBeenCalledWith(7, 10_000, { lng: 2.25, lat: 48.92 });
+  });
+});

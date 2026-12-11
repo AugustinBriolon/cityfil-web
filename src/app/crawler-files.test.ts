@@ -12,12 +12,24 @@ describe("crawler files", () => {
   it("opens the public pages and keeps signed-in pages and the API out", () => {
     const { rules, sitemap: sitemapUrl } = robots();
     const groups = [rules].flat();
-    expect(groups.map(({ userAgent }) => userAgent)).toEqual(["*", expect.arrayContaining(["GPTBot", "ClaudeBot"])]);
+    expect(groups.map(({ userAgent }) => userAgent)).toEqual([
+      "*",
+      expect.arrayContaining(["OAI-SearchBot", "Claude-SearchBot"]),
+      expect.arrayContaining(["GPTBot", "ClaudeBot"]),
+    ]);
     for (const group of groups) {
       expect(group.allow).toBe("/");
       expect(group.disallow).toEqual(expect.arrayContaining(["/api/", "/admin", "/account", "/globe"]));
     }
     expect(sitemapUrl).toBe("https://cityfil.run/sitemap-index.xml");
+  });
+
+  it("keeps training crawlers off the suggested loops, and only them", () => {
+    const [everyone, answerEngines, training] = [robots().rules].flat();
+    expect(training?.disallow).toContain("/fr/courir/*/parcours-");
+    expect(everyone?.disallow).not.toContain("/fr/courir/*/parcours-");
+    expect(answerEngines?.disallow).not.toContain("/fr/courir/*/parcours-");
+    expect(answerEngines?.userAgent).not.toContain("ClaudeBot");
   });
 
   it("lists the public pages, both languages of the home page linked to each other", async () => {

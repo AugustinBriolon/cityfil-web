@@ -7,7 +7,8 @@ import { parseRouteSegment } from "@/lib/cities/city-routes";
 import { appUrl } from "@/lib/hosts/host-routing";
 import { loadCityRoute } from "@/server/cities/public-city-pages";
 
-export const revalidate = 86400;
+// A week, as the loop it shows (ROUTE_REVALIDATE_SECONDS, ADR 0056): segment config must be a literal.
+export const revalidate = 604800;
 // Planning a loop on a big city takes seconds (ADR 0025); the first visit of the day pays for it once.
 export const maxDuration = 60;
 
