@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { createAccountSummaryRepository } from "@/server/repositories/account-summary-repository";
@@ -9,6 +10,7 @@ import { createRunnerStatsRepository } from "@/server/repositories/runner-stats-
 import { createSavedRouteRepository } from "@/server/repositories/saved-route-repository";
 import { createStravaAccountRepository } from "@/server/repositories/strava-account-repository";
 import { createUserCityRepository } from "@/server/repositories/user-city-repository";
+import { createUsageRepository } from "@/server/repositories/usage-repository";
 import { createUserRepository } from "@/server/repositories/user-repository";
 import { toActivityRecord } from "@/server/strava/run-activity";
 
@@ -27,7 +29,23 @@ const pushDevices = createPushDeviceRepository(testDatabase.database);
 const savedRoutes = createSavedRouteRepository(testDatabase.database);
 const runnerStats = createRunnerStatsRepository(testDatabase.database);
 const conquests = createConquestRepository(testDatabase.database);
+const usage = createUsageRepository(testDatabase.database);
 const newRoute = newSavedRouteSchema.parse(savedRouteFixture);
+
+/** Every row, in every table of the schema, with a uuid or text column equal to `value`: "table.column" per hit. */
+async function rowsHolding(value: string): Promise<string[]> {
+  const columns = await testDatabase.database.execute<{ table_name: string; column_name: string }>(sql`
+    SELECT table_name, column_name FROM information_schema.columns
+    WHERE table_schema = 'public' AND data_type IN ('uuid', 'text')`);
+  const hits: string[] = [];
+  for (const { table_name, column_name } of columns) {
+    const found = await testDatabase.database.execute(
+      sql`SELECT 1 FROM ${sql.identifier(table_name)} WHERE ${sql.identifier(column_name)}::text = ${value} LIMIT 1`,
+    );
+    if (found.length > 0) hits.push(`${table_name}.${column_name}`);
+  }
+  return hits;
+}
 
 const tokens = {
   accessTokenEncrypted: "encrypted-access",
@@ -81,6 +99,30 @@ describe("Postgres repositories", () => {
       expect(await savedRoutes.create(ada.id, newRoute)).toBeNull();
       await users.delete(ada.id);
       expect(await savedRoutes.listForUser(ada.id)).toEqual([]);
+    });
+  });
+
+  describe("account deletion", () => {
+    it("leaves no row anywhere that holds the runner's id", async () => {
+      const ada = await linkAthlete(71, "Ada");
+      await savedRoutes.create(ada.id, newRoute);
+      await pushDevices.register(ada.id, {
+        token: "d".repeat(64),
+        topic: "run.cityfil.app",
+        environment: "production",
+        locale: "fr-FR",
+      });
+      const at = new Date();
+      await usage.record(ada.id, "sync", at, new Date(at.getTime() - 60_000));
+      await usage.record("ip:anonymous", "sync", at, new Date(at.getTime() - 60_000));
+      expect(await rowsHolding(ada.id)).toEqual(
+        expect.arrayContaining(["users.id", "strava_accounts.user_id", "usage_events.subject_key"]),
+      );
+
+      await users.delete(ada.id);
+
+      expect(await rowsHolding(ada.id)).toEqual([]);
+      expect(await rowsHolding("ip:anonymous")).toEqual(["usage_events.subject_key"]);
     });
   });
 

@@ -2,7 +2,7 @@ import { eq, inArray, ne, or } from "drizzle-orm";
 
 import type { Database } from "@/server/db/client";
 import type { RankingStatus } from "@/lib/conquest/ranking-status";
-import { users, type User } from "@/server/db/schema";
+import { usageEvents, users, type User } from "@/server/db/schema";
 
 export type UserRepository = {
   findById: (userId: string) => Promise<User | undefined>;
@@ -79,7 +79,11 @@ export function createUserRepository(database: Database): UserRepository {
       return rows.map((row) => row.id);
     },
     async delete(userId) {
-      await database.delete(users).where(eq(users.id, userId));
+      // usage_events keys a runner by id without a foreign key (it also holds signed-out keys): erase it with the user.
+      await database.transaction(async (transaction) => {
+        await transaction.delete(usageEvents).where(eq(usageEvents.subjectKey, userId));
+        await transaction.delete(users).where(eq(users.id, userId));
+      });
     },
   };
 }
