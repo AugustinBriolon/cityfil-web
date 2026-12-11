@@ -12,6 +12,7 @@ import {
   sealPipelineHop,
 } from "@/server/pipeline/pipeline-hop";
 import { runLeasedHop } from "@/server/pipeline/pipeline-lease";
+import { logPipelineEvent } from "@/server/pipeline/pipeline-log";
 import { getServices } from "@/server/services";
 
 /** With one more city's import budget on top, still inside the routes' 300 s. */
@@ -36,7 +37,7 @@ export function scheduleCityPipeline(userId: string) {
  */
 function dispatchHop(hop: PipelineHop) {
   if (hop.hop > MAX_PIPELINE_HOPS) {
-    console.error(`Pipeline stopped after ${MAX_PIPELINE_HOPS} hops`, hop.kind, hop.userId);
+    logPipelineEvent({ event: "pipeline_cap_reached", kind: hop.kind, hop: hop.hop, userId: hop.userId });
     return;
   }
   after(async () => {
@@ -64,8 +65,22 @@ export async function runPipelineHop(hop: PipelineHop) {
 export async function executePipelineHop(hop: PipelineHop) {
   const services = getServices();
   const dispatch = (kind: PipelineHop["kind"]) => dispatchHop({ kind, userId: hop.userId, hop: hop.hop + 1 });
-  const outcome = await runLeasedHop(services.pipelineLeases, hop, dispatch, (next) => runStep(hop, next));
-  if (outcome === "skipped") console.info(`Pipeline start skipped: a ${hop.kind} chain is live`, hop.userId);
+  const startedAt = Date.now();
+  const log = (outcome: "ran" | "skipped" | "failed") =>
+    logPipelineEvent({
+      event: "pipeline_hop",
+      kind: hop.kind,
+      hop: hop.hop,
+      userId: hop.userId,
+      outcome,
+      ms: Date.now() - startedAt,
+    });
+  try {
+    log(await runLeasedHop(services.pipelineLeases, hop, dispatch, (next) => runStep(hop, next)));
+  } catch (error) {
+    log("failed");
+    throw error;
+  }
 }
 
 async function runStep(hop: PipelineHop, next: (kind: PipelineHop["kind"]) => void) {
@@ -83,6 +98,7 @@ async function runStep(hop: PipelineHop, next: (kind: PipelineHop["kind"]) => vo
       // Nothing claimable (a runner's city held back by the bulk daily cap): back to cities would queue this
       // import again, hop after hop up to the cap. The watchdog cron picks the runner up later.
       if (claimed > 0) next("cities");
+      else logPipelineEvent({ event: "pipeline_import_idle", userId: hop.userId });
       return;
     }
     case "cities": {
