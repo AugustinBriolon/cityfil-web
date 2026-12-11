@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export const PRIVACY_LAST_UPDATED = "December 10, 2026";
+export const PRIVACY_LAST_UPDATED = "December 11, 2026";
 export const PRIVACY_CONTACT_EMAIL = "contact@cityfil.run";
 
 const INLINE_LINK_CLASS =
@@ -43,6 +43,13 @@ export function PrivacyPolicy({ compact = false }: { compact?: boolean }) {
           <li>The access tokens Strava issues to Cityfil, encrypted with AES-256-GCM.</li>
           <li>Routes you save in the iOS app to run later: the streets of the route, its city, name and length.</li>
           <li>Streets you report as impossible to run, described below.</li>
+          <li>
+            If you allow notifications in the iOS app: the notification token Apple gives your device and its language.
+          </li>
+          <li>
+            When you use an action with a daily cap, such as syncing or planning a route: the action and its time, kept
+            two days to enforce the cap.
+          </li>
         </ul>
         <p>
           From Strava, we do not read your email, password, heart rate, photos, private notes or any other activity
@@ -92,34 +99,65 @@ export function PrivacyPolicy({ compact = false }: { compact?: boolean }) {
         </p>
       </PolicySection>
 
+      <PolicySection title="Why we may use it" compact={compact}>
+        <p>
+          Showing your runs, coverage, rankings, badges and saved routes is the service you sign up for: we process that
+          data to provide it (performance of a contract). Daily caps, security checks and server logs rely on our
+          legitimate interest in keeping Cityfil available and safe. Notifications, location in the app and a public
+          profile rely on your consent, which you can withdraw at any time in the app or in your phone&apos;s settings.
+        </p>
+      </PolicySection>
+
       <PolicySection title="Who processes it" compact={compact}>
         <p>
-          Cityfil is hosted on Vercel and stores data in a managed PostgreSQL database run by Neon. Countries are
-          computed on our servers without calling any external service. To detect which cities you have run in, we
-          reverse-geocode a small number of run start points through OpenStreetMap Nominatim; those requests contain
-          approximate coordinates, not your full routes. Street geometry for coverage comes from the OpenStreetMap
-          Overpass API and is shared across athletes for the same city. Map backgrounds are loaded from CARTO: like any
-          online map, tile requests reveal the area you are looking at, but not your runs.
+          Cityfil is hosted on Vercel and stores data in a managed PostgreSQL database run by Neon. Both run in London,
+          United Kingdom, a country the European Union recognises as protecting personal data adequately. Notifications
+          go through Apple&apos;s push notification service. Countries are computed on our servers without calling any
+          external service. To detect which cities you have run in, we reverse-geocode a small number of run start
+          points through OpenStreetMap Nominatim; those requests contain approximate coordinates, not your full routes.
+          Street geometry for coverage comes from the OpenStreetMap Overpass API and is shared across athletes for the
+          same city. Map backgrounds are loaded from CARTO: like any online map, tile requests reveal the area you are
+          looking at, but not your runs.
         </p>
       </PolicySection>
 
       <PolicySection title="How long we keep it" compact={compact}>
         <p>
           Until you delete it. If you revoke Cityfil from your Strava settings, Strava notifies us and your data is
-          deleted automatically.
+          deleted automatically. Records of capped actions are erased after two days.
+        </p>
+        <p>
+          Two copies outlive a deletion for a short time. Our database provider keeps a seven-day history to recover
+          from incidents: deleted data leaves it after seven days and is never restored into Cityfil. Server logs, kept
+          by our host for at most 30 days, may hold your internal account number next to technical events, never your
+          name or your runs.
         </p>
       </PolicySection>
 
       <PolicySection title="Deleting your data" compact={compact}>
         <p>
           Open <span className="text-foreground">Settings</span> and choose{" "}
-          <span className="text-foreground">Delete account</span>. Your profile, runs, saved routes, street reports and
-          tokens are permanently erased and Cityfil&apos;s access to Strava is revoked. You can also revoke access at
-          any time from{" "}
+          <span className="text-foreground">Delete account</span>. Your profile, runs, coverage, badges, ranks, saved
+          routes, street reports, invitations, notification devices and Strava tokens are permanently erased at once,
+          and we ask Strava to revoke Cityfil&apos;s access. If Strava cannot be reached, your tokens are erased anyway:
+          Cityfil can no longer read your Strava account, which may still list Cityfil until you remove it from{" "}
           <a href="https://www.strava.com/settings/apps" className={INLINE_LINK_CLASS}>
             strava.com/settings/apps
           </a>
-          .
+          . Signing up again later imports your Strava runs again, but not what only Cityfil held: past monthly results,
+          invitations, street reports, settings and the dates badges were earned.
+        </p>
+      </PolicySection>
+
+      <PolicySection title="Your rights" compact={compact}>
+        <p>
+          You can ask to access, correct, export or erase your data, to restrict its use or to object to it. Most of it
+          you can see and erase in the app; for anything else, write to us and we answer within a month. If you think we
+          mishandle your data, you can complain to the French data protection authority, the CNIL (
+          <a href="https://www.cnil.fr/fr/plaintes" className={INLINE_LINK_CLASS}>
+            cnil.fr/fr/plaintes
+          </a>
+          ).
         </p>
       </PolicySection>
 
