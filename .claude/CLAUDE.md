@@ -92,8 +92,8 @@ runs are imported by the queue one grid cell at a time (ADR 0024): `city_import_
 city staying "pending" (`street_length_meters = 0`) until the last cell; each background step is its own invocation
 via `/api/internal/pipeline`. A run is matched on its summary polyline together with
 its full one (`activities.full_polyline`, ADR 0052), which keeps the ends Strava hides around the runner's home: the
-webhook stores it from the activity details, `pnpm coverage:backfill-full-traces` fetches it for runs imported from
-the list (one Strava request each). The full trace is only ever matched for its own runner, never drawn or served.
+webhook stores it from the activity details, and the minute cron (`runPipelineWatchdog`) reads it for five runs
+imported from the list per tick; `pnpm coverage:backfill-full-traces` does the same by hand, 150 at a time. The full trace is only ever matched for its own runner, never drawn or served.
 
 **Globe UI:** `src/components/ui/map.tsx` is mapcn, vendored from the shadcn registry and excluded from ESLint.
 Do not edit it; refresh it with `pnpm dlx shadcn@latest add @mapcn/map --overwrite`. mapcn points MapLibre's

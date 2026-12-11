@@ -182,7 +182,11 @@ export function createInMemoryRepositories() {
     },
     async listWithoutFullTrace(limit, scope) {
       return [...activityRows.values()]
-        .filter((activity) => activity.fullPolyline == null && (!scope || activity.userId === scope.userId))
+        .filter((activity) => {
+          const account = [...accountRows.values()].find((candidate) => candidate.userId === activity.userId);
+          if (!account || account.activityAccessDeniedAt) return false;
+          return activity.fullPolyline == null && (!scope || activity.userId === scope.userId);
+        })
         .slice(0, limit)
         .map((activity) => ({ id: activity.stravaActivityId, userId: activity.userId }));
     },

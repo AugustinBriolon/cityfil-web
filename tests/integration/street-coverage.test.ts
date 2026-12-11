@@ -291,6 +291,11 @@ describe("street coverage in PostGIS", () => {
       // A later page of the activity list brings the summary alone: the full trace and its streets stay.
       await activities.upsertMany([run]);
       expect(await coverage.matchPendingActivities({ userId: runner.id })).toBe(0);
+      // Only runs whose runner can still be asked wait for a full trace.
+      await recordRun(runner.id, 2, encodeRoute(MAIN_STREET_LATITUDE, 2.001, 2.009));
+      expect(await activities.listWithoutFullTrace(10)).toEqual([{ id: "2", userId: runner.id }]);
+      await accounts.markActivityAccessDenied("42", new Date());
+      expect(await activities.listWithoutFullTrace(10)).toEqual([]);
     });
 
     it("ignores a parallel street 60 m away", async () => {

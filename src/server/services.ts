@@ -41,6 +41,7 @@ import { createRunSyncService } from "./services/run-sync-service";
 import { createRunUploadService } from "./services/run-upload-service";
 import { createStravaTokenService } from "./services/strava-token-service";
 import { createStravaWebhookService } from "./services/strava-webhook-service";
+import { createFullTraceService } from "./services/full-trace-service";
 import { createStreetReportService } from "./services/street-report-service";
 import { createStravaClient } from "./strava/strava-client";
 
@@ -128,6 +129,7 @@ function buildServices(database: Database) {
       now,
     }),
     stravaWebhook,
+    fullTraces: createFullTraceService({ accounts, activities, strava, tokens }),
     runUpload: createRunUploadService({
       accounts,
       strava,

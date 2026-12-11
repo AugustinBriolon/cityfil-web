@@ -65,8 +65,10 @@ checks first: leaving them uncovered reads as a broken product.
 - A runner's home streets count, for runs received by webhook from now on and for older ones once backfilled.
 - The database now holds where each run really starts and ends, which Strava hides from other athletes. It must
   never be drawn, served or matched for anyone but its runner. The privacy policy says so.
-- History imported from the activity list stays on the summary until the backfill is run. At the read limit of 200
-  requests per quarter hour and 2,000 per day, the 1,495 activities stored today take a day; a new runner's history
-  is not fetched automatically yet.
+- History imported from the activity list gets its full trace in the background: the minute cron reads five a tick
+  (`FULL_TRACES_PER_TICK`, 75 a quarter hour against Strava's read limit of 200), so a new runner's 500 runs take
+  under two hours. A history over ~1,500 runs meets the daily limit of 2,000 and finishes the next day. The 1,484
+  activities stored on 2026-12-11 were backfilled by the script that day: 1,501 pieces gained across six runners,
+  none lost.
 - A rematch can no longer be said to "only read stored data" for a run without its full trace: the result depends
   on whether the backfill has run.

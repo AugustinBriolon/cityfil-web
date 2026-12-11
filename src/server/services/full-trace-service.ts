@@ -26,6 +26,10 @@ type Dependencies = {
   tokens: Pick<StravaTokenService, "getValidAccessToken">;
 };
 
+function isRefused(error: unknown): boolean {
+  return error instanceof StravaApiError && (error.isNotFound || [400, 401, 403].includes(error.status));
+}
+
 export function createFullTraceService({ accounts, activities, strava, tokens }: Dependencies): FullTraceService {
   return {
     async fetchMissing(limit, scope) {
@@ -33,8 +37,14 @@ export function createFullTraceService({ accounts, activities, strava, tokens }:
       async function accessTokenOf(userId: string) {
         if (!accessTokens.has(userId)) {
           const account = await accounts.findByUserId(userId);
-          // A runner whose access is gone is skipped, not fatal: the others still get their traces.
-          const token = account ? await tokens.getValidAccessToken(account).catch(() => null) : null;
+          // Strava refusing the refresh means the access is gone: those runs keep their summary and leave the queue.
+          // Any other failure (Strava down) stops this call, so no run is given up for nothing.
+          const token = account
+            ? await tokens.getValidAccessToken(account).catch((error: unknown) => {
+                if (isRefused(error)) return null;
+                throw error;
+              })
+            : null;
           accessTokens.set(userId, token);
         }
         return accessTokens.get(userId) ?? null;
@@ -43,15 +53,18 @@ export function createFullTraceService({ accounts, activities, strava, tokens }:
       let fetched = 0;
       for (const run of await activities.listWithoutFullTrace(limit, scope)) {
         const accessToken = await accessTokenOf(run.userId);
-        if (!accessToken) continue;
+        if (!accessToken) {
+          await activities.setFullTrace(run.id, "");
+          continue;
+        }
         try {
           const activity = await strava.getActivity(accessToken, run.id);
           await activities.setFullTrace(run.id, activity.map.polyline ?? "");
           fetched++;
         } catch (error) {
           if (error instanceof StravaApiError && error.isRateLimited) return { fetched, rateLimited: true };
-          // Deleted on Strava since the import: nothing to fetch, and asking again would waste the quota.
-          if (error instanceof StravaApiError && error.isNotFound) await activities.setFullTrace(run.id, "");
+          // Deleted or no longer readable on Strava: nothing to fetch, and asking again would waste the quota.
+          if (isRefused(error)) await activities.setFullTrace(run.id, "");
           else console.error(`Full trace of activity ${run.id} failed`, error);
         }
       }

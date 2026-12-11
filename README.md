@@ -254,9 +254,10 @@ pnpm osm:purge-non-communes
 
 See [ADR 0008](docs/adr/0008-street-coverage-from-osm-with-postgis.md) for matching rules.
 
-Runs imported from Strava's activity list only carry a summary trace, cut around the runner's home. Fetch their full
-trace and match them again ([ADR 0052](docs/adr/0052-match-runs-on-their-full-trace.md)); it stops at Strava's rate
-limit, so run it again a quarter of an hour later until it says every run has its full trace:
+Runs imported from Strava's activity list only carry a summary trace, cut around the runner's home. The minute cron
+fetches their full trace in the background, five runs a tick, and matches them again
+([ADR 0052](docs/adr/0052-match-runs-on-their-full-trace.md)). To catch up faster by hand (stops at Strava's rate
+limit; run it again a quarter of an hour later):
 
 ```bash
 pnpm coverage:backfill-full-traces                    # every runner

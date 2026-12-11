@@ -1,7 +1,7 @@
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 
 import type { Database } from "@/server/db/client";
-import { activities, type Activity, type NewActivity } from "@/server/db/schema";
+import { activities, stravaAccounts, type Activity, type NewActivity } from "@/server/db/schema";
 import type { StravaId } from "@/server/strava/strava-types";
 
 export type ActivityRepository = {
@@ -9,7 +9,10 @@ export type ActivityRepository = {
   countForUser: (userId: string) => Promise<number>;
   upsertMany: (records: NewActivity[]) => Promise<void>;
   deleteForUser: (userId: string, stravaActivityId: StravaId) => Promise<void>;
-  /** Runs whose details were never read, oldest first: their full trace is still to fetch (ADR 0052). */
+  /**
+   * Runs whose details were never read, oldest first: their full trace is still to fetch (ADR 0052). Only runners
+   * who can be asked: a Strava account sharing activities, so a runner without one never holds up the others.
+   */
   listWithoutFullTrace: (limit: number, scope?: { userId: string }) => Promise<{ id: StravaId; userId: string }[]>;
   /** Stores a run's full trace (empty when Strava has none) and sends the run back to street matching. */
   setFullTrace: (stravaActivityId: StravaId, fullPolyline: string) => Promise<void>;
@@ -66,7 +69,14 @@ export function createActivityRepository(database: Database): ActivityRepository
       return database
         .select({ id: activities.stravaActivityId, userId: activities.userId })
         .from(activities)
-        .where(and(isNull(activities.fullPolyline), scope ? eq(activities.userId, scope.userId) : undefined))
+        .innerJoin(stravaAccounts, eq(stravaAccounts.userId, activities.userId))
+        .where(
+          and(
+            isNull(activities.fullPolyline),
+            isNull(stravaAccounts.activityAccessDeniedAt),
+            scope ? eq(activities.userId, scope.userId) : undefined,
+          ),
+        )
         .orderBy(asc(activities.stravaActivityId))
         .limit(limit);
     },

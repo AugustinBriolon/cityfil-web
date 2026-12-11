@@ -11,6 +11,7 @@ function harness({
   slotsFull = false,
   userWork = false,
   stalled = false,
+  fetched = 0,
 } = {}) {
   const cityImportQueue = {
     drain: vi.fn(async () => ({ imported: true, cityName: "Colombes", hasMore: false })),
@@ -25,11 +26,34 @@ function harness({
     accounts: { findByUserId: vi.fn(async () => ({ historySyncPage: historyPage }) as never) },
     cityImportQueue,
     runHop,
+    fullTraces: { fetchMissing: vi.fn(async () => ({ fetched, rateLimited: false })) },
+    coverage: { matchPendingActivities: vi.fn(async () => fetched) },
   };
   return { dependencies, cityImportQueue, runHop };
 }
 
 describe("runPipelineWatchdog", () => {
+  it("reads a few full traces each tick and matches the runs that got one", async () => {
+    const got = harness({ fetched: 2 });
+    await runPipelineWatchdog(got.dependencies, () => false);
+    expect(got.dependencies.fullTraces.fetchMissing).toHaveBeenCalledWith(5);
+    expect(got.dependencies.coverage.matchPendingActivities).toHaveBeenCalledTimes(1);
+
+    const none = harness();
+    await runPipelineWatchdog(none.dependencies, () => false);
+    expect(none.dependencies.coverage.matchPendingActivities).not.toHaveBeenCalled();
+  });
+
+  it("still drains the street queue when Strava fails", async () => {
+    const { dependencies, cityImportQueue } = harness({ hasWork: true });
+    dependencies.fullTraces.fetchMissing.mockRejectedValue(new Error("Strava down"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await runPipelineWatchdog(dependencies, () => false);
+
+    expect(cityImportQueue.drain).toHaveBeenCalledTimes(1);
+  });
+
   it("gives every runner still waiting a cities hop and drains an idle queue", async () => {
     const { dependencies, cityImportQueue, runHop } = harness({ pending: ["a", "b"], hasWork: true });
 

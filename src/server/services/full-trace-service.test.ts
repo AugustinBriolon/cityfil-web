@@ -62,4 +62,32 @@ describe("full trace service", () => {
 
     expect(harness.activityRows.get("1")).toMatchObject({ fullPolyline: "full", coverageMatchedAt: harness.now() });
   });
+
+  it("gives up the runs of a runner whose Strava access is gone, and goes on with the others", async () => {
+    await importFromList("1");
+    harness.accountRows.get("42")!.tokenExpiresAt = new Date(0);
+    harness.strava.refreshAccessToken.mockRejectedValue(new StravaApiError(400, "Bad Request"));
+
+    expect(await service.fetchMissing(10)).toEqual({ fetched: 0, rateLimited: false });
+
+    expect(harness.activityRows.get("1")!.fullPolyline).toBe("");
+    expect(harness.strava.getActivity).not.toHaveBeenCalled();
+  });
+
+  it("keeps the runs for later when Strava is down", async () => {
+    await importFromList("1");
+    harness.accountRows.get("42")!.tokenExpiresAt = new Date(0);
+    harness.strava.refreshAccessToken.mockRejectedValue(new StravaApiError(503, "Service Unavailable"));
+
+    await expect(service.fetchMissing(10)).rejects.toThrow();
+
+    expect(harness.activityRows.get("1")!.fullPolyline).toBeNull();
+  });
+
+  it("never lists the runs of a runner who refused to share activities", async () => {
+    await importFromList("1");
+    await harness.accounts.markActivityAccessDenied("42", harness.now());
+
+    expect(await harness.activities.listWithoutFullTrace(10)).toEqual([]);
+  });
 });
