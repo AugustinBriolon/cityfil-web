@@ -7,7 +7,7 @@ import { runPipelineWatchdog } from "@/server/services/pipeline-watchdog";
 
 export const maxDuration = 300;
 
-/** Every minute (see `vercel.json`): restarts background work nobody is driving any more. */
+/** Every 10 minutes (see `vercel.json`, ADR 0053): restarts background work nobody is driving any more. */
 export async function GET(request: Request) {
   if (!isCronCall(request)) return Response.json({ error: "forbidden" }, { status: 403 });
 

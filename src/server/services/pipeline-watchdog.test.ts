@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { PipelineHop } from "@/server/pipeline/pipeline-hop";
 
-import { importIsUndriven, runPipelineWatchdog } from "./pipeline-watchdog";
+import { FULL_TRACES_PER_TICK, importIsUndriven, runPipelineWatchdog } from "./pipeline-watchdog";
 
 function harness({
   pending = [] as string[],
@@ -36,7 +36,7 @@ describe("runPipelineWatchdog", () => {
   it("reads a few full traces each tick and matches the runs that got one", async () => {
     const got = harness({ fetched: 2 });
     await runPipelineWatchdog(got.dependencies, () => false);
-    expect(got.dependencies.fullTraces.fetchMissing).toHaveBeenCalledWith(5);
+    expect(got.dependencies.fullTraces.fetchMissing).toHaveBeenCalledWith(FULL_TRACES_PER_TICK);
     expect(got.dependencies.coverage.matchPendingActivities).toHaveBeenCalledTimes(1);
 
     const none = harness();

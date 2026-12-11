@@ -6,14 +6,13 @@ import type { UserRepository } from "@/server/repositories/user-repository";
 import type { CityImportQueueService } from "./city-import-queue-service";
 import type { FullTraceService } from "./full-trace-service";
 
-/** Runners picked up per tick; the next tick, a minute later, takes the following ones. */
+/** Runners picked up per tick; the next tick, 10 minutes later (ADR 0053), takes the following ones. */
 export const MAX_RUNNERS_PER_TICK = 10;
 /**
- * Full traces read per tick (ADR 0052): 75 a quarter hour, under Strava's read limit of 200 with room for sign-ins,
- * syncs and webhooks. shortcut: a backlog over ~1,500 runs a day (one very long history) still meets the daily
- * limit of 2,000, and the fetch then stops at the 429 until the next day; read Strava's usage headers if it happens.
+ * Full traces read per tick (ADRs 0052, 0053): a tick every 10 minutes makes 15 a quarter hour and at most 1,440 a
+ * day, under Strava's read limits of 200 and 2,000 with room for sign-ins, syncs and webhooks.
  */
-export const FULL_TRACES_PER_TICK = 5;
+export const FULL_TRACES_PER_TICK = 10;
 
 type ImportQueue = Pick<
   CityImportQueueService,
