@@ -10,8 +10,11 @@ export const STREET_METERS_PER_RESIDENT = 1.2;
 export const BYTES_PER_STREET_KM = 8_600;
 /** Below every runner's import (they start at 1): a commune imported for its page never delays a runner's city. */
 export const BULK_IMPORT_PRIORITY = -1;
-/** Bulk imports a day at most, all imports counted: polite to the public Overpass instances (ADR 0041). */
-export const BULK_IMPORTS_PER_DAY = 200;
+/**
+ * Bulk imports a day at most, all imports counted: polite to the public Overpass instances (ADR 0041), and a quarter
+ * of the earlier 200 to keep the import cron's compute down (ADR 0056).
+ */
+export const BULK_IMPORTS_PER_DAY = 50;
 
 type Commune = { osmRelationId: number; name: string; population: number | null };
 
