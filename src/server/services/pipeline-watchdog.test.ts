@@ -9,7 +9,7 @@ function harness({
   historyPage = null as number | null,
   hasWork = false,
   slotsFull = false,
-  fetched = 0,
+  runners = [] as string[],
 } = {}) {
   const cityImportQueue = {
     drain: vi.fn(async () => ({ imported: true, cityName: "Colombes", hasMore: false, claimed: 1 })),
@@ -23,22 +23,25 @@ function harness({
     accounts: { findByUserId: vi.fn(async () => ({ historySyncPage: historyPage }) as never) },
     cityImportQueue,
     runHop,
-    fullTraces: { fetchMissing: vi.fn(async () => ({ fetched, rateLimited: false })) },
-    coverage: { matchPendingActivities: vi.fn(async () => fetched) },
+    fullTraces: { fetchMissing: vi.fn(async () => ({ fetched: runners.length, runners, rateLimited: false })) },
+    coverage: { matchPendingActivities: vi.fn(async () => runners.length) },
+    conquest: { refreshForUser: vi.fn(async () => ({ newBadges: [] })) },
   };
   return { dependencies, cityImportQueue, runHop };
 }
 
 describe("runPipelineWatchdog", () => {
-  it("reads a few full traces each tick and matches the runs that got one", async () => {
-    const got = harness({ fetched: 2 });
+  it("reads a few full traces each tick, matches them and refreshes those runners' figures", async () => {
+    const got = harness({ runners: ["a", "b"] });
     await runPipelineWatchdog(got.dependencies, () => false);
     expect(got.dependencies.fullTraces.fetchMissing).toHaveBeenCalledWith(FULL_TRACES_PER_TICK);
     expect(got.dependencies.coverage.matchPendingActivities).toHaveBeenCalledTimes(1);
+    expect(got.dependencies.conquest.refreshForUser.mock.calls).toEqual([["a"], ["b"]]);
 
     const none = harness();
     await runPipelineWatchdog(none.dependencies, () => false);
     expect(none.dependencies.coverage.matchPendingActivities).not.toHaveBeenCalled();
+    expect(none.dependencies.conquest.refreshForUser).not.toHaveBeenCalled();
   });
 
   it("still drains the street queue when Strava fails", async () => {

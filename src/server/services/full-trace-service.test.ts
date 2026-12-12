@@ -26,10 +26,10 @@ describe("full trace service", () => {
     const listed = await importFromList("1");
     harness.strava.getActivity.mockResolvedValue({ ...listed, map: { summary_polyline: "summary", polyline: "full" } });
 
-    expect(await service.fetchMissing(10)).toEqual({ fetched: 1, rateLimited: false });
+    expect(await service.fetchMissing(10)).toEqual({ fetched: 1, runners: [expect.any(String)], rateLimited: false });
 
     expect(harness.activityRows.get("1")).toMatchObject({ fullPolyline: "full", coverageMatchedAt: null });
-    expect(await service.fetchMissing(10)).toEqual({ fetched: 0, rateLimited: false });
+    expect(await service.fetchMissing(10)).toEqual({ fetched: 0, runners: [], rateLimited: false });
     expect(harness.strava.getActivity).toHaveBeenCalledTimes(1);
   });
 
@@ -38,7 +38,7 @@ describe("full trace service", () => {
     await importFromList("2");
     harness.strava.getActivity.mockRejectedValue(new StravaApiError(429, "Rate Limit Exceeded"));
 
-    expect(await service.fetchMissing(10)).toEqual({ fetched: 0, rateLimited: true });
+    expect(await service.fetchMissing(10)).toEqual({ fetched: 0, runners: [], rateLimited: true });
 
     expect(harness.strava.getActivity).toHaveBeenCalledTimes(1);
     expect(harness.activityRows.get("1")!.fullPolyline).toBeNull();
@@ -68,7 +68,7 @@ describe("full trace service", () => {
     harness.accountRows.get("42")!.tokenExpiresAt = new Date(0);
     harness.strava.refreshAccessToken.mockRejectedValue(new StravaApiError(400, "Bad Request"));
 
-    expect(await service.fetchMissing(10)).toEqual({ fetched: 0, rateLimited: false });
+    expect(await service.fetchMissing(10)).toEqual({ fetched: 0, runners: [], rateLimited: false });
 
     expect(harness.activityRows.get("1")!.fullPolyline).toBe("");
     expect(harness.strava.getActivity).not.toHaveBeenCalled();

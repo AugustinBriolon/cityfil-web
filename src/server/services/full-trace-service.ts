@@ -7,6 +7,8 @@ import type { StravaTokenService } from "./strava-token-service";
 export type FullTraceResult = {
   /** Runs whose details were read, with or without a trace in them. */
   fetched: number;
+  /** Runners who got a full trace, each once: their coverage and figures need a refresh. */
+  runners: string[];
   /** Strava refused more requests: the rest waits for the next quarter-hour window. */
   rateLimited: boolean;
 };
@@ -51,6 +53,7 @@ export function createFullTraceService({ accounts, activities, strava, tokens }:
       }
 
       let fetched = 0;
+      const runners = new Set<string>();
       for (const run of await activities.listWithoutFullTrace(limit, scope)) {
         const accessToken = await accessTokenOf(run.userId);
         if (!accessToken) {
@@ -61,14 +64,17 @@ export function createFullTraceService({ accounts, activities, strava, tokens }:
           const activity = await strava.getActivity(accessToken, run.id);
           await activities.setFullTrace(run.id, activity.map.polyline ?? "");
           fetched++;
+          runners.add(run.userId);
         } catch (error) {
-          if (error instanceof StravaApiError && error.isRateLimited) return { fetched, rateLimited: true };
+          if (error instanceof StravaApiError && error.isRateLimited) {
+            return { fetched, runners: [...runners], rateLimited: true };
+          }
           // Deleted or no longer readable on Strava: nothing to fetch, and asking again would waste the quota.
           if (isRefused(error)) await activities.setFullTrace(run.id, "");
           else console.error(`Full trace of activity ${run.id} failed`, error);
         }
       }
-      return { fetched, rateLimited: false };
+      return { fetched, runners: [...runners], rateLimited: false };
     },
   };
 }

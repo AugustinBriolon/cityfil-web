@@ -4,6 +4,7 @@ import type { StravaAccountRepository } from "@/server/repositories/strava-accou
 import type { UserRepository } from "@/server/repositories/user-repository";
 
 import type { CityImportQueueService } from "./city-import-queue-service";
+import type { ConquestService } from "./conquest-service";
 import type { FullTraceService } from "./full-trace-service";
 
 /** Runners picked up per tick; the next tick, 10 minutes later (ADR 0053), takes the following ones. */
@@ -23,6 +24,7 @@ type Dependencies = {
   runHop: (hop: PipelineHop) => Promise<void>;
   fullTraces: Pick<FullTraceService, "fetchMissing">;
   coverage: Pick<CoverageRepository, "matchPendingActivities">;
+  conquest: Pick<ConquestService, "refreshForUser">;
 };
 
 /**
@@ -31,7 +33,7 @@ type Dependencies = {
  * trace, imports whose hop died are put back in line, then the street queue is drained if a slot is free.
  */
 export async function runPipelineWatchdog(
-  { users, accounts, cityImportQueue, runHop, fullTraces, coverage }: Dependencies,
+  { users, accounts, cityImportQueue, runHop, fullTraces, coverage, conquest }: Dependencies,
   shouldStop: () => boolean,
 ): Promise<void> {
   for (const userId of await users.listAnalysisPendingIds(MAX_RUNNERS_PER_TICK)) {
@@ -41,7 +43,12 @@ export async function runPipelineWatchdog(
   // Best effort, like every coverage step: a Strava outage must not stop the street queue below.
   await fullTraces
     .fetchMissing(FULL_TRACES_PER_TICK)
-    .then(({ fetched }) => (fetched > 0 ? coverage.matchPendingActivities() : 0))
+    .then(async ({ runners }) => {
+      if (runners.length === 0) return;
+      await coverage.matchPendingActivities();
+      // A full trace adds streets: the runner's distance, communes and badges follow, silently (no push).
+      for (const userId of runners) await conquest.refreshForUser(userId);
+    })
     .catch((error: unknown) => console.error("Full traces failed", error));
   await cityImportQueue.reviveStalled();
   if ((await cityImportQueue.hasWork()) && (await cityImportQueue.hasImportSlot())) {
